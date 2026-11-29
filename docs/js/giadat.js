@@ -284,11 +284,14 @@
     G.map.setPaintProperty("gd-diem", "circle-opacity", m);
   }
 
-  // Đoạn đường trong bảng giá gần một điểm nhất (ô "Vị trí của tôi", ảnh chụp có toạ độ).
-  // null nếu bảng giá chưa tải xong hoặc không có đoạn nào (có toạ độ) trong bán kính r mét.
+  // Đoạn đường trong bảng giá gần một điểm nhất (ô "Vị trí của tôi", ảnh chụp có toạ độ): khoảng cách vuông góc từ toạ độ
+  // tới TUYẾN ĐƯỜNG đã dò trong hệ thống (hinh của đoạn cl "tot" / "xem_lai" — dò theo mạng đường OSM / OSRM);
+  // bỏ đoạn cl "thang" (không dò được, chỉ nối thẳng 2 điểm của liên kết Google Maps → khoảng cách không đáng tin).
+  // null nếu bảng giá chưa tải xong hoặc không có tuyến nào trong bán kính r mét.
   function giaGan(lat, lon, r = 500) {
     if (!G.ready || !isFinite(lat) || !isFinite(lon)) return null;
-    return doanGanNhat(lon, lat, G.doan, r, 1)[0] || null;
+    G.tuyen = G.tuyen || G.doan.filter((d) => d.hinh && d.hinh.length > 1 && d.cl !== "thang");
+    return doanGanNhat(lon, lat, G.tuyen, r, 1)[0] || null;
   }
 
   root.VN.giadatInit = init;
