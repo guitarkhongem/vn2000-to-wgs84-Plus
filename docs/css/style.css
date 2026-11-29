@@ -425,6 +425,8 @@ tbody tr:hover { background: var(--accent-soft); }
 .td-nut { font: inherit; font-size: 15px; line-height: 1; border: 0; background: transparent; color: var(--text); cursor: pointer; padding: 2px 4px; border-radius: 6px; }
 .td-nut:hover { background: rgba(0,0,0,.06); }
 .td-nut:disabled { opacity: .4; cursor: default; }
+.td-nut[hidden] { display: none; }
+.td-tt-an { opacity: .6; }
 .td-hop input[type=search] { font: inherit; width: 100%; box-sizing: border-box; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--input); color: var(--text); }
 .td-kq { max-height: 38vh; overflow: auto; }
 .td-kq[hidden] { display: none; }

@@ -30,7 +30,9 @@
   const VN = (root.VN = root.VN || {});
   const SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly";
   const SCOPE_GHI = "https://www.googleapis.com/auth/spreadsheets";   // chỉ xin khi bấm "Lưu" lần đầu (sửa thông tin thửa)
-  const S = { map: null, h: null, bang: [], diem: [], luc: 0, token: null, het: 0, ghi: false, popup: null, so: new Map(), rows: [], hien: true, bk: 300, dang: "" };
+  // an: ẩn riêng dữ liệu Google Sheets (chấm, cụm, danh sách gần đây, tìm) — hình thửa / bảng Excel vẫn hiện theo nút Thửa đất
+  const S = { map: null, h: null, bang: [], diem: [], luc: 0, token: null, het: 0, ghi: false, popup: null, so: new Map(), rows: [], hien: true, an: false, bk: 300, dang: "" };
+  const coGs = () => S.hien && !S.an && S.diem.length > 0;   // đang hiện dữ liệu Google Sheets trên bản đồ
   const LS = {
     get: (k, d) => { try { const v = localStorage.getItem("vn_td_" + k); return v == null ? d : v; } catch (_) { return d; } },
     set: (k, v) => { try { if (v == null) localStorage.removeItem("vn_td_" + k); else localStorage.setItem("vn_td_" + k, v); } catch (_) { /* bỏ qua */ } },
@@ -189,7 +191,7 @@
   }
   function veLop() {
     const map = S.map; if (!map) return;
-    const co = S.hien && S.diem.length > 0;
+    const co = coGs();
     if (VN.hinhThuaHien) VN.hinhThuaHien(S.hien);       // hình thửa (docs/js/hinhthua.js) bật / tắt theo nút Thửa đất
     if (!co) {
       for (const id of ["td-diem", "td-cum"]) if (map.getLayer(id)) map.removeLayer(id);
@@ -354,8 +356,9 @@
     S.rows = rows || [];
     const box = $("td-gan"); if (!box) return;
     const ht = laQuanTri() && VN.hinhThuaGan ? VN.hinhThuaGan(S.rows) : "";   // điểm nằm trong thửa nào (hình thửa VBDLIS)
-    if (!laQuanTri() || (!S.diem.length && !ht) || !S.rows.length) { box.hidden = true; return; }
-    if (!S.diem.length) { box.innerHTML = ht; box.hidden = false; return; }
+    const gs = S.diem.length > 0 && !S.an;                 // dữ liệu Google Sheets đang ẩn → chỉ còn phần hình thửa
+    if (!laQuanTri() || (!gs && !ht) || !S.rows.length) { box.hidden = true; return; }
+    if (!gs) { box.innerHTML = ht; box.hidden = false; return; }
     const pts = S.rows.map((r) => [r.lat, r.lon]);
     if (pts.length >= 3) pts.push([pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length]);
     const k = Math.cos((pts[0][0] * Math.PI) / 180) * 111320, R = S.bk, gan = [];
@@ -387,7 +390,7 @@
   const SO_DS = 50;                                      // số dòng tối đa trong danh sách (bản đồ vẫn hiện đủ mọi thửa khớp)
   function veLoc() {
     const map = S.map; if (!map || !map.getLayer) return;
-    const co = S.hien && S.diem.length > 0 && !!LOC.ds;
+    const co = coGs() && !!LOC.ds;
     for (const id of ["td-diem", "td-cum"]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", co ? "none" : "visible");
     if (!co) {
       if (map.getLayer("td-loc")) map.removeLayer("td-loc");
@@ -422,7 +425,7 @@
       return;
     }
     const tu = q.split(/\s+/).filter(Boolean), out = [];
-    for (let i = 0; i < S.diem.length; i++) {
+    for (let i = 0; i < (S.an ? 0 : S.diem.length); i++) {      // dữ liệu Google Sheets đang ẩn → không tìm trong đó
       const d = S.diem[i];
       if (d.tim == null) { const b = S.bang[d.b]; d.tim = boDau(b.rows[d.r].join(" ")); }
       if (tu.every((t) => d.tim.includes(t))) out.push(i);
@@ -437,8 +440,9 @@
     // hình thửa VBDLIS (docs/js/hinhthua.js): tô viền đỏ các thửa khớp; tự dời bản đồ khi dữ liệu AppSheet không có thửa nào khớp
     const ht = VN.hinhThuaTim ? VN.hinhThuaTim($("td-tim").value, bay && (doi || ep) && !out.length) : "";
     const dau = `<div class="td-kq-dau"><span>${out.length ? `Tìm thấy <b>${out.length.toLocaleString("vi-VN")}</b> thửa — bản đồ chỉ hiện các thửa này`
+      : S.an && S.diem.length ? "Dữ liệu Google Sheets đang ẩn — bấm 🙈 để hiện lại và tìm trong đó"
       : ht ? "Dữ liệu AppSheet: không có thửa khớp" : "Không thấy thửa nào — bản đồ đang ẩn mọi thửa"}</span><button type="button" data-bo-loc title="Xoá tìm kiếm, hiện lại mọi thửa">✕ Bỏ lọc</button></div>`;
-    kq.innerHTML = (S.diem.length || !ht ? dau + (out.length ? `<ul class="td-list">${out.slice(0, SO_DS).map((i) => { const t = tieuDe(S.diem[i]);
+    kq.innerHTML = ((S.diem.length && !S.an) || !ht ? dau + (out.length ? `<ul class="td-list">${out.slice(0, SO_DS).map((i) => { const t = tieuDe(S.diem[i]);
       return `<li data-i="${i}"><b>${e(t.ten)}</b>${t.phu ? `<small>${e(t.phu)}</small>` : ""}</li>`; }).join("")}</ul>` : "") +
       (out.length > SO_DS ? `<small class="muted">và ${(out.length - SO_DS).toLocaleString("vi-VN")} thửa khác (có trên bản đồ) — gõ thêm để thu hẹp.</small>` : "") : "") + ht;
   }
@@ -456,12 +460,20 @@
     nut.setAttribute("aria-pressed", bat ? "true" : "false");
     nut.classList.toggle("dang", S.dang);
     hop.hidden = !bat && !S.dang;
-    const tt = $("td-tt");
+    const tt = $("td-tt"), an = $("td-an");
     if (S.dang) tt.textContent = S.dang;
     else if (S.diem.length) {
-      tt.textContent = `${S.diem.length.toLocaleString("vi-VN")} thửa · cập nhật ${gioNgan(S.luc)}`;
+      tt.textContent = `${S.diem.length.toLocaleString("vi-VN")} thửa${S.an ? " (đang ẩn)" : ""} · cập nhật ${gioNgan(S.luc)}`;
       tt.title = `Nguồn: Google Sheets ${[...new Set(S.bang.map((b) => `“${b.nguon}” › ${b.bang}`))].join("; ")} (dữ liệu AppSheet)`;
     } else tt.textContent = "";
+    tt.classList.toggle("td-tt-an", S.an && S.diem.length > 0);
+    if (an) {
+      an.hidden = !S.diem.length;
+      an.textContent = S.an ? "🙈" : "👁";
+      an.setAttribute("aria-pressed", S.an ? "true" : "false");
+      an.title = S.an ? "Hiện lại các thửa từ Google Sheets (chấm đỏ, danh sách gần đây, tìm kiếm)"
+        : "Ẩn các thửa từ Google Sheets (chấm đỏ, số cụm, danh sách gần đây) — hình thửa vẫn hiện";
+    }
     $("td-capnhat").disabled = !!S.dang;
   }
   function apDung(dl) {
@@ -673,7 +685,7 @@
     const nut = $("td-toggle");
     if (!nut || !laQuanTri()) return;                    // người dùng thường: không hiện gì, không tải gì
     nut.hidden = false;
-    S.hien = LS.get("hien", "1") === "1"; S.bk = Number(LS.get("bk", "300")) || 300;
+    S.hien = LS.get("hien", "1") === "1"; S.an = LS.get("an", "0") === "1"; S.bk = Number(LS.get("bk", "300")) || 300;
     nut.addEventListener("click", () => {
       if (S.dang) return;
       if (!S.diem.length && !(VN.hinhThuaSo && VN.hinhThuaSo())) { taiVe(); return; }   // chưa có dữ liệu trên máy: đăng nhập + tải
@@ -681,6 +693,12 @@
       veLop(); giaoDien();
     });
     $("td-capnhat").addEventListener("click", taiVe);
+    $("td-an").addEventListener("click", () => {          // ẩn / hiện riêng dữ liệu Google Sheets, nhớ trên máy này
+      S.an = !S.an; LS.set("an", S.an ? "1" : "0");
+      if (S.an && S.popup) { S.popup.remove(); S.popup = null; }
+      veLop(); giaoDien(); capNhatGan(S.rows);
+      if ($("td-tim").value) timKiem(false);
+    });
     $("td-dlg-luu").addEventListener("click", () => (SUA.che === "them" ? luuThem() : luuSua()));
     $("td-dlg-form").addEventListener("change", (ev) => { if (ev.target.id === "td-them-bang") chuanBiThem(Number(ev.target.value)); });
     $("td-them").addEventListener("click", () => batDauGhim());
