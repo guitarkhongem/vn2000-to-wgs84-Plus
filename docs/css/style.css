@@ -489,3 +489,4 @@ tbody tr:hover { background: var(--accent-soft); }
 .ht-pop table { width: 100%; table-layout: fixed; }
 .ht-pop th { width: 42%; white-space: normal; }
 .ht-pop td { text-align: left; overflow-wrap: anywhere; }
+.ht-mo { font: inherit; font-weight: 600; border: 0; background: none; color: #b30000; text-decoration: underline; cursor: pointer; padding: 0; }

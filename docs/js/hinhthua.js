@@ -53,15 +53,17 @@
     }
     return c;
   }
-  // chỉ số thửa chứa điểm (trong vỏ, ngoài các lỗ), không có → -1
-  function chuaDiem(thua, lon, lat) {
+  // mọi thửa chứa điểm (trong vỏ, ngoài các lỗ) — dữ liệu VBDLIS có thể có thửa chồng lấn nên có thể > 1 thửa
+  function chuaDiemTatCa(thua, lon, lat) {
+    const out = [];
     for (let i = 0; i < thua.length; i++) {
       const t = thua[i], b = t.bb;
       if (lon < b[0] || lon > b[2] || lat < b[1] || lat > b[3]) continue;
-      for (const p of t.g) if (trongVong(lon, lat, p[0]) && !p.slice(1).some((h) => trongVong(lon, lat, h))) return i;
+      if (t.g.some((p) => trongVong(lon, lat, p[0]) && !p.slice(1).some((h) => trongVong(lon, lat, h)))) out.push(i);
     }
-    return -1;
+    return out;
   }
+  const chuaDiem = (thua, lon, lat) => { const ds = chuaDiemTatCa(thua, lon, lat); return ds.length ? ds[0] : -1; };
   // tìm: mọi từ (bỏ dấu) đều có trong chuỗi tìm của thửa; "46/7" phải khớp nguyên cụm (không lẫn 46/70, 146/7)
   function timThua(thua, q) {
     const tu = boDau(q).trim().split(/\s+/).filter(Boolean).map((w) => (/^\d+\/\d+$/.test(w) ? ` ${w} ` : w)), out = [];
@@ -69,7 +71,7 @@
     thua.forEach((t, i) => { if (tu.every((w) => t.tim.includes(w))) out.push(i); });
     return out;
   }
-  Object.assign(VN, { htGiaiVong: giaiVong, htGiaiMa: giaiMa, htChuaDiem: chuaDiem, htTim: timThua });
+  Object.assign(VN, { htGiaiVong: giaiVong, htGiaiMa: giaiMa, htChuaDiem: chuaDiem, htChuaTatCa: chuaDiemTatCa, htTim: timThua });
 
   if (typeof document === "undefined") return;
 
@@ -177,7 +179,7 @@
 
   const chiDuong = (t) => `https://www.google.com/maps/dir/?api=1&destination=${t.t[0].toFixed(7)},${t.t[1].toFixed(7)}&dir_action=navigate`;
   const gio = (t) => t ? new Date(t).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" }) : "";
-  function popupHtml(i, qh) {
+  function popupHtml(i, qh, khac) {
     const t = H.dl.thua[i], e = H.h.escapeHtml, f = H.h.fmt;
     const dong = H.dl.cot.map((c, j) => [H.dl.nhan[j] || c, t.a[j]]).filter(([, v]) => v !== "" && v != null)
       .map(([n, v]) => `<tr><th>${e(n)}</th><td>${e(typeof v === "number" && /Diện tích/.test(n) ? f(v, 2) : String(v))}</td></tr>`).join("");
@@ -187,21 +189,25 @@
       `<tr><th>Tâm thửa VN-2000 (${kt})</th><td>X = ${f(t.x[0], 2)}<br>Y = ${f(t.x[1], 2)}</td></tr>` +
       `<tr><th>Tâm thửa WGS84</th><td>${t.t[0].toFixed(7)}, ${t.t[1].toFixed(7)}</td></tr>` +
       (qh ? `<tr><th>Quy hoạch tại điểm bấm</th><td>${e(qh)}</td></tr>` : "") + `</table>` +
+      (khac && khac.length ? `<div class="gd-canh">⚠ Chồng lấn: điểm bấm còn nằm trong ${khac.map((k) =>
+        `<button type="button" class="ht-mo" data-ht-mo="${k}">${e(tieuDe(H.dl.thua[k]))}</button>`).join(", ")} — dữ liệu VBDLIS cần rà soát.</div>` : "") +
       `<small class="muted">Nguồn: ${e(H.dl.nguon || "file hình thửa")} — file nạp trên máy này lúc ${e(gio(H.luc))}. Tâm thửa: điểm trong thửa xa ranh nhất.</small>` +
       `<div class="td-pop-nut"><a href="${e(chiDuong(t))}" target="_blank" rel="noopener" title="Mở Google Maps chỉ đường tới tâm thửa">🚗 Chỉ đường</a>` +
       (VN.chiaSeViTri ? `<button type="button" data-ht-share="${i}" title="Gửi vị trí thửa (Zalo, tin nhắn…) — người nhận bấm là Google Maps chỉ đường">🔗 Chia sẻ</button>` : "") +
       `</div></div>`;
   }
-  function moThua(i, bay, lngLat, qh) {
+  function moThua(i, bay, lngLat, qh, khac) {
     const t = H.dl && H.dl.thua[i]; if (!t || !H.map) return;
     if (bay) {
       const b = t.bb;
       H.map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 80, maxZoom: 19, duration: 700 });
     }
     if (H.popup) H.popup.remove();
-    H.popup = new root.maplibregl.Popup({ offset: 6, maxWidth: "360px" }).setLngLat(lngLat || [t.t[1], t.t[0]]).setHTML(popupHtml(i, qh)).addTo(H.map);
+    H.popup = new root.maplibregl.Popup({ offset: 6, maxWidth: "360px" }).setLngLat(lngLat || [t.t[1], t.t[0]]).setHTML(popupHtml(i, qh, khac)).addTo(H.map);
     const el = H.popup.getElement && H.popup.getElement();
     if (el) el.addEventListener("click", (ev) => {
+      const m = ev.target.closest("[data-ht-mo]");
+      if (m) { const k = Number(m.dataset.htMo); moThua(k, false, lngLat, qh, [i, ...(khac || [])].filter((x) => x !== k)); return; }
       const c = ev.target.closest("[data-ht-share]");
       if (c && VN.chiaSeViTri) VN.chiaSeViTri(`Thửa đất: ${tieuDe(t)}`, t.t[0], t.t[1],
         [gt(t, "mucDichSuDung"), gt(t, "dienTich") !== "" ? H.h.fmt(gt(t, "dienTich"), 2) + " m²" : ""].filter(Boolean).join(" · "));
@@ -229,9 +235,10 @@
     if (!H.dl || !H.hien || !rows || !rows.length) return "";
     const e = H.h.escapeHtml, out = [];
     rows.slice(0, 12).forEach((r) => {
-      const i = chuaDiem(H.dl.thua, r.lon, r.lat);
-      if (i >= 0) out.push(`<li data-ht="${i}"><span class="sw ht-sw"></span><div><b>${e(r.name)}</b> → ${e(tieuDe(H.dl.thua[i]))}` +
-        `<div class="muted">${e([gt(H.dl.thua[i], "mucDichSuDung"), gt(H.dl.thua[i], "tenChu")].filter(Boolean).join(" · "))}</div></div></li>`);
+      const ds = chuaDiemTatCa(H.dl.thua, r.lon, r.lat);
+      ds.forEach((i) => out.push(`<li data-ht="${i}"><span class="sw ht-sw"></span><div><b>${e(r.name)}</b> → ${e(tieuDe(H.dl.thua[i]))}` +
+        (ds.length > 1 ? ` <small class="gd-canh">⚠ chồng lấn ${ds.length} thửa</small>` : "") +
+        `<div class="muted">${e([gt(H.dl.thua[i], "mucDichSuDung"), gt(H.dl.thua[i], "tenChu")].filter(Boolean).join(" · "))}</div></div></li>`));
     });
     if (!out.length) return `<div class="ht-gan muted">📐 Các điểm không nằm trong thửa nào của file hình thửa đã nạp.</div>`;
     return `<div class="ht-gan"><strong>📐 Điểm nằm trong thửa</strong> <small class="muted">(hình thửa VBDLIS)</small><ul class="gd-list td-list">${out.join("")}</ul>` +
@@ -316,8 +323,11 @@
       // chấm thửa AppSheet và đường giá đất nằm trên → để lớp đó mở thông tin
       const tren = ["td-diem", "td-cum", "td-loc", "gd-line", "gd-line-nghi", "gd-diem"].filter((l) => map.getLayer(l));
       try { if (tren.length && map.queryRenderedFeatures(ev.point, { layers: tren }).length) return; } catch (_) { /* bỏ qua */ }
-      const f = ev.features && ev.features[0];
-      if (f) moThua(f.properties.i, false, ev.lngLat, quyHoachTai(ev.point));
+      const ds = [...new Set((ev.features || []).map((f) => f.properties.i))];
+      // thửa nhỏ nhất trước (thửa nhỏ nằm trên / trong thửa lớn chồng lấn)
+      const dt = (k) => Number(gt(H.dl.thua[k], "dienTich")) || Infinity;
+      ds.sort((a, b) => dt(a) - dt(b));
+      if (ds.length) moThua(ds[0], false, ev.lngLat, quyHoachTai(ev.point), ds.slice(1));
     });
     for (const l of ["ht-fill"]) {
       map.on("mouseenter", l, () => { map.getCanvas().style.cursor = "pointer"; });
