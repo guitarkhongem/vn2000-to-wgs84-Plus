@@ -486,6 +486,12 @@ tbody tr:hover { background: var(--accent-soft); }
 .ht-so { color: #9d0050; font: 700 11px/1 system-ui, sans-serif; pointer-events: none; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
 .ht-sw { background: transparent !important; border: 2px solid #ff006e; border-radius: 2px; }
 .ht-gan { margin-bottom: 8px; }
+.ht-nhom { display: flex; flex-direction: column; gap: 2px; font-size: 12px; padding: 4px 0 2px; border-top: 1px dashed var(--line, #ddd); }
+.ht-nhom[hidden] { display: none; }
+.ht-nh-dau { font-weight: 600; }
+.ht-the { display: inline-block; color: #fff; font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; vertical-align: 1px; }
+.ht-nh { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.ht-nh input { margin: 0; }
 .ht-pop table { width: 100%; table-layout: fixed; }
 .ht-pop th { width: 42%; white-space: normal; }
 .ht-pop td { text-align: left; overflow-wrap: anywhere; }

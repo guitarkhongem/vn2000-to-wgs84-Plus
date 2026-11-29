@@ -10,19 +10,19 @@
   #summary { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.11.29e"></script>
-<script src="js/parse.js?v=2026.11.29e"></script>
-<script src="js/geo.js?v=2026.11.29e"></script>
-<script src="js/export.js?v=2026.11.29e"></script>
-<script src="js/giadat.js?v=2026.11.29e"></script>
-<script src="js/lopfile.js?v=2026.11.29e"></script>
-<script src="js/chupanh.js?v=2026.11.29e"></script>
-<script src="js/ocrtoado.js?v=2026.11.29e"></script>
-<script src="js/thongke.js?v=2026.11.29e"></script>
-<script src="js/google.js?v=2026.11.29e"></script>
-<script src="js/anhbay.js?v=2026.11.29e"></script>
-<script src="js/goianh.js?v=2026.11.29e"></script>
-<script src="js/hinhthua.js?v=2026.11.29e"></script>
+<script src="js/converter.js?v=2026.11.29f"></script>
+<script src="js/parse.js?v=2026.11.29f"></script>
+<script src="js/geo.js?v=2026.11.29f"></script>
+<script src="js/export.js?v=2026.11.29f"></script>
+<script src="js/giadat.js?v=2026.11.29f"></script>
+<script src="js/lopfile.js?v=2026.11.29f"></script>
+<script src="js/chupanh.js?v=2026.11.29f"></script>
+<script src="js/ocrtoado.js?v=2026.11.29f"></script>
+<script src="js/thongke.js?v=2026.11.29f"></script>
+<script src="js/google.js?v=2026.11.29f"></script>
+<script src="js/anhbay.js?v=2026.11.29f"></script>
+<script src="js/goianh.js?v=2026.11.29f"></script>
+<script src="js/hinhthua.js?v=2026.11.29f"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -180,6 +180,11 @@ test("Hình thửa: giải mã đỉnh cộng dồn, điểm trong thửa (có l
   eq(VN.htTim(g.thua, "nguyen van thu"), [0], "tìm tên không dấu");
   let loi = ""; try { VN.htGiaiMa({ loai: "khac" }); } catch (e) { loi = e.message; }
   eq(/hình thửa/.test(loi), true, "file sai định dạng → báo lỗi");
+  const tm = { cot: "phanLoai", ten: "Phân loại", nhom: [{ gt: "Nhóm 1", mau: "#2b9348" }, { gt: "Nhóm 2", mau: "#d00000" }] };
+  const g3 = VN.htGiaiMa({ ...dl, cot: [...dl.cot, "phanLoai"], nhan: [...dl.nhan, "Phân loại"], toMau: tm,
+    thua: [{ ...dl.thua[0], a: [46, 7, "Nguyễn Văn Thử", "Nhóm 2"] }, { ...dl.thua[1], a: [46, 70, "Trần Thị Mẫu", ""] }] });
+  eq(g3.thua.map((t) => t.nh), [2, 0], "tô màu theo cột phân loại: Nhóm 2 → 2, trống → 0");
+  eq(VN.htGiaiMa({ ...dl, toMau: tm }).toMau, null, "toMau trỏ cột không có → bỏ qua");
 });
 test("Giá đất: màu theo bậc giá, khoảng cách tới đoạn đường, đoạn gần nhất", () => {
   eq(VN.mauGia(500000), "#fff3b0", "< 1 triệu");

@@ -34,6 +34,8 @@
   function giaiMa(dl) {
     if (!dl || dl.loai !== "vn_hinhthua" || !Array.isArray(dl.thua)) throw new Error("Không phải file hình thửa của ứng dụng (file .json.gz do hinh_thua.py tạo)");
     const iTo = cot(dl, "soHieuToBanDo"), iTh = cot(dl, "soThuTuThua");
+    // tô màu theo một cột (vd phanLoai: Nhóm 1 / Nhóm 2 của bảng phân loại KH 515): nh = 1…n theo toMau.nhom, 0 = giá trị khác / trống
+    const tm = dl.toMau && cot(dl, dl.toMau.cot) >= 0 && Array.isArray(dl.toMau.nhom) ? dl.toMau : null, jm = tm ? cot(dl, tm.cot) : -1;
     const thua = dl.thua.map((t) => {
       const g = t.g.map((p) => p.map(giaiVong));
       const bb = [Infinity, Infinity, -Infinity, -Infinity];
@@ -41,9 +43,10 @@
         if (lon < bb[0]) bb[0] = lon; if (lat < bb[1]) bb[1] = lat; if (lon > bb[2]) bb[2] = lon; if (lat > bb[3]) bb[3] = lat;
       }
       const to = iTo >= 0 ? t.a[iTo] : "", th = iTh >= 0 ? t.a[iTh] : "";
-      return { a: t.a, t: t.t, x: t.x, g, bb, tim: " " + boDau(`${to}/${th} to ${to} thua ${th} ${t.a.join(" ")}`) + " " };
+      const nh = tm ? tm.nhom.findIndex((n) => n.gt === String(t.a[jm] == null ? "" : t.a[jm]).trim()) + 1 : 0;
+      return { a: t.a, t: t.t, x: t.x, g, bb, nh, tim: " " + boDau(`${to}/${th} to ${to} thua ${th} ${t.a.join(" ")}`) + " " };
     });
-    return { nguon: dl.nguon || "", kt: dl.kt, cot: dl.cot, nhan: dl.nhan || dl.cot, thua };
+    return { nguon: dl.nguon || "", kt: dl.kt, cot: dl.cot, nhan: dl.nhan || dl.cot, thua, toMau: tm };
   }
   function trongVong(lon, lat, v) {
     let c = false;
@@ -76,7 +79,8 @@
   if (typeof document === "undefined") return;
 
   // ======================================================================= giao diện
-  const H = { map: null, h: null, dl: null, ten: "", luc: 0, hien: true, nhan: new Map(), popup: null, loc: null };
+  const H = { map: null, h: null, dl: null, ten: "", luc: 0, hien: true, nhan: new Map(), popup: null, loc: null, an: new Set() };
+  try { H.an = new Set(JSON.parse(localStorage.getItem("vn_ht_an") || "[]")); } catch (_) { /* bỏ qua */ }
   const $ = (id) => document.getElementById(id);
   const laQuanTri = () => { try { return localStorage.getItem("vn_tk_admin") === "1"; } catch (_) { return false; } };
   const so = () => (H.dl ? H.dl.thua.length : 0);
@@ -117,7 +121,7 @@
   // ---- bản đồ
   function geojson(ds) {
     return { type: "FeatureCollection", features: ds.map((i) => { const t = H.dl.thua[i];
-      return { type: "Feature", properties: { i }, geometry: t.g.length === 1 ? { type: "Polygon", coordinates: t.g[0] } : { type: "MultiPolygon", coordinates: t.g } }; }) };
+      return { type: "Feature", properties: { i, nh: t.nh || 0 }, geometry: t.g.length === 1 ? { type: "Polygon", coordinates: t.g[0] } : { type: "MultiPolygon", coordinates: t.g } }; }) };
   }
   const tatCa = () => H.dl.thua.map((_, i) => i);
   function bo(id) { const m = H.map; if (m.getLayer(id)) m.removeLayer(id); }
@@ -132,12 +136,36 @@
     if (!map.getSource("ht")) {
       map.addSource("ht", { type: "geojson", data: geojson(tatCa()), attribution: "Hình thửa: VBDLIS (file nạp trên máy này)" });
       const truoc = map.getLayer("parcel-fill") ? "parcel-fill" : undefined;   // dưới thửa vừa chuyển đổi và chấm thửa AppSheet
+      const tm = H.dl.toMau;
+      // có cột tô màu: nền + viền theo nhóm; không có: nền gần trong suốt, viền hồng
+      const mau = tm ? ["match", ["get", "nh"], ...tm.nhom.flatMap((n, k) => [k + 1, n.mau]), (tm.khac && tm.khac.mau) || "#9e9e9e"] : null;
       map.addLayer({ id: "ht-fill", type: "fill", source: "ht", minzoom: 12,
-        paint: { "fill-color": "#ffffff", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0.02, 17, 0.08] } }, truoc);
+        paint: { "fill-color": mau || "#ffffff", "fill-opacity": tm ? ["interpolate", ["linear"], ["zoom"], 12, 0.45, 17, 0.32] : ["interpolate", ["linear"], ["zoom"], 12, 0.02, 17, 0.08] } }, truoc);
       map.addLayer({ id: "ht-line", type: "line", source: "ht", minzoom: 12,
-        paint: { "line-color": "#ff006e", "line-opacity": 0.9, "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.4, 16, 1.2, 19, 2.4] } }, truoc);
+        paint: { "line-color": mau || "#ff006e", "line-opacity": 0.9, "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.4, 16, 1.2, 19, 2.4] } }, truoc);
     } else map.getSource("ht").setData(geojson(tatCa()));
-    veLoc(); veNhan();
+    locNhom(); veLoc(); veNhan();
+  }
+  // bộ lọc nhóm: chỉ hiện các nhóm đang tích (nh trong H.an bị ẩn)
+  function locNhom() {
+    const map = H.map; if (!map || !map.getLayer || !map.getLayer("ht-fill")) return;
+    const an = [...H.an];
+    const f = H.dl && H.dl.toMau && an.length ? ["!", ["in", ["get", "nh"], ["literal", an]]] : null;
+    for (const id of ["ht-fill", "ht-line"]) if (map.setFilter) map.setFilter(id, f);
+  }
+  function veNhom() {
+    const hop = $("ht-nhom"); if (!hop) return;
+    const tm = H.dl && H.dl.toMau;
+    if (!tm || !H.hien) { hop.hidden = true; hop.innerHTML = ""; return; }
+    const dem = new Map();
+    for (const t of H.dl.thua) dem.set(t.nh, (dem.get(t.nh) || 0) + 1);
+    const e = H.h.escapeHtml;
+    const dong = (nh, ten, mau) => `<label class="ht-nh"><input type="checkbox" data-nh="${nh}"${H.an.has(nh) ? "" : " checked"}>` +
+      `<span class="sw" style="background:${e(mau)}"></span>${e(ten)} <small class="muted">(${(dem.get(nh) || 0).toLocaleString("vi-VN")})</small></label>`;
+    hop.innerHTML = `<div class="ht-nh-dau" title="${e(tm.nguon || "")}">Tô màu: ${e(tm.ten || tm.cot)}</div>` +
+      tm.nhom.map((n, k) => dong(k + 1, n.gt, n.mau)).join("") +
+      (dem.get(0) ? dong(0, (tm.khac && tm.khac.ten) || "Khác", (tm.khac && tm.khac.mau) || "#9e9e9e") : "");
+    hop.hidden = false;
   }
   // thửa khớp tìm kiếm: viền đỏ đậm
   function veLoc() {
@@ -184,7 +212,10 @@
     const dong = H.dl.cot.map((c, j) => [H.dl.nhan[j] || c, t.a[j]]).filter(([, v]) => v !== "" && v != null)
       .map(([n, v]) => `<tr><th>${e(n)}</th><td>${e(typeof v === "number" && /Diện tích/.test(n) ? f(v, 2) : String(v))}</td></tr>`).join("");
     const kt = H.dl.kt ? `KTT ${e(String(H.dl.kt))}°` : "VN-2000";
-    return `<div class="td-pop ht-pop"><b>📐 ${e(tieuDe(t))}</b><div class="muted">${e([gt(t, "mucDichSuDung"), gt(t, "dienTich") !== "" ? f(gt(t, "dienTich"), 2) + " m²" : ""].filter(Boolean).join(" · "))}</div>` +
+    const tm = H.dl.toMau, nhom = tm ? (t.nh ? tm.nhom[t.nh - 1] : { gt: (tm.khac && tm.khac.ten) || "Khác", mau: (tm.khac && tm.khac.mau) || "#9e9e9e" }) : null;
+    return `<div class="td-pop ht-pop"><b>📐 ${e(tieuDe(t))}</b>` +
+      (nhom ? ` <span class="ht-the" style="background:${e(nhom.mau)}">${e(nhom.gt)}</span>` : "") +
+      `<div class="muted">${e([gt(t, "mucDichSuDung"), gt(t, "dienTich") !== "" ? f(gt(t, "dienTich"), 2) + " m²" : ""].filter(Boolean).join(" · "))}</div>` +
       `<table>${dong}` +
       `<tr><th>Tâm thửa VN-2000 (${kt})</th><td>X = ${f(t.x[0], 2)}<br>Y = ${f(t.x[1], 2)}</td></tr>` +
       `<tr><th>Tâm thửa WGS84</th><td>${t.t[0].toFixed(7)}, ${t.t[1].toFixed(7)}</td></tr>` +
@@ -274,6 +305,7 @@
     else if (so()) { tt.textContent = `📐 ${so().toLocaleString("vi-VN")} hình thửa`; tt.title = `${H.dl.nguon} · file “${H.ten}” nạp lúc ${gio(H.luc)}`; }
     else { tt.textContent = "📐 Chưa nạp hình thửa"; tt.title = "Bấm 📂 chọn file .json.gz (hinh_thua.py tạo từ Shapefile VBDLIS)"; }
     $("ht-xoa").hidden = !so();
+    veNhom();
   }
   function apDung(rec) {
     return (async () => {
@@ -318,6 +350,13 @@
       await apDung(null);
       H.h.toast("Đã xoá hình thửa khỏi máy này");
     });
+    $("ht-nhom").addEventListener("change", (ev) => {
+      const c = ev.target.closest("[data-nh]"); if (!c) return;
+      const nh = Number(c.dataset.nh);
+      if (c.checked) H.an.delete(nh); else H.an.add(nh);
+      try { localStorage.setItem("vn_ht_an", JSON.stringify([...H.an])); } catch (_) { /* bỏ qua */ }
+      locNhom(); setTimeout(veNhan, 50);
+    });
     map.on("click", "ht-fill", (ev) => {
       if (VN.dangGhim) return;                            // đang đặt ghim thửa mới
       // chấm thửa AppSheet và đường giá đất nằm trên → để lớp đó mở thông tin
@@ -342,7 +381,7 @@
   Object.assign(VN, {
     hinhThuaInit: init,
     hinhThuaSo: so,
-    hinhThuaHien: (v) => { H.hien = !!v; veLop(); },
+    hinhThuaHien: (v) => { H.hien = !!v; veLop(); veNhom(); },
     hinhThuaTaiDiem: taiDiem,
     hinhThuaGan: ganHtml,
     hinhThuaTim: tim,
