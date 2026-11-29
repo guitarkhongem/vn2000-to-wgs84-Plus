@@ -54,7 +54,7 @@ Không cần build: HTML + JS thuần, thư viện lấy từ CDN (MapLibre GL 4
 |---|---|
 | `docs/index.html`, `css/style.css` | Giao diện: bảng điều khiển trái (điện thoại: dưới bản đồ) + bản đồ |
 | `docs/js/converter.js` | **Bản JS của `functions/converter.py`** — chép nguyên công thức |
-| `docs/js/parse.js` | Bản JS của `functions/parse.py` |
+| `docs/js/parse.js` | Bản JS của `functions/parse.py`; riêng bản web: `parseWgs84` nhận thêm độ-phút-giây kiểu Google Maps (`VN.docDMS`: `16°43'18.2"N 106°46'00.1"E`, chữ bán cầu N/S/E/W/B/Đ/T trước hoặc sau số, ' ′ / " ″ '', số lẻ chấm/phẩy, độ+phút lẻ, phút/giây < 60); `app.js` tự chuyển sang chiều WGS84 → VN-2000 khi dán dạng có ° ở chiều ngược lại |
 | `docs/js/geo.js` | Bảng kinh tuyến trục, sắp tên điểm, Shoelace, diện tích/độ dài trắc địa |
 | `docs/js/export.js` | Xuất CSV (có BOM), KML, DXF R12 (tên tiếng Việt ghi dạng `\U+XXXX`) |
 | `docs/js/app.js` | Ghép giao diện + bản đồ. Lưu tạm lựa chọn người dùng trong localStorage |

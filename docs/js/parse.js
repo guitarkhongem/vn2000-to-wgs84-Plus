@@ -2,6 +2,7 @@
  * Đọc toạ độ người dùng nhập — chép từ functions/parse.py.
  * parseCoordinates(text) → { points: [[tên, x, y, h]], errors: [[dòng, lý do]] }   (VN-2000)
  * parseWgs84(text)       → { points: [[tên, lat, lon, h]], errors: [[dòng, lý do]] }
+ *   — nhận cả độ-phút-giây như Google Maps: 16°43'18.2"N 106°46'00.1"E (docDMS; chỉ có ở bản web)
  */
 (function (root) {
   "use strict";
@@ -152,6 +153,49 @@
     return { points, errors };
   }
 
+  // ---- Độ-phút-giây (như ô tìm kiếm Google Maps): 16°43'18.2"N 106°46'00.1"E ----
+  // Một toạ độ = [bán cầu] độ° [phút'] [giây"] [bán cầu]; nhận ° º ˚, phút ' ′ ’ ‘, giây " ″ ” “ '' ′′; số thập phân
+  // dấu chấm hoặc phẩy (18,2"). Bán cầu: N/S/E/W, hoặc B (Bắc) / Đ (Đông) / T (Tây) theo cách ghi tiếng Việt.
+  // Bắt buộc có ký hiệu độ (°) để không lẫn với dạng số thập phân "Vĩ-độ Kinh-độ".
+  const SO = "(\\d+(?:[.,]\\d+)?)";
+  const BC = "[NSEWBĐTnsewbđt]";
+  const LOI = `(-)?${SO}\\s*[°º˚]\\s*(?:${SO}\\s*(?:['′’‘](?!['′]))\\s*)?(?:${SO}\\s*(?:["″”“]|''|′′)\\s*)?`;
+  // chữ bán cầu ghi SAU số (Google Maps: 16°43'18.2"N) hoặc ghi TRƯỚC số (N16°43'18.2")
+  const DMS_RE = new RegExp(`(?:(${BC})\\s*)?${LOI}(${BC}(?![\\p{L}\\d]))?`, "gu");
+  const DMS_TRUOC = new RegExp(`(?:(${BC})\\s*)?${LOI}()`, "gu");
+  const BAN_CAU = { N: 1, B: 1, S: -1, E: 1, Đ: 1, W: -1, T: -1 };
+  const LA_VI = { N: true, B: true, S: true, E: false, Đ: false, W: false, T: false };
+
+  // Một dòng có đúng 2 toạ độ độ-phút-giây → { name, lat, lon, h } ; dòng không có ký hiệu độ → null
+  function docDMS(raw) {
+    const line = raw.trim();
+    if (!/[°º˚]/.test(line)) return null;
+    let m = [...line.matchAll(DMS_RE)].filter((x) => x[3] !== undefined);
+    if (m.length && m[0][1]) m = [...line.matchAll(DMS_TRUOC)].filter((x) => x[3] !== undefined);   // kiểu chữ ghi trước số
+    if (m.length !== 2) throw new Error("Toạ độ độ-phút-giây cần đủ 2 giá trị: vĩ độ và kinh độ (vd 16°43'18.2\"N 106°46'00.1\"E)");
+    const vals = m.map((x) => {
+      const [, bc1, am, d, p, g, bc2] = x;
+      const bc = (bc2 || bc1 || "").toUpperCase();
+      const phut = p === undefined ? 0 : toFloat(p), giay = g === undefined ? 0 : toFloat(g);
+      if (phut >= 60 || giay >= 60) throw new Error(`Phút / giây phải nhỏ hơn 60: "${x[0].trim()}"`);
+      let v = toFloat(d) + phut / 60 + giay / 3600;
+      if (am) v = -v;
+      if (bc) v *= BAN_CAU[bc];
+      return { v, laVi: bc ? LA_VI[bc] : null };
+    });
+    // xác định vĩ / kinh theo chữ bán cầu; không ghi thì giá trị đầu là vĩ độ (như Google Maps)
+    let [a, b] = vals;
+    if (a.laVi === false || b.laVi === true) [a, b] = [b, a];
+    const name = line.slice(0, m[0].index).replace(/[\s,;:]+$/, "").trim() || null;
+    const sau = line.slice(m[1].index + m[1][0].length).replace(/^[\s,;]+/, "").trim();
+    let h = 0;
+    if (sau) {
+      const hh = sau.replace(/\s*m$/i, "");
+      try { h = toFloat(hh); } catch (_) { throw new Error(`Không hiểu phần sau toạ độ: "${sau}" (chỉ được ghi độ cao H)`); }
+    }
+    return { name, lat: a.v, lon: b.v, h };
+  }
+
   function parseWgs84(text) {
     const points = [];
     const errors = [];
@@ -159,6 +203,16 @@
 
     let autoIndex = 1;
     for (const raw of text.trim().split(/\r?\n/)) {
+      if (!raw.trim()) continue;
+      try {
+        const dms = docDMS(raw);
+        if (dms) {
+          if (!(dms.lat >= -90 && dms.lat <= 90 && dms.lon >= -180 && dms.lon <= 180)) throw new Error("Vĩ độ/kinh độ ngoài miền");
+          points.push([dms.name || String(autoIndex), dms.lat, dms.lon, dms.h]);
+          autoIndex += 1;
+          continue;
+        }
+      } catch (e) { errors.push([raw, `Lỗi: ${e.message}`]); continue; }
       let tokens = raw.trim().split(/[\s,;]+/).filter(Boolean);
       if (tokens.length === 0) continue;
       try {
@@ -188,5 +242,6 @@
   root.VN = root.VN || {};
   root.VN.parseCoordinates = parseCoordinates;
   root.VN.parseWgs84 = parseWgs84;
+  root.VN.docDMS = docDMS;
   root.VN.toFloat = toFloat;
 })(typeof window !== "undefined" ? window : globalThis);

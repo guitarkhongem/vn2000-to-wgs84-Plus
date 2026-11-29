@@ -59,9 +59,15 @@ Quy ước: **X là hướng Bắc** (số 7 chữ số, vd 1842173), **Y là h�
 | Vĩ độ Kinh độ | `16.65562529 106.68535922` |
 | Vĩ độ Kinh độ H | `16.65562529 106.68535922 -3.6` |
 | Tên Vĩ độ Kinh độ [H] | `M1 16.65562529 106.68535922` |
+| Độ-phút-giây (như ô tìm kiếm Google Maps) | `16°43'18.2"N 106°46'00.1"E` |
+| Độ-phút-giây có tên, độ cao | `M1 16°43'18,2" N, 106°46'00,1" E 12.5` |
+| Độ + phút thập phân / độ thập phân có ° | `16°43.303'N 106°46.0017'E` · `16.721722°N 106.766694°E` |
 
 **Vĩ độ** (khoảng 8–23) ghi **trước**, **kinh độ** (khoảng 102–110) ghi **sau**. Ngăn cách bằng dấu
 cách, dấu phẩy hoặc dấu chấm phẩy — dán thẳng toạ độ copy từ Google Maps là được.
+Dạng **độ-phút-giây**: chữ bán cầu N/E (hoặc B = Bắc, Đ = Đông) ghi trước hoặc sau số đều được — có chữ thì thứ tự
+vĩ/kinh không quan trọng; dùng ' ′ cho phút, " ″ hoặc '' cho giây; số lẻ dấu chấm hay dấu phẩy. Lỡ dán toạ độ
+độ-phút-giây khi đang ở chiều VN2000 → WGS84, ứng dụng tự chuyển sang chiều WGS84 → VN2000.
 
 ### Các nút
 

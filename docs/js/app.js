@@ -67,7 +67,7 @@
     store.set("dir", dir);
     document.querySelectorAll(".segmented button[data-dir]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.dir === dir)));
     const vn = dir === "vn2wgs";
-    $("input-label").textContent = vn ? "Toạ độ VN-2000 (Tên X Y H — X hướng Bắc)" : "Toạ độ WGS84 (Tên Vĩ-độ Kinh-độ H)";
+    $("input-label").textContent = vn ? "Toạ độ VN-2000 (Tên X Y H — X hướng Bắc)" : "Toạ độ WGS84 (Tên Vĩ-độ Kinh-độ H, hoặc độ-phút-giây 16°43'18.2\"N 106°46'00.1\"E)";
     coords.placeholder = vn ? SAMPLES.vn2000 : SAMPLES.wgs84;
   }
   document.querySelectorAll(".segmented button[data-dir]").forEach((b) => b.addEventListener("click", () => setDir(b.dataset.dir)));
@@ -117,6 +117,13 @@
   $("convert").addEventListener("click", () => {
     let lon0;
     try { lon0 = getLon0(); } catch (e) { showErrors([["Kinh tuyến trục", e.message]]); return; }
+
+    // dán toạ độ độ-phút-giây (copy từ Google Maps: 16°43'18.2"N 106°46'00.1"E) khi đang ở chiều VN-2000 → WGS84:
+    // đó là toạ độ WGS84 → tự chuyển chiều
+    if (state.dir === "vn2wgs" && /[°º˚]/.test(coords.value) && VN.parseWgs84(coords.value).points.length) {
+      setDir("wgs2vn");
+      toast("Toạ độ độ-phút-giây là WGS84 — đã chuyển sang chiều WGS84 → VN-2000");
+    }
 
     if (state.dir === "vn2wgs") {
       const { points, errors } = VN.parseCoordinates(coords.value);

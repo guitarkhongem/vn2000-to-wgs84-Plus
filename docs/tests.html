@@ -10,18 +10,18 @@
   #summary { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.11.29b"></script>
-<script src="js/parse.js?v=2026.11.29b"></script>
-<script src="js/geo.js?v=2026.11.29b"></script>
-<script src="js/export.js?v=2026.11.29b"></script>
-<script src="js/giadat.js?v=2026.11.29b"></script>
-<script src="js/lopfile.js?v=2026.11.29b"></script>
-<script src="js/chupanh.js?v=2026.11.29b"></script>
-<script src="js/ocrtoado.js?v=2026.11.29b"></script>
-<script src="js/thongke.js?v=2026.11.29b"></script>
-<script src="js/google.js?v=2026.11.29b"></script>
-<script src="js/anhbay.js?v=2026.11.29b"></script>
-<script src="js/goianh.js?v=2026.11.29b"></script>
+<script src="js/converter.js?v=2026.11.29c"></script>
+<script src="js/parse.js?v=2026.11.29c"></script>
+<script src="js/geo.js?v=2026.11.29c"></script>
+<script src="js/export.js?v=2026.11.29c"></script>
+<script src="js/giadat.js?v=2026.11.29c"></script>
+<script src="js/lopfile.js?v=2026.11.29c"></script>
+<script src="js/chupanh.js?v=2026.11.29c"></script>
+<script src="js/ocrtoado.js?v=2026.11.29c"></script>
+<script src="js/thongke.js?v=2026.11.29c"></script>
+<script src="js/google.js?v=2026.11.29c"></script>
+<script src="js/anhbay.js?v=2026.11.29c"></script>
+<script src="js/goianh.js?v=2026.11.29c"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -94,6 +94,20 @@ test("parseWgs84: lat lon không có H", () => {
 test("parseWgs84: có H và tên", () => {
   eq(VN.parseWgs84("M1 16.70 106.60 12.5\nM2, 16.71, 106.61").points,
      [["M1", 16.7, 106.6, 12.5], ["M2", 16.71, 106.61, 0]], "points");
+});
+test("parseWgs84: độ-phút-giây như Google Maps", () => {
+  const ll = (s) => VN.parseWgs84(s).points.map(([n, a, b, h]) => [n, +a.toFixed(7), +b.toFixed(7), h]);
+  const G = [16.7217222, 106.7666944];
+  eq(ll(`16°43'18.2"N 106°46'00.1"E`), [["1", ...G, 0]], "dạng ô tìm kiếm Google Maps");
+  eq(ll(`M1 16° 43' 18,2" N, 106° 46' 00,1" E 12.5`), [["M1", ...G, 12.5]], "có tên, dấu phẩy thập phân, có H");
+  eq(ll(`N16°43'18.2" E106°46'00.1"`), [["1", ...G, 0]], "chữ bán cầu ghi trước");
+  eq(ll(`106°46'00.1"E 16°43'18.2"N`), [["1", ...G, 0]], "ghi kinh độ trước — theo chữ E/N");
+  eq(ll(`16°43′18.2″N 106°46′00.1″E`), [["1", ...G, 0]], "ký hiệu ′ ″");
+  eq(ll(`16°43'18,2''B 106°46'00,1''Đ`), [["1", ...G, 0]], "Bắc / Đông, giây ghi ''");
+  eq(ll(`16°43.303'N 106°46.0017'E`), [["1", 16.7217167, 106.766695, 0]], "độ + phút thập phân");
+  eq(ll(`16.721722°N 106.766694°E`), [["1", 16.721722, 106.766694, 0]], "độ thập phân có °");
+  eq(VN.parseWgs84(`16°73'18.2"N 106°46'00.1"E`).errors.length, 1, "phút ≥ 60 → lỗi");
+  eq(VN.parseWgs84(`16°43'18.2"N`).errors.length, 1, "thiếu kinh độ → lỗi");
 });
 test("parseWgs84: báo lỗi dòng sai", () => {
   const r = VN.parseWgs84("16.70 106.60\nabc\n95 106.6");

@@ -15,7 +15,7 @@ Repo này phát triển tiếp từ
 - Chuyển đổi hai chiều VN-2000 ⇄ WGS84 (Helmert 7 tham số).
 - Chọn kinh tuyến trục theo tỉnh hoặc nhập tay.
 - Nhập toạ độ bằng cách dán hoặc mở file TXT/CSV. Hỗ trợ nhiều định dạng:
-  `Tên X Y H`, `X Y H`, `X Y`, `X=… / Y=…`, `N…… E……`; chiều ngược lại `[Tên] Vĩ-độ Kinh-độ [H]`.
+  `Tên X Y H`, `X Y H`, `X Y`, `X=… / Y=…`, `N…… E……`; chiều ngược lại `[Tên] Vĩ-độ Kinh-độ [H]` hoặc độ-phút-giây như Google Maps `16°43'18.2"N 106°46'00.1"E`.
 - Bản đồ nền giao thông / vệ tinh (Esri, và **ảnh vệ tinh Google** chính thức qua Map Tiles API), nối điểm, chiều dài cạnh, chu vi.
 - Diện tích theo VN-2000 (Shoelace) và WGS84 (trắc địa) để so sánh.
 - Lớp quy hoạch Hướng Hóa (Điều chỉnh QHSDĐ đến 2030, ~19 800 thửa): **tô đúng màu bản đồ quy hoạch**,
