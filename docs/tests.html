@@ -10,19 +10,20 @@
   #summary { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.11.29f"></script>
-<script src="js/parse.js?v=2026.11.29f"></script>
-<script src="js/geo.js?v=2026.11.29f"></script>
-<script src="js/export.js?v=2026.11.29f"></script>
-<script src="js/giadat.js?v=2026.11.29f"></script>
-<script src="js/lopfile.js?v=2026.11.29f"></script>
-<script src="js/chupanh.js?v=2026.11.29f"></script>
-<script src="js/ocrtoado.js?v=2026.11.29f"></script>
-<script src="js/thongke.js?v=2026.11.29f"></script>
-<script src="js/google.js?v=2026.11.29f"></script>
-<script src="js/anhbay.js?v=2026.11.29f"></script>
-<script src="js/goianh.js?v=2026.11.29f"></script>
-<script src="js/hinhthua.js?v=2026.11.29f"></script>
+<script src="js/converter.js?v=2026.11.29g"></script>
+<script src="js/parse.js?v=2026.11.29g"></script>
+<script src="js/geo.js?v=2026.11.29g"></script>
+<script src="js/export.js?v=2026.11.29g"></script>
+<script src="js/giadat.js?v=2026.11.29g"></script>
+<script src="js/lopfile.js?v=2026.11.29g"></script>
+<script src="js/chupanh.js?v=2026.11.29g"></script>
+<script src="js/ocrtoado.js?v=2026.11.29g"></script>
+<script src="js/thongke.js?v=2026.11.29g"></script>
+<script src="js/google.js?v=2026.11.29g"></script>
+<script src="js/anhbay.js?v=2026.11.29g"></script>
+<script src="js/goianh.js?v=2026.11.29g"></script>
+<script src="js/bangtinh.js?v=2026.11.29g"></script>
+<script src="js/hinhthua.js?v=2026.11.29g"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -33,6 +34,11 @@ const results = [];
 function test(name, fn) {
   try { fn(); results.push([name, true, ""]); }
   catch (e) { results.push([name, false, e.message]); }
+}
+const choTest = [];   // test bất đồng bộ (giải nén…): kết quả ghi khi xong, bảng tổng hợp đợi tất cả
+function testAsync(name, fn) {
+  const i = results.length; results.push([name, false, "chưa xong"]);
+  choTest.push(Promise.resolve().then(fn).then(() => { results[i] = [name, true, ""]; }, (e) => { results[i] = [name, false, e.message]; }));
 }
 function near(a, b, tol, label) {
   if (!(Math.abs(a - b) <= tol)) throw new Error(`${label}: ${a} ≠ ${b} (sai số cho phép ${tol})`);
@@ -185,6 +191,70 @@ test("Hình thửa: giải mã đỉnh cộng dồn, điểm trong thửa (có l
     thua: [{ ...dl.thua[0], a: [46, 7, "Nguyễn Văn Thử", "Nhóm 2"] }, { ...dl.thua[1], a: [46, 70, "Trần Thị Mẫu", ""] }] });
   eq(g3.thua.map((t) => t.nh), [2, 0], "tô màu theo cột phân loại: Nhóm 2 → 2, trống → 0");
   eq(VN.htGiaiMa({ ...dl, toMau: tm }).toMau, null, "toMau trỏ cột không có → bỏ qua");
+});
+testAsync("Bảng Excel: đọc .xlsx (ZIP nén / không nén, tiền tố x:, chuỗi nhiều đoạn, ô gộp), nhận cột Tờ/Thửa/Nhóm/xã, gợi ý xã, ghép", async () => {
+  const enc = new TextEncoder();
+  const nen = async (u8) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+  async function zip(tep) {          // [[tên, nội dung, nén?]] → ArrayBuffer .zip tối giản
+    const phan = [], cd = []; let o = 0;
+    for (const [ten, noiDung, z] of tep) {
+      const tn = enc.encode(ten), du0 = enc.encode(noiDung), du = z ? await nen(du0) : du0;
+      const h = new Uint8Array(30 + tn.length), v = new DataView(h.buffer);
+      v.setUint32(0, 0x04034b50, true); v.setUint16(8, z ? 8 : 0, true); v.setUint32(18, du.length, true); v.setUint32(22, du0.length, true); v.setUint16(26, tn.length, true); h.set(tn, 30);
+      const c = new Uint8Array(46 + tn.length), w = new DataView(c.buffer);
+      w.setUint32(0, 0x02014b50, true); w.setUint16(10, z ? 8 : 0, true); w.setUint32(20, du.length, true); w.setUint32(24, du0.length, true); w.setUint16(28, tn.length, true); w.setUint32(42, o, true); c.set(tn, 46);
+      phan.push(h, du); cd.push(c); o += h.length + du.length;
+    }
+    const e = new Uint8Array(22), ev = new DataView(e.buffer);
+    ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, tep.length, true); ev.setUint16(10, tep.length, true); ev.setUint32(12, cd.reduce((a, c) => a + c.length, 0), true); ev.setUint32(16, o, true);
+    return new Blob([...phan, ...cd, e]).arrayBuffer();
+  }
+  const NS = 'xmlns:x="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const SS = ["BẢNG GIẢ &amp; THỬ", "STT", "Tên đơn vị hành chính cấp xã", null, "Số tờ bản đồ", "Số thứ tự thửa đất", "Tiêu chí", "Đã xuất sổ", "Phân loại dữ liệu", "X", "Nhóm 1", "Nhóm 2", "Xã Thử", "Xã Khác", "[MaDoiTuong]", "Mã đối tượng"];
+  const sst = `<x:sst ${NS}>` + SS.map((t) => t === null ? "<x:si><x:r><x:rPr><x:b/></x:rPr><x:t>Thửa </x:t></x:r><x:r><x:t>đất</x:t></x:r></x:si>" : `<x:si><x:t>${t}</x:t></x:si>`).join("") + "</x:sst>";
+  const o = (ref, v, t = "s") => t === "is" ? `<x:c r="${ref}" t="inlineStr"><x:is><x:t>${v}</x:t></x:is></x:c>` : t === "n" ? `<x:c r="${ref}"><x:v>${v}</x:v></x:c>` : `<x:c r="${ref}" t="s"><x:v>${v}</x:v></x:c>`;
+  const hang = [
+    [o("A1", 0)], [o("A2", 1), o("B2", 2), o("C2", 3), o("E2", 6), o("F2", 8), o("G2", 15)], [o("C3", 4), o("D3", 5), o("E3", 7)],
+    [o("A4", 1, "n"), o("B4", 12), o("C4", "046", "is"), o("D4", 7, "n"), o("E4", 9), o("F4", 11), o("G4", 14)],
+    [o("A5", 2, "n"), o("B5", 12), o("C5", 46, "n"), o("D5", "70", "is"), '<x:c r="E5" s="3" t="s" />', o("F5", 10)],
+    [o("A6", 3, "n"), o("B6", 13), o("C6", 46, "n"), o("D6", 7, "n"), o("E6", 9), o("F6", 10)],
+    [o("A7", "Tổng cộng", "is")]];
+  const sheet = `<?xml version="1.0"?><x:worksheet ${NS}><x:dimension ref="A1:G2"/><x:sheetData>` + hang.map((h, i) => `<x:row r="${i + 1}" spans="1:7">${h.join("")}</x:row>`).join("") +
+    `</x:sheetData><x:mergeCells count="5"><x:mergeCell ref="A1:G1"/><x:mergeCell ref="A2:A3"/><x:mergeCell ref="B2:B3"/><x:mergeCell ref="C2:D2"/><x:mergeCell ref="F2:F3"/><x:mergeCell ref="G2:G3"/></x:mergeCells></x:worksheet>`;
+  const buf = await zip([["[Content_Types].xml", "<Types/>", false],
+    ["xl/workbook.xml", `<x:workbook ${NS}><x:sheets><x:sheet name="Trang 1" sheetId="1" r:id="rId9"/></x:sheets></x:workbook>`, false],
+    ["xl/_rels/workbook.xml.rels", '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="worksheet" Target="worksheets/sheet1.xml" Id="rId9"/></Relationships>', false],
+    ["xl/sharedStrings.xml", sst, true], ["xl/worksheets/sheet1.xml", sheet, true]]);
+  const tr = await VN.docBangTinh(buf, "thu.xlsx");
+  eq(tr[0].ten, "Trang 1", "tên trang");
+  eq(tr[0].hang[0][0], "BẢNG GIẢ & THỬ", "chuỗi dùng chung + ký tự &amp;");
+  eq(tr[0].hang[1][2], "Thửa đất", "chuỗi nhiều đoạn định dạng");
+  eq(tr[0].hang[3], ["1", "Xã Thử", "046", "7", "X", "Nhóm 2", "[MaDoiTuong]"], "dòng dữ liệu (số, chữ trong ô, chuỗi dùng chung)");
+  const b = VN.htBangGop([{ tep: "thu.xlsx", bang: VN.htBangNhanDien(tr[0]) }]);
+  eq([b.k.to, b.k.thua, b.k.nhom, b.k.xa, b.k.stt], [2, 3, 5, 1, 0], "tự nhận cột tờ, thửa, nhóm, xã, STT");
+  eq([b.cot[2].ten, b.cot[2].cha, b.cot[4].ten, b.cot[4].cha, b.cot[4].dau], ["Số tờ bản đồ", "Thửa đất", "Đã xuất sổ", "Tiêu chí", true], "tiêu đề hai tầng (ô gộp), cột đánh dấu X");
+  eq(b.dong.length, 3, "bỏ dòng tiêu đề và dòng Tổng cộng");
+  eq(b.dong[0][6], "", "ô mẫu [MaDoiTuong] coi là trống");
+  eq(b.tieuDe, "BẢNG GIẢ & THỬ", "tên bảng");
+  const thua = [{ a: [46, 7] }, { a: [46, 70] }, { a: [46, 8] }], cotHt = ["soHieuToBanDo", "soThuTuThua"];
+  const gy = VN.htBangGoiYXa(b, thua, cotHt, { ma: "1", ten: "Thử" });
+  eq(gy.map((x) => [x.gt, x.dong, x.thua, x.trungTen, x.goiY]), [["Xã Thử", 2, 2, true, true], ["Xã Khác", 1, 1, false, false]], "gợi ý xã trùng tên xã của hình thửa");
+  eq(VN.htBangGoiYXa(b, thua, cotHt, null)[0].gt, "Xã Thử", "không rõ tên xã → xã khớp nhiều tờ/thửa nhất");
+  const g = VN.htBangGhep(thua, cotHt, VN.htBangLocXa(b, "Xã Thử"));
+  eq([g.nh, g.khop, g.toMau.nhom.map((n) => n.gt)], [[2, 1, 0], 2, ["Nhóm 1", "Nhóm 2"]], "ghép theo tờ/thửa (046 = 46), tô màu theo nhóm");
+  const g2 = VN.htBangGhep([{ a: [46, 8] }], cotHt, VN.htBangLocXa(b, "Xã Khác"));
+  eq([g2.khop, g2.thieu], [0, [{ khoa: "46/7", nhom: "Nhóm 1" }]], "tờ/thửa trong bảng không có hình → danh sách thiếu");
+  eq(VN.htTenXa("Xã Hướng Phùng"), VN.htTenXa("hướng phùng"), "so tên xã bỏ chữ Xã, bỏ dấu");
+  const csv = VN.docCsv('Tờ;Thửa;Nhóm\n46;7;"Nhóm 2"\n', "a.csv");
+  eq(VN.htBangGop([{ tep: "a.csv", bang: VN.htBangNhanDien(csv[0]) }]).k, { to: 0, thua: 1, nhom: 2, xa: -1, stt: -1 }, "CSV (dấu ;)");
+  let loi = ""; try { await VN.docBangTinh(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]).buffer, "cu.xls"); } catch (e) { loi = e.message; }
+  eq(/xlsx/.test(loi), true, "tệp .xls cũ → báo lưu thành .xlsx");
+});
+test("Hình thửa: tên xã lấy từ nguồn, tìm “nhóm 2” theo cụm", () => {
+  const dl = VN.htGiaiMa({ loai: "vn_hinhthua", nguon: "VBDLIS Desktop — lớp Thửa Đất xã Hướng Phùng (mã 19441), xuất ngày 29/11/2026", cot: ["soHieuToBanDo", "soThuTuThua", "phanLoai"],
+    thua: [{ a: [1, 2, "Nhóm 2"], t: [0, 0], x: [0, 0], g: [[[0, 0, 10, 0, 0, 10]]] }, { a: [1, 12, "Nhóm 1"], t: [0, 0], x: [0, 0], g: [[[0, 0, 10, 0, 0, 10]]] }] });
+  eq(dl.xa, { ma: "19441", ten: "Hướng Phùng" }, "xã của file hình thửa");
+  eq(VN.htTim(dl.thua, "nhóm 2"), [0], "“nhóm 2” không khớp nhầm thửa 12 / Nhóm 1");
 });
 test("Giá đất: màu theo bậc giá, khoảng cách tới đoạn đường, đoạn gần nhất", () => {
   eq(VN.mauGia(500000), "#fff3b0", "< 1 triệu");
@@ -365,6 +435,7 @@ test("Gói ảnh .pmtiles: mã ô Hilbert theo đặc tả PMTiles v3, ghi / đ�
   near(d.bb[3], 16.8, 1e-7, "phạm vi (×10⁷)");
 });
 
+Promise.all(choTest).then(() => {
 for (const [name, ok, msg] of results) {
   const li = document.createElement("li");
   li.className = ok ? "pass" : "fail";
@@ -375,6 +446,7 @@ const failed = results.filter(r => !r[1]).length;
 const s = document.getElementById("summary");
 s.textContent = failed ? `${failed}/${results.length} TEST LỖI` : `Tất cả ${results.length} test đều đạt`;
 s.className = failed ? "fail" : "pass";
+});
 </script>
 </body>
 </html>

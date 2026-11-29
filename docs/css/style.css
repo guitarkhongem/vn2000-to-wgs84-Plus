@@ -492,6 +492,22 @@ tbody tr:hover { background: var(--accent-soft); }
 .ht-the { display: inline-block; color: #fff; font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; vertical-align: 1px; }
 .ht-nh { display: flex; align-items: center; gap: 4px; cursor: pointer; }
 .ht-nh input { margin: 0; }
+.hb-ct { font-size: 12px; border-top: 1px dashed var(--line, #ddd); padding-top: 3px; }
+.hb-ct[hidden] { display: none; }
+.hb-ct summary { cursor: pointer; color: var(--muted); }
+.hb-ct > div, .hb-ct > label, .hb-ct > small { display: block; margin-top: 4px; }
+.hb-chon select { font: inherit; font-size: 12px; width: 100%; margin-top: 2px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--input); color: var(--text); }
+.ht-pop th.hb-dau { padding-top: 8px; color: #16181d; border-top: 1px solid #e3e6ea; }
+.hb-dlg { width: min(520px, calc(100vw - 24px)); }
+.hb-nd p { margin: 6px 0; }
+.hb-xa { border: 1px solid var(--line, #ddd); border-radius: 8px; padding: 6px 10px; margin: 8px 0; max-height: 40vh; overflow: auto; }
+.hb-xa legend { font-weight: 600; padding: 0 4px; }
+.hb-xa-dong { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; cursor: pointer; border-top: 1px solid var(--line, #eee); }
+.hb-xa-dong:first-of-type { border-top: 0; }
+.hb-xa-dong input { margin-top: 3px; }
+.hb-xa-dong small { display: block; color: var(--muted); }
+.hb-goiy { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: #2b9348; border-radius: 10px; padding: 1px 7px; vertical-align: 1px; }
+.gd-canh[hidden] { display: none; }
 .ht-pop table { width: 100%; table-layout: fixed; }
 .ht-pop th { width: 42%; white-space: normal; }
 .ht-pop td { text-align: left; overflow-wrap: anywhere; }
