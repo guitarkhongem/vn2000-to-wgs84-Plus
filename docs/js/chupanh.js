@@ -140,7 +140,7 @@
   function soVN(v, n) {                               // 1839936.234 → "1.839.936,23"
     return Number(v).toLocaleString("vi-VN", { minimumFractionDigits: n, maximumFractionDigits: n });
   }
-  // pos: { lat, lon, acc?, alt?, nguon }, opt: { lon0, tinh, ghichu, time }
+  // pos: { lat, lon, acc?, alt?, nguon }, opt: { lon0, tinh, giaDat: [dòng…], ghichu, time }
   function dongChu(pos, opt) {
     const L = [];
     if (pos && isFinite(pos.lat)) {
@@ -151,6 +151,8 @@
       }
       if (isFinite(pos.alt)) L.push(`Độ cao: ${soVN(pos.alt, 1)} m`);
       if (opt.tinh) L.push(opt.tinh);
+      // trục đường gần nhất + giá đất ở tham khảo + nguồn bảng giá (docs/js/giadat.js → VN.giaDatDong)
+      if (opt.giaDat && opt.giaDat.length) L.push(...opt.giaDat);
     } else L.push("Chưa có vị trí (chưa bật / chưa cho phép định vị)");
     L.push(gioVN(opt.time || new Date()) + (pos && pos.nguon ? `  · ${pos.nguon}` : ""));
     if (opt.ghichu) String(opt.ghichu).split(/\r?\n/).filter(Boolean).forEach((s) => L.push(s));
@@ -246,21 +248,51 @@
     ctx.drawImage(img, 0, 0, W, H);
     const pos = S.pos;
     const tinh = pos && S.h.tinhTai ? S.h.tinhTai(pos.lon, pos.lat) : "";
-    const lines = dongChu(pos, { lon0: lon0(), tinh, time: S.time, ghichu: document.getElementById("ca-ghichu").value });
-    const fs = Math.max(14, Math.round(Math.min(W, H) / 32)), lh = Math.round(fs * 1.32), pad = Math.round(fs * 0.7);
-    ctx.font = `600 ${fs}px Arial, "Segoe UI", sans-serif`;
-    const bh = lines.length * lh + pad * 2 + Math.round(fs * 0.9);
+    const giaDat = pos && S.h.giaDat ? S.h.giaDat(pos.lat, pos.lon) : [];
+    const lines = dongChu(pos, { lon0: lon0(), tinh, giaDat, time: S.time, ghichu: document.getElementById("ca-ghichu").value });
+    const fs = Math.max(14, Math.round(Math.min(W, H) / 32)), pad = Math.round(fs * 0.7);
+    const fsN = Math.max(12, Math.round(fs * 0.8));     // dòng trục đường / giá đất / nguồn: chữ nhỏ hơn
+    const phong = (n) => `600 ${n ? fsN : fs}px Arial, "Segoe UI", sans-serif`;
+    const nho = new Set(giaDat);
+    // dòng dài (tên đường, giá đất…) xuống dòng theo từ thay vì bị cắt
+    const hang = lines.flatMap((s) => {
+      const n = nho.has(s);
+      ctx.font = phong(n);
+      return ngatDong(ctx, s, W - pad * 2).map((t) => ({ t, n, h: Math.round((n ? fsN : fs) * 1.32) }));
+    });
+    const bh = hang.reduce((s, x) => s + x.h, 0) + pad * 2 + Math.round(fs * 0.9);
     ctx.fillStyle = "rgba(0,0,0,0.55)";
     ctx.fillRect(0, H - bh, W, bh);
-    ctx.fillStyle = "#fff"; ctx.textBaseline = "top";
-    lines.forEach((s, i) => {
-      let t = s;
-      while (ctx.measureText(t).width > W - pad * 2 && t.length > 4) t = t.slice(0, -2);
-      ctx.fillText(t === s ? s : t + "…", pad, H - bh + pad + i * lh);
+    ctx.textBaseline = "top";
+    let yy = H - bh + pad;
+    hang.forEach((x) => {
+      ctx.font = phong(x.n);
+      ctx.fillStyle = x.n ? "#ffe8a3" : "#fff";        // dòng giá đất màu vàng nhạt cho dễ phân biệt
+      ctx.fillText(x.t, pad, yy);
+      yy += x.h;
     });
     ctx.font = `${Math.round(fs * 0.62)}px Arial, sans-serif`;
     ctx.fillStyle = "rgba(255,255,255,0.75)";
-    ctx.fillText("VN2000-WGS84 · toạ độ GPS của thiết bị, chỉ để tham khảo", pad, H - pad - Math.round(fs * 0.62));
+    ctx.fillText("VN2000-WGS84 · toạ độ GPS của thiết bị, giá đất theo đoạn đường gần nhất — chỉ để tham khảo", pad, H - pad - Math.round(fs * 0.62));
+  }
+
+  // Chia một dòng thành các hàng vừa bề rộng w (theo từ; từ quá dài thì cắt kèm "…"); hàng nối thụt vào 2 khoảng trắng
+  function ngatDong(ctx, s, w) {
+    if (ctx.measureText(s).width <= w) return [s];
+    const out = [];
+    let cur = "";
+    for (const tu of s.split(" ")) {
+      const thu = cur ? cur + " " + tu : tu;
+      if (!cur || ctx.measureText(thu).width <= w) { cur = thu; continue; }
+      out.push(cur);
+      cur = "  " + tu;
+    }
+    if (cur) out.push(cur);
+    return out.map((t) => {
+      if (ctx.measureText(t).width <= w) return t;
+      while (ctx.measureText(t + "…").width > w && t.length > 4) t = t.slice(0, -1);
+      return t + "…";
+    });
   }
 
   function tenFile() {

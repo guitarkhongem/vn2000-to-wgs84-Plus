@@ -300,6 +300,12 @@ tbody tr:hover { background: var(--accent-soft); }
 .geo-head button { font: inherit; font-size: 12px; border: 1px solid var(--border, #ccc); background: transparent; color: var(--text); border-radius: 6px; padding: 2px 8px; cursor: pointer; }
 .geo-head .geo-x { border: 0; font-size: 18px; line-height: 1; padding: 0 4px; }
 .geo-info .muted { font-size: 11.5px; }
+/* Trục đường gần nhất + giá đất ở tham khảo (docs/js/giadat.js → VN.giaDatHtml) */
+.geo-gd { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border, #ccc); }
+.geo-gd summary { cursor: pointer; }
+.geo-gd details > div { margin-left: 16px; }
+/* ô không cao quá vùng bản đồ — nút Chụp ảnh / Chia sẻ / Sao chép luôn bấm được, phần dưới cuộn */
+.geo-info { max-height: calc(100% - 50px); overflow-y: auto; }
 
 /* Lớp từ file (KML, KMZ, DXF, DGN) */
 .lf-ds { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 6px; }

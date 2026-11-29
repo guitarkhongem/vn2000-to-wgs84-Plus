@@ -122,6 +122,11 @@ Bảng **Kết quả** có đủ hai hệ cho mỗi điểm: Tên, X, Y, Vĩ đ�
   gán vị trí hiện tại. **Lưu ảnh** (JPEG kèm toạ độ GPS trong EXIF — Google Photos, Google Earth, QGIS đọc được) hoặc
   **Chia sẻ…** (điện thoại: gửi thẳng qua Zalo…). Ảnh đã lưu hiện biểu tượng 📷 trên bản đồ, bấm để xem. Ảnh chỉ xử lý
   trên máy, không tải lên mạng; toạ độ GPS điện thoại chỉ để tham khảo.
+- **🛣 Trục đường gần nhất & giá đất tham khảo**: ô *Vị trí của tôi* và dải chữ trên ảnh chụp có toạ độ có thêm đoạn
+  đường gần nhất trong **Bảng giá đất 2026** (bán kính 500 m), khoảng cách, **giá đất ở VT1–VT4** và **nguồn**: Nghị quyết
+  12/2025/NQ-HĐND ngày 11/12/2025 của HĐND tỉnh Quảng Trị. Trong ô, bấm dòng 🛣 để xem đoạn đường và VT2–VT4; nội dung
+  *Sao chép* / *Chia sẻ* cũng kèm các dòng này. Đường gần nhất chưa chắc là đường thửa đất tiếp giáp; vị trí VT1–VT4 của
+  thửa do cơ quan có thẩm quyền xác định — **chỉ để tham khảo**.
 - **☰ Lớp bản đồ / Thu gọn** (góc trên bên trái bản đồ): bấm để ẩn / hiện cả nhóm tuỳ chọn *Bản đồ – Vệ tinh*,
   *Quy hoạch*, *Giá đất*, *Độ đậm lớp phủ* cho đỡ che bản đồ. Ứng dụng nhớ lựa chọn; trên điện thoại mặc định thu gọn.
 - **Độ đậm lớp phủ** (thanh trượt dưới nút *Giá đất*): giảm độ đậm của lớp **quy hoạch** và **giá đất** để

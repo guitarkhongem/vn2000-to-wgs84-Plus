@@ -64,8 +64,25 @@
   // Bỏ dấu tiếng Việt để tìm kiếm không phân biệt dấu
   const boDau = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 
+  // Nguồn ghi kèm giá tham khảo (ô "Vị trí của tôi", ảnh chụp có toạ độ, chia sẻ) — theo mục "nguon.van_ban" của dữ liệu
+  const NGUON_NGAN = "Bảng giá đất tỉnh Quảng Trị 2026 (NQ 12/2025/NQ-HĐND ngày 11/12/2025)";
+
+  // Đoạn đường gần nhất (kết quả doanGanNhat) → các dòng chữ thuần: trục đường, giá đất ở VT1–VT4, nguồn.
+  // Dùng cho ảnh chụp có toạ độ và nội dung sao chép / chia sẻ.
+  function dongGiaDat(g, nguon) {
+    if (!g) return [];
+    const d = g.d, so = (v) => (v == null ? "—" : Number(v).toLocaleString("vi-VN", { maximumFractionDigits: 0 }));
+    const doan = [d.tu, d.den].filter(Boolean).join(" → ");
+    const o = d.o || [];
+    return [
+      `Gần trục đường: ${d.duong || "?"}${doan ? ` (đoạn ${doan})` : ""} · cách ${Math.round(g.k)} m`,
+      `Giá đất ở tham khảo (đ/m²): VT1\u00a0${so(o[0])} · VT2\u00a0${so(o[1])} · VT3\u00a0${so(o[2])} · VT4\u00a0${so(o[3])}`,   // \u00a0: không tách "VTn" khỏi số khi xuống dòng
+      `Nguồn: ${nguon || NGUON_NGAN}${d.cl && d.cl !== "tot" ? " · vị trí đoạn đường cần xem lại" : ""}`,
+    ];
+  }
+
   root.VN = root.VN || {};
-  Object.assign(root.VN, { BAC_GIA, mauGia, khoangCachToiDuong, doanGanNhat, boDau });
+  Object.assign(root.VN, { BAC_GIA, mauGia, khoangCachToiDuong, doanGanNhat, boDau, dongGiaDat });
 
   if (typeof document === "undefined") return;   // chạy trong Node (kiểm thử) → chỉ xuất hàm
 
@@ -267,7 +284,30 @@
     G.map.setPaintProperty("gd-diem", "circle-opacity", m);
   }
 
+  // Đoạn đường trong bảng giá gần một điểm nhất (ô "Vị trí của tôi", ảnh chụp có toạ độ).
+  // null nếu bảng giá chưa tải xong hoặc không có đoạn nào (có toạ độ) trong bán kính r mét.
+  function giaGan(lat, lon, r = 500) {
+    if (!G.ready || !isFinite(lat) || !isFinite(lon)) return null;
+    return doanGanNhat(lon, lat, G.doan, r, 1)[0] || null;
+  }
+
   root.VN.giadatInit = init;
   root.VN.giadatOpacity = setOpacity;
   root.VN.giadatRows = (rows) => capNhatGan(rows);
+  root.VN.giaDatGan = giaGan;
+  root.VN.giaDatDong = (lat, lon, r) => dongGiaDat(giaGan(lat, lon, r));
+  // HTML cho ô "Vị trí của tôi": 1 dòng tóm tắt (đường, cách, giá VT1), bấm mở xem đoạn, VT2–VT4, lưu ý; dòng nguồn luôn hiện.
+  // mo = giữ trạng thái đang mở (ô được vẽ lại mỗi lần định vị cập nhật).
+  root.VN.giaDatHtml = (lat, lon, r, mo) => {
+    const g = giaGan(lat, lon, r);
+    if (!g) return "";
+    const d = g.d, e = G.h.escapeHtml, doan = [d.tu, d.den].filter(Boolean).join(" → ");
+    return `<div class="geo-gd"><details${mo ? " open" : ""}><summary>🛣 Gần trục đường <b>${e(d.duong || "?")}</b> · ${G.h.fmt(g.k, 0)} m · ` +
+      `đất ở VT1 <b>${tien(d.o[0])}</b> đ/m²</summary>` +
+      (doan ? `<div>Đoạn: ${e(doan)}</div>` : "") +
+      `<div>VT2 ${tien(d.o[1])} · VT3 ${tien(d.o[2])} · VT4 ${tien(d.o[3])} đ/m²</div>` +
+      (d.cl !== "tot" ? `<div class="gd-canh">⚠ vị trí đoạn đường cần xem lại</div>` : "") +
+      `<div class="muted">Đường gần nhất chưa chắc là đường thửa tiếp giáp; vị trí VT1–VT4 do cơ quan có thẩm quyền xác định.</div></details>` +
+      `<div class="muted">Giá tham khảo — nguồn: ${e(NGUON_NGAN)}</div></div>`;
+  };
 })(typeof window !== "undefined" ? window : globalThis);

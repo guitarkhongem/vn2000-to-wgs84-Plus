@@ -296,7 +296,8 @@
       const [x, y] = VN.wgs84ToVn2000(geoPos.lat, geoPos.lon, 0, lon0);
       s += `\nVN-2000 (KTT ${lon0}°): X = ${x.toFixed(2)}  Y = ${y.toFixed(2)}`;
     } catch (_) { /* chưa có kinh tuyến trục hợp lệ */ }
-    return s;
+    const gd = VN.giaDatDong ? VN.giaDatDong(geoPos.lat, geoPos.lon) : [];
+    return gd.length ? s + "\n" + gd.join("\n") : s;
   }
   geo.on("geolocate", (e) => {
     const c = e.coords;
@@ -309,9 +310,12 @@
       const [x, y] = VN.wgs84ToVn2000(geoPos.lat, geoPos.lon, 0, lon0);
       vn = `<div>VN-2000 (KTT ${escapeHtml(String(lon0))}°): X = <b>${fmt(x, 2)}</b> · Y = <b>${fmt(y, 2)}</b></div>`;
     } catch (_) { vn = `<div class="muted">Chọn kinh tuyến trục để xem toạ độ VN-2000</div>`; }
+    const moGd = !!$("geo-body").querySelector(".geo-gd details[open]");   // giữ mục giá đất đang mở khi vị trí cập nhật
     $("geo-body").innerHTML =
       `<div>WGS84: <b>${geoPos.lat.toFixed(7)}</b>, <b>${geoPos.lon.toFixed(7)}</b></div>${vn}` +
-      `<div class="muted">Độ chính xác ±${fmt(geoPos.acc, 0)} m (GPS / Wi-Fi của thiết bị) — chỉ để tham khảo, không thay đo đạc.</div>`;
+      `<div class="muted">Độ chính xác ±${fmt(geoPos.acc, 0)} m (GPS / Wi-Fi của thiết bị) — chỉ để tham khảo, không thay đo đạc.</div>` +
+      // trục đường gần nhất trong bảng giá đất 2026 + giá đất ở tham khảo + nguồn (docs/js/giadat.js)
+      (VN.giaDatHtml ? VN.giaDatHtml(geoPos.lat, geoPos.lon, 500, moGd) : "");
   });
   geo.on("error", (e) => {
     toast(e && e.code === 1 ? "Chưa cho phép truy cập vị trí — bật quyền Vị trí cho trang này trong trình duyệt"
@@ -338,7 +342,9 @@
   }
   VN.chiaSeViTri = chiaSeViTri;
   $("geo-share").addEventListener("click", () => {
-    if (geoPos) chiaSeViTri("Vị trí của tôi", geoPos.lat, geoPos.lon, `Độ chính xác ±${fmt(geoPos.acc, 0)} m (GPS điện thoại)`);
+    if (!geoPos) return;
+    const gd = VN.giaDatDong ? VN.giaDatDong(geoPos.lat, geoPos.lon) : [];
+    chiaSeViTri("Vị trí của tôi", geoPos.lat, geoPos.lon, [`Độ chính xác ±${fmt(geoPos.acc, 0)} m (GPS điện thoại)`, ...gd].join("\n"));
   });
   $("geo-copy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(geoText()); toast("Đã sao chép vị trí"); }
@@ -348,6 +354,7 @@
 
   // ---------------- Chụp ảnh có in toạ độ (docs/js/chupanh.js) — nút máy ảnh nằm dưới nút định vị ----------------
   if (VN.chupAnhInit) VN.chupAnhInit(map, { escapeHtml, fmt, toast, getLon0, viTri: () => geoPos,
+    giaDat: (lat, lon) => (VN.giaDatDong ? VN.giaDatDong(lat, lon) : []),
     tinhTai: (lon, lat) => { const f = nen.tinh.length && VN.findFeature(lon, lat, nen.tinh); return f ? "Tỉnh/thành phố: " + f.properties.ten : ""; } });
 
   const base = store.get("base", "osm");
