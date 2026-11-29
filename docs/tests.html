@@ -10,18 +10,19 @@
   #summary { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.11.29c"></script>
-<script src="js/parse.js?v=2026.11.29c"></script>
-<script src="js/geo.js?v=2026.11.29c"></script>
-<script src="js/export.js?v=2026.11.29c"></script>
-<script src="js/giadat.js?v=2026.11.29c"></script>
-<script src="js/lopfile.js?v=2026.11.29c"></script>
-<script src="js/chupanh.js?v=2026.11.29c"></script>
-<script src="js/ocrtoado.js?v=2026.11.29c"></script>
-<script src="js/thongke.js?v=2026.11.29c"></script>
-<script src="js/google.js?v=2026.11.29c"></script>
-<script src="js/anhbay.js?v=2026.11.29c"></script>
-<script src="js/goianh.js?v=2026.11.29c"></script>
+<script src="js/converter.js?v=2026.11.29d"></script>
+<script src="js/parse.js?v=2026.11.29d"></script>
+<script src="js/geo.js?v=2026.11.29d"></script>
+<script src="js/export.js?v=2026.11.29d"></script>
+<script src="js/giadat.js?v=2026.11.29d"></script>
+<script src="js/lopfile.js?v=2026.11.29d"></script>
+<script src="js/chupanh.js?v=2026.11.29d"></script>
+<script src="js/ocrtoado.js?v=2026.11.29d"></script>
+<script src="js/thongke.js?v=2026.11.29d"></script>
+<script src="js/google.js?v=2026.11.29d"></script>
+<script src="js/anhbay.js?v=2026.11.29d"></script>
+<script src="js/goianh.js?v=2026.11.29d"></script>
+<script src="js/hinhthua.js?v=2026.11.29d"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -159,6 +160,25 @@ test("findFeature: tìm vùng chứa điểm (lọc khung bao, MultiPolygon)", (
   eq(Object.keys(feats[0]).includes("_bbox"), false, "_bbox không lộ ra khi JSON hoá");
 });
 
+test("Hình thửa: giải mã đỉnh cộng dồn, điểm trong thửa (có lỗ), tìm tờ/thửa", () => {
+  const E = (lon, lat) => [Math.round(lon * 1e7), Math.round(lat * 1e7)];
+  const vong = (pts) => { const out = []; let px = 0, py = 0; for (const [x, y] of pts.map(([a, b]) => E(a, b))) { out.push(x - px, y - py); px = x; py = y; } return out; };
+  const vo = [[106.70, 16.70], [106.70, 16.71], [106.71, 16.71], [106.71, 16.70]], lo = [[106.703, 16.703], [106.707, 16.703], [106.707, 16.707], [106.703, 16.707]];
+  const dl = { loai: "vn_hinhthua", pb: 1, nguon: "thử", kt: 106.25, cot: ["soHieuToBanDo", "soThuTuThua", "tenChu"], nhan: ["Tờ", "Thửa", "Chủ"],
+    thua: [{ a: [46, 7, "Nguyễn Văn Thử"], t: [16.701, 106.701], x: [1, 2], g: [[vong(vo), vong(lo)]] },
+           { a: [46, 70, "Trần Thị Mẫu"], t: [16.705, 106.705], x: [3, 4], g: [[vong(lo)]] }] };
+  const g = VN.htGiaiMa(dl);
+  eq(g.thua[0].g[0][0].length, 5, "vòng khép kín (4 đỉnh + điểm đầu)");
+  eq(g.thua[0].g[0][0][2], [106.71, 16.71], "giải mã đỉnh cộng dồn");
+  eq(g.thua[0].bb, [106.70, 16.70, 106.71, 16.71], "khung bao");
+  eq(VN.htChuaDiem(g.thua, 106.701, 16.701), 0, "điểm trong thửa 0");
+  eq(VN.htChuaDiem(g.thua, 106.705, 16.705), 1, "điểm trong lỗ của thửa 0 → thửa 1");
+  eq(VN.htChuaDiem(g.thua, 106.72, 16.70), -1, "ngoài mọi thửa");
+  eq(VN.htTim(g.thua, "46/7"), [0], "46/7 = tờ 46 thửa 7 (không lẫn thửa 70)");
+  eq(VN.htTim(g.thua, "nguyen van thu"), [0], "tìm tên không dấu");
+  let loi = ""; try { VN.htGiaiMa({ loai: "khac" }); } catch (e) { loi = e.message; }
+  eq(/hình thửa/.test(loi), true, "file sai định dạng → báo lỗi");
+});
 test("Giá đất: màu theo bậc giá, khoảng cách tới đoạn đường, đoạn gần nhất", () => {
   eq(VN.mauGia(500000), "#fff3b0", "< 1 triệu");
   eq(VN.mauGia(13300000), "#9d0208", "10–20 triệu");

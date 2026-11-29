@@ -190,6 +190,7 @@
   function veLop() {
     const map = S.map; if (!map) return;
     const co = S.hien && S.diem.length > 0;
+    if (VN.hinhThuaHien) VN.hinhThuaHien(S.hien);       // hình thửa (docs/js/hinhthua.js) bật / tắt theo nút Thửa đất
     if (!co) {
       for (const id of ["td-diem", "td-cum"]) if (map.getLayer(id)) map.removeLayer(id);
       if (map.getSource("td")) map.removeSource("td");
@@ -352,7 +353,9 @@
   function capNhatGan(rows) {
     S.rows = rows || [];
     const box = $("td-gan"); if (!box) return;
-    if (!laQuanTri() || !S.diem.length || !S.rows.length) { box.hidden = true; return; }
+    const ht = laQuanTri() && VN.hinhThuaGan ? VN.hinhThuaGan(S.rows) : "";   // điểm nằm trong thửa nào (hình thửa VBDLIS)
+    if (!laQuanTri() || (!S.diem.length && !ht) || !S.rows.length) { box.hidden = true; return; }
+    if (!S.diem.length) { box.innerHTML = ht; box.hidden = false; return; }
     const pts = S.rows.map((r) => [r.lat, r.lon]);
     if (pts.length >= 3) pts.push([pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length]);
     const k = Math.cos((pts[0][0] * Math.PI) / 180) * 111320, R = S.bk, gan = [];
@@ -365,7 +368,7 @@
     gan.sort((a, b) => a[0] - b[0]);
     const e = S.h.escapeHtml;
     const chon = [100, 300, 500, 1000].map((v) => `<option value="${v}"${v === R ? " selected" : ""}>${v < 1000 ? v + " m" : "1 km"}</option>`).join("");
-    let html = `<div class="td-dau"><strong>Thửa đất gần đây</strong><label>trong <select data-bk>${chon}</select></label></div>`;
+    let html = ht + `<div class="td-dau"><strong>Thửa đất gần đây</strong><label>trong <select data-bk>${chon}</select></label></div>`;
     if (gan.length) {
       html += `<ul class="gd-list td-list">${gan.slice(0, 8).map(([m, i]) => { const t = tieuDe(S.diem[i]);
         return `<li data-i="${i}"><span class="sw td-sw"></span><div><b>${e(t.ten)}</b> <small class="muted">· ${S.h.fmt(m, 0)} m</small>${t.phu ? `<div class="muted">${e(t.phu)}</div>` : ""}</div></li>`; }).join("")}</ul>`;
@@ -415,6 +418,7 @@
     if (q.length < 2) {
       kq.innerHTML = ""; kq.hidden = true;
       if (LOC.ds) { LOC.ds = null; LOC.khoa = ""; veLoc(); }
+      if (VN.hinhThuaTim) VN.hinhThuaTim("");
       return;
     }
     const tu = q.split(/\s+/).filter(Boolean), out = [];
@@ -430,11 +434,13 @@
     if (bay && (doi || ep)) khitBanDo(out);
     const e = S.h.escapeHtml;
     kq.hidden = false;
+    // hình thửa VBDLIS (docs/js/hinhthua.js): tô viền đỏ các thửa khớp; tự dời bản đồ khi dữ liệu AppSheet không có thửa nào khớp
+    const ht = VN.hinhThuaTim ? VN.hinhThuaTim($("td-tim").value, bay && (doi || ep) && !out.length) : "";
     const dau = `<div class="td-kq-dau"><span>${out.length ? `Tìm thấy <b>${out.length.toLocaleString("vi-VN")}</b> thửa — bản đồ chỉ hiện các thửa này`
-      : "Không thấy thửa nào — bản đồ đang ẩn mọi thửa"}</span><button type="button" data-bo-loc title="Xoá tìm kiếm, hiện lại mọi thửa">✕ Bỏ lọc</button></div>`;
-    kq.innerHTML = dau + (out.length ? `<ul class="td-list">${out.slice(0, SO_DS).map((i) => { const t = tieuDe(S.diem[i]);
+      : ht ? "Dữ liệu AppSheet: không có thửa khớp" : "Không thấy thửa nào — bản đồ đang ẩn mọi thửa"}</span><button type="button" data-bo-loc title="Xoá tìm kiếm, hiện lại mọi thửa">✕ Bỏ lọc</button></div>`;
+    kq.innerHTML = (S.diem.length || !ht ? dau + (out.length ? `<ul class="td-list">${out.slice(0, SO_DS).map((i) => { const t = tieuDe(S.diem[i]);
       return `<li data-i="${i}"><b>${e(t.ten)}</b>${t.phu ? `<small>${e(t.phu)}</small>` : ""}</li>`; }).join("")}</ul>` : "") +
-      (out.length > SO_DS ? `<small class="muted">và ${(out.length - SO_DS).toLocaleString("vi-VN")} thửa khác (có trên bản đồ) — gõ thêm để thu hẹp.</small>` : "");
+      (out.length > SO_DS ? `<small class="muted">và ${(out.length - SO_DS).toLocaleString("vi-VN")} thửa khác (có trên bản đồ) — gõ thêm để thu hẹp.</small>` : "") : "") + ht;
   }
 
   // ======================================================================= tải / hiện dữ liệu
@@ -446,7 +452,7 @@
   const nguonNgan = () => [...new Set(S.bang.map((b) => b.nguon))].join(", ") || "Google Sheets";
   function giaoDien() {
     const nut = $("td-toggle"), hop = $("td-hop");
-    const bat = S.hien && S.diem.length > 0;
+    const bat = S.hien && (S.diem.length > 0 || (VN.hinhThuaSo ? VN.hinhThuaSo() : 0) > 0);
     nut.setAttribute("aria-pressed", bat ? "true" : "false");
     nut.classList.toggle("dang", S.dang);
     hop.hidden = !bat && !S.dang;
@@ -670,7 +676,7 @@
     S.hien = LS.get("hien", "1") === "1"; S.bk = Number(LS.get("bk", "300")) || 300;
     nut.addEventListener("click", () => {
       if (S.dang) return;
-      if (!S.diem.length) { taiVe(); return; }           // chưa có dữ liệu trên máy: đăng nhập + tải
+      if (!S.diem.length && !(VN.hinhThuaSo && VN.hinhThuaSo())) { taiVe(); return; }   // chưa có dữ liệu trên máy: đăng nhập + tải
       S.hien = !S.hien; LS.set("hien", S.hien ? "1" : "0");
       veLop(); giaoDien();
     });
@@ -701,7 +707,10 @@
       if (!ev.target.matches("[data-bk]")) return;
       S.bk = Number(ev.target.value) || 300; LS.set("bk", String(S.bk)); capNhatGan(S.rows);
     });
-    for (const id of ["td-kq", "td-gan"]) $(id).addEventListener("click", (ev) => { const li = ev.target.closest("li[data-i]"); if (li) moThua(Number(li.dataset.i), true); });
+    for (const id of ["td-kq", "td-gan"]) $(id).addEventListener("click", (ev) => {
+      const li = ev.target.closest("li[data-i]"); if (li) moThua(Number(li.dataset.i), true);
+      const lh = ev.target.closest("li[data-ht]"); if (lh && VN.hinhThuaMo) VN.hinhThuaMo(Number(lh.dataset.ht));   // hình thửa
+    });
     $("td-gan").addEventListener("click", (ev) => { if (ev.target.closest("[data-them]")) batDauGhim(); });
     map.on("click", "td-loc", (ev) => { if (VN.dangGhim) return; const f = ev.features && ev.features[0]; if (f) moThua(f.properties.i, false); });
     map.on("click", "td-diem", (ev) => { if (VN.dangGhim) return; const f = ev.features && ev.features[0]; if (f) moThua(f.properties.i, false); });
@@ -723,6 +732,9 @@
   }
 
   Object.assign(VN, { thuaDatInit: init, thuaDatRows: capNhatGan,
+    thuaDatHien: () => S.hien,
+    thuaDatLamMoi: () => { giaoDien(); capNhatGan(S.rows); if ($("td-tim") && $("td-tim").value) timKiem(false); },   // hình thửa vừa nạp / xoá
+    thuaDatBat: () => { if (!S.hien) { S.hien = true; LS.set("hien", "1"); veLop(); } giaoDien(); },
     thuaDatCo: () => laQuanTri() && !!$("td-toggle") && !$("td-toggle").hidden,     // máy này đang dùng chế độ Thửa đất
     thuaDatThem: (vt) => batDauGhim(vt), tdDocLatLon: docLatLon, tdPhanTich: phanTich, tdCotChu: cotChu });
 })(typeof window !== "undefined" ? window : globalThis);

@@ -481,3 +481,11 @@ tbody tr:hover { background: var(--accent-soft); }
 .td-form input.td-vt { background: var(--accent-soft); font-variant-numeric: tabular-nums; }
 .td-chon-lai { font: inherit; font-size: 11px; border: 0; background: none; color: var(--accent); text-decoration: underline; padding: 0; cursor: pointer; }
 .pt-pop .pt-share { display: block; width: 100%; margin-top: 8px; border: 1px solid #1a73e8; background: #fff; color: #1a73e8; font-weight: 600; }
+
+/* Hình thửa VBDLIS trong chế độ ẩn Thửa đất (docs/js/hinhthua.js) */
+.ht-so { color: #9d0050; font: 700 11px/1 system-ui, sans-serif; pointer-events: none; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
+.ht-sw { background: transparent !important; border: 2px solid #ff006e; border-radius: 2px; }
+.ht-gan { margin-bottom: 8px; }
+.ht-pop table { width: 100%; table-layout: fixed; }
+.ht-pop th { width: 42%; white-space: normal; }
+.ht-pop td { text-align: left; overflow-wrap: anywhere; }

@@ -584,6 +584,8 @@
 
     map.on("click", "qh-fill", (e) => {
       if (VN.dangGhim) return;                      // đang đặt ghim thửa mới (docs/js/thuadat.js)
+      if (VN.hinhThuaTaiDiem && VN.hinhThuaTaiDiem(e.point)) return;   // bấm trúng hình thửa: ô thửa đã kèm quy hoạch tại điểm
+
       // Vùng lớn (đường, khu vực) có thể phủ lên thửa nhỏ → lấy thửa nhỏ nhất tại điểm bấm
       const f = [...e.features].sort((a, b) => (a.properties.dien_tich ?? Infinity) - (b.properties.dien_tich ?? Infinity))[0];
       if (!f) return;
@@ -878,6 +880,8 @@
     if (VN.thongKeInit) VN.thongKeInit(map, { escapeHtml, fmt, toast });
     // Thửa đất của tôi — chế độ ẩn, chỉ chủ ứng dụng; dữ liệu AppSheet đọc từ Google Sheets (docs/js/thuadat.js)
     if (VN.thuaDatInit) VN.thuaDatInit(map, { escapeHtml, fmt, toast, getLon0 });
+    // Hình thửa (ranh + thông tin thửa xuất từ VBDLIS, file nạp trên máy) — cùng chế độ ẩn (docs/js/hinhthua.js)
+    if (VN.hinhThuaInit) VN.hinhThuaInit(map, { escapeHtml, fmt, toast, getLon0 });
     if (VN.thuaDatRows) VN.thuaDatRows(state.rows);
   });
 
