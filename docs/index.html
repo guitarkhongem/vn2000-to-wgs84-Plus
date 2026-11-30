@@ -7,27 +7,27 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.11.29h">
+<link rel="stylesheet" href="css/style.css?v=2026.11.30a">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.11.29h"></script>
-<script src="js/parse.js?v=2026.11.29h"></script>
-<script src="js/geo.js?v=2026.11.29h"></script>
-<script src="js/export.js?v=2026.11.29h"></script>
-<script src="js/giadat.js?v=2026.11.29h"></script>
-<script src="js/lopfile.js?v=2026.11.29h"></script>
-<script src="js/anhbay.js?v=2026.11.29h"></script>
-<script src="js/goianh.js?v=2026.11.29h"></script>
-<script src="js/thuadat-config.js?v=2026.11.29h"></script>
-<script src="js/thuadat.js?v=2026.11.29h"></script>
-<script src="js/bangtinh.js?v=2026.11.29h"></script>
-<script src="js/hinhthua.js?v=2026.11.29h"></script>
-<script src="js/chupanh.js?v=2026.11.29h"></script>
-<script src="js/ocrtoado.js?v=2026.11.29h"></script>
-<script src="js/thongke-config.js?v=2026.11.29h"></script>
-<script src="js/thongke.js?v=2026.11.29h"></script>
-<script src="js/google.js?v=2026.11.29h"></script>
+<script src="js/converter.js?v=2026.11.30a"></script>
+<script src="js/parse.js?v=2026.11.30a"></script>
+<script src="js/geo.js?v=2026.11.30a"></script>
+<script src="js/export.js?v=2026.11.30a"></script>
+<script src="js/giadat.js?v=2026.11.30a"></script>
+<script src="js/lopfile.js?v=2026.11.30a"></script>
+<script src="js/anhbay.js?v=2026.11.30a"></script>
+<script src="js/goianh.js?v=2026.11.30a"></script>
+<script src="js/thuadat-config.js?v=2026.11.30a"></script>
+<script src="js/thuadat.js?v=2026.11.30a"></script>
+<script src="js/bangtinh.js?v=2026.11.30a"></script>
+<script src="js/hinhthua.js?v=2026.11.30a"></script>
+<script src="js/chupanh.js?v=2026.11.30a"></script>
+<script src="js/ocrtoado.js?v=2026.11.30a"></script>
+<script src="js/thongke-config.js?v=2026.11.30a"></script>
+<script src="js/thongke.js?v=2026.11.30a"></script>
+<script src="js/google.js?v=2026.11.30a"></script>
 </head>
 <body>
 <div class="layout">
@@ -282,8 +282,9 @@
     </button>
     <div id="td-hop" class="td-hop" hidden>
       <div class="td-dong"><span id="td-tt" class="td-tt"></span><button type="button" id="td-an" class="td-nut" aria-pressed="false" aria-label="Ẩn / hiện thửa từ Google Sheets" hidden>👁</button><button type="button" id="td-capnhat" class="td-nut" title="Cập nhật từ Google Sheets" aria-label="Cập nhật">⟳</button></div>
-      <div class="td-dong"><span id="ht-tt" class="td-tt"></span><button type="button" id="ht-nap" class="td-nut" title="Nạp file hình thửa (.json.gz tạo từ Shapefile VBDLIS) — chỉ lưu trên máy này, không gửi đi đâu" aria-label="Nạp file hình thửa">📂</button></div>
-      <input type="file" id="ht-input" accept=".gz,.json,application/gzip,application/json" hidden>
+      <div class="td-dong"><span id="ht-tt" class="td-tt"></span><button type="button" id="ht-nap" class="td-nut" title="Nạp hình thửa (.json.gz tạo từ Shapefile VBDLIS) — chọn 1 hoặc nhiều file xã, hoặc file đã gộp nhiều xã; chỉ lưu trên máy này, không gửi đi đâu" aria-label="Nạp file hình thửa">📂</button></div>
+      <input type="file" id="ht-input" accept=".gz,.json,application/gzip,application/json" multiple hidden>
+      <div id="ht-xa" class="ht-xa" hidden></div>
       <div class="td-dong"><span id="hb-tt" class="td-tt"></span><button type="button" id="hb-nap" class="td-nut" title="Nhập bảng Excel (.xlsx/.csv) — chọn 1 hoặc nhiều tệp (ứng dụng tự gộp), tự nhận cột Tờ/Thửa làm khoá và cột Nhóm để tô màu, chọn xã trước khi nhập. Chỉ lưu trên máy này" aria-label="Nhập bảng Excel">📑</button></div>
       <input type="file" id="hb-input" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" multiple hidden>
       <details id="hb-ct" class="hb-ct" hidden></details>
@@ -362,6 +363,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.11.29h"></script>
+<script src="js/app.js?v=2026.11.30a"></script>
 </body>
 </html>

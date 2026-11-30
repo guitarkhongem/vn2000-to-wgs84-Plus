@@ -494,6 +494,20 @@ tbody tr:hover { background: var(--accent-soft); }
 .ht-the { display: inline-block; color: #fff; font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; vertical-align: 1px; }
 .ht-nh { display: flex; align-items: center; gap: 4px; cursor: pointer; }
 .ht-nh input { margin: 0; }
+.ht-xa { font-size: 12px; border-top: 1px dashed var(--line, #ddd); padding-top: 3px; }
+.ht-xa[hidden] { display: none; }
+.ht-xa-dong { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.ht-xa-dong .ht-nh { flex: 1; min-width: 0; }
+.ht-xa-bay { border: 0; background: none; cursor: pointer; padding: 0 2px; font-size: 12px; line-height: 1; }
+.ht-xa-ranh { float: right; font-weight: 400; display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
+.ht-xa-ranh input { margin: 0; }
+.ht-xa-nhan { font: 700 12px/1.2 system-ui, sans-serif; color: #4b0fb0; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; pointer-events: none;
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; }
+.hb-xa-ten { margin-bottom: 2px; }
+.hb-xa-gan { display: inline-flex; align-items: center; gap: 4px; }
+.hb-xa-gan select { font: inherit; max-width: 230px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--input); color: var(--text); }
+.hb-xa-kq { display: block; color: var(--muted); }
+.hb-theo-xa { margin: 2px 0 0; padding-left: 16px; }
 .hb-ct { font-size: 12px; border-top: 1px dashed var(--line, #ddd); padding-top: 3px; }
 .hb-ct[hidden] { display: none; }
 .hb-ct summary { cursor: pointer; color: var(--muted); }
@@ -504,10 +518,9 @@ tbody tr:hover { background: var(--accent-soft); }
 .hb-nd p { margin: 6px 0; }
 .hb-xa { border: 1px solid var(--line, #ddd); border-radius: 8px; padding: 6px 10px; margin: 8px 0; max-height: 40vh; overflow: auto; }
 .hb-xa legend { font-weight: 600; padding: 0 4px; }
-.hb-xa-dong { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; cursor: pointer; border-top: 1px solid var(--line, #eee); }
+.hb-xa-dong { padding: 6px 0; border-top: 1px solid var(--line, #eee); }
 .hb-xa-dong:first-of-type { border-top: 0; }
-.hb-xa-dong input { margin-top: 3px; }
-.hb-xa-dong small { display: block; color: var(--muted); }
+.hb-xa-ten small { color: var(--muted); }
 .hb-goiy { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: #2b9348; border-radius: 10px; padding: 1px 7px; vertical-align: 1px; }
 .gd-canh[hidden] { display: none; }
 .ht-pop table { width: 100%; table-layout: fixed; }

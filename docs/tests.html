@@ -10,20 +10,20 @@
   #summary { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.11.29h"></script>
-<script src="js/parse.js?v=2026.11.29h"></script>
-<script src="js/geo.js?v=2026.11.29h"></script>
-<script src="js/export.js?v=2026.11.29h"></script>
-<script src="js/giadat.js?v=2026.11.29h"></script>
-<script src="js/lopfile.js?v=2026.11.29h"></script>
-<script src="js/chupanh.js?v=2026.11.29h"></script>
-<script src="js/ocrtoado.js?v=2026.11.29h"></script>
-<script src="js/thongke.js?v=2026.11.29h"></script>
-<script src="js/google.js?v=2026.11.29h"></script>
-<script src="js/anhbay.js?v=2026.11.29h"></script>
-<script src="js/goianh.js?v=2026.11.29h"></script>
-<script src="js/bangtinh.js?v=2026.11.29h"></script>
-<script src="js/hinhthua.js?v=2026.11.29h"></script>
+<script src="js/converter.js?v=2026.11.30a"></script>
+<script src="js/parse.js?v=2026.11.30a"></script>
+<script src="js/geo.js?v=2026.11.30a"></script>
+<script src="js/export.js?v=2026.11.30a"></script>
+<script src="js/giadat.js?v=2026.11.30a"></script>
+<script src="js/lopfile.js?v=2026.11.30a"></script>
+<script src="js/chupanh.js?v=2026.11.30a"></script>
+<script src="js/ocrtoado.js?v=2026.11.30a"></script>
+<script src="js/thongke.js?v=2026.11.30a"></script>
+<script src="js/google.js?v=2026.11.30a"></script>
+<script src="js/anhbay.js?v=2026.11.30a"></script>
+<script src="js/goianh.js?v=2026.11.30a"></script>
+<script src="js/bangtinh.js?v=2026.11.30a"></script>
+<script src="js/hinhthua.js?v=2026.11.30a"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -236,14 +236,22 @@ testAsync("Bảng Excel: đọc .xlsx (ZIP nén / không nén, tiền tố x:, c
   eq(b.dong.length, 3, "bỏ dòng tiêu đề và dòng Tổng cộng");
   eq(b.dong[0][6], "", "ô mẫu [MaDoiTuong] coi là trống");
   eq(b.tieuDe, "BẢNG GIẢ & THỬ", "tên bảng");
-  const thua = [{ a: [46, 7] }, { a: [46, 70] }, { a: [46, 8] }], cotHt = ["soHieuToBanDo", "soThuTuThua"];
-  const gy = VN.htBangGoiYXa(b, thua, cotHt, { ma: "1", ten: "Thử" });
-  eq(gy.map((x) => [x.gt, x.dong, x.thua, x.trungTen, x.goiY]), [["Xã Thử", 2, 2, true, true], ["Xã Khác", 1, 1, false, false]], "gợi ý xã trùng tên xã của hình thửa");
-  eq(VN.htBangGoiYXa(b, thua, cotHt, null)[0].gt, "Xã Thử", "không rõ tên xã → xã khớp nhiều tờ/thửa nhất");
-  const g = VN.htBangGhep(thua, cotHt, VN.htBangLocXa(b, "Xã Thử"));
-  eq([g.nh, g.khop, g.toMau.nhom.map((n) => n.gt)], [[2, 1, 0], 2, ["Nhóm 1", "Nhóm 2"]], "ghép theo tờ/thửa (046 = 46), tô màu theo nhóm");
-  const g2 = VN.htBangGhep([{ a: [46, 8] }], cotHt, VN.htBangLocXa(b, "Xã Khác"));
-  eq([g2.khop, g2.thieu], [0, [{ khoa: "46/7", nhom: "Nhóm 1" }]], "tờ/thửa trong bảng không có hình → danh sách thiếu");
+  const cotHt = ["soHieuToBanDo", "soThuTuThua"], dsXa = [{ ma: "1", ten: "Thử" }, { ma: "2", ten: "Khác" }];
+  // hình thửa 2 xã cùng có tờ 46 thửa 7
+  const thua = [{ a: [46, 7], mx: "1" }, { a: [46, 70], mx: "1" }, { a: [46, 7], mx: "2" }, { a: [46, 8], mx: "2" }];
+  const gy = VN.htBangGoiYXa(b, thua, cotHt, dsXa);
+  eq(gy.map((x) => [x.gt, x.dong, x.ma, x.trungTen, x.khop]), [["Xã Thử", 2, "1", true, { 1: 2, 2: 1 }], ["Xã Khác", 1, "2", true, { 1: 1, 2: 1 }]], "gợi ý gán xã của bảng → xã hình thửa theo tên");
+  eq(VN.htBangGoiYXa(b, thua, cotHt, [{ ma: "1", ten: "Thử" }]).map((x) => [x.gt, x.ma, x.doan]), [["Xã Thử", "1", "1"], ["Xã Khác", "", "1"]],
+    "xã của bảng không trùng tên xã nào của hình thửa → không gợi ý (dù trùng số tờ/thửa)");
+  eq(VN.htBangGoiYXa(b, thua, cotHt, [{ ma: "1", ten: "" }, { ma: "2", ten: "" }])[0].ma, "1", "không rõ tên xã → xã khớp nhiều tờ/thửa nhất");
+  const bb = VN.htBangLocXa(b, ["Xã Thử", "Xã Khác"]); bb.gan = { "Xã Thử": "1", "Xã Khác": "2" };
+  const g = VN.htBangGhep(thua, cotHt, bb, dsXa);
+  eq([g.nh, g.khop, g.toMau.nhom.map((n) => n.gt)], [[2, 1, 1, 0], 3, ["Nhóm 1", "Nhóm 2"]], "ghép theo mã xã + tờ + thửa (046 = 46): 46/7 xã Thử = Nhóm 2, 46/7 xã Khác = Nhóm 1");
+  eq(VN.htBangGhep(thua, cotHt, bb).nh, [2, 1, 2, 0], "bỏ qua xã (kiểu cũ) thì 46/7 của 2 xã bị trộn — lý do phải có mã xã");
+  const g2 = VN.htBangGhep([{ a: [46, 8], mx: "2" }], cotHt, VN.htBangLocXa(b, "Xã Khác"), [{ ma: "2", ten: "Khác" }]);
+  eq([g2.khop, g2.thieu], [0, [{ khoa: "46/7", ma: "2", xa: "Khác", nhom: "Nhóm 1" }]], "tờ/thửa trong bảng không có hình → danh sách thiếu (kèm xã)");
+  const g3 = VN.htBangGhep([{ a: [46, 7], mx: "1" }], cotHt, VN.htBangLocXa(b, "Xã Khác"), [{ ma: "1", ten: "Thử" }]);
+  eq([g3.khop, g3.koXa], [0, 1], "xã của bảng không có trong hình thửa → bỏ qua, không gán nhầm sang xã khác");
   eq(VN.htTenXa("Xã Hướng Phùng"), VN.htTenXa("hướng phùng"), "so tên xã bỏ chữ Xã, bỏ dấu");
   const csv = VN.docCsv('Tờ;Thửa;Nhóm\n46;7;"Nhóm 2"\n', "a.csv");
   eq(VN.htBangGop([{ tep: "a.csv", bang: VN.htBangNhanDien(csv[0]) }]).k, { to: 0, thua: 1, nhom: 2, xa: -1, stt: -1 }, "CSV (dấu ;)");
@@ -253,8 +261,19 @@ testAsync("Bảng Excel: đọc .xlsx (ZIP nén / không nén, tiền tố x:, c
 test("Hình thửa: tên xã lấy từ nguồn, tìm “nhóm 2” theo cụm", () => {
   const dl = VN.htGiaiMa({ loai: "vn_hinhthua", nguon: "VBDLIS Desktop — lớp Thửa Đất xã Hướng Phùng (mã 19441), xuất ngày 29/11/2026", cot: ["soHieuToBanDo", "soThuTuThua", "phanLoai"],
     thua: [{ a: [1, 2, "Nhóm 2"], t: [0, 0], x: [0, 0], g: [[[0, 0, 10, 0, 0, 10]]] }, { a: [1, 12, "Nhóm 1"], t: [0, 0], x: [0, 0], g: [[[0, 0, 10, 0, 0, 10]]] }] });
-  eq(dl.xa, { ma: "19441", ten: "Hướng Phùng" }, "xã của file hình thửa");
+  eq([dl.xa.ma, dl.xa.ten, dl.thua[0].mx], ["19441", "Hướng Phùng", "19441"], "xã của file hình thửa (thửa nhận mã xã của file)");
   eq(VN.htTim(dl.thua, "nhóm 2"), [0], "“nhóm 2” không khớp nhầm thửa 12 / Nhóm 1");
+});
+test("Hình thửa nhiều xã: gộp file, mã xã từng thửa, ranh xã", () => {
+  const f = (ma, ten, ranh) => ({ loai: "vn_hinhthua", nguon: `VBDLIS — lớp Thửa Đất xã ${ten} (mã ${ma})`, cot: ["soHieuToBanDo", "soThuTuThua", "maXa"],
+    thua: [{ a: [1, 2, ma], t: [0, 0], x: [0, 0], g: [[[0, 0, 10, 0, 0, 10]]] }], ...(ranh ? { xa: [{ ma, ten, ranh: [[0, 0, 100, 0, 0, 100]], tam: [0.00001, 0.00001] }] } : {}) });
+  const dl = VN.htGiaiMa(VN.htGopFile([f("19441", "Hướng Phùng"), f("19429", "Khe Sanh", true)]));
+  eq(dl.dsXa.map((x) => [x.ma, x.ten, x.so, x.ranh.length]), [["19441", "Hướng Phùng", 1, 0], ["19429", "Khe Sanh", 1, 1]], "2 xã, mỗi xã 1 thửa, Khe Sanh có ranh");
+  eq(dl.thua.map((t) => t.mx), ["19441", "19429"], "mỗi thửa giữ mã xã");
+  eq(dl.dsXa[1].ranh[0].length, 4, "ranh giải mã thành vòng kín");
+  eq(VN.htGiaiMa(VN.htGopFile([f("19441", "Hướng Phùng"), f("19441", "Hướng Phùng")])).thua.length, 1, "cùng mã xã ở 2 file → lấy file sau, không nhân đôi");
+  const cu = VN.htGiaiMa({ loai: "vn_hinhthua", nguon: "x", cot: ["soHieuToBanDo", "soThuTuThua"], thua: [{ a: [1, 2], t: [0, 0], x: [0, 0], g: [[[0, 0, 10, 0, 0, 10]]] }] });
+  eq([cu.dsXa.length, cu.thua[0].mx], [1, ""], "file cũ không có mã xã vẫn đọc được");
 });
 test("Giá đất: màu theo bậc giá, khoảng cách tới đoạn đường, đoạn gần nhất", () => {
   eq(VN.mauGia(500000), "#fff3b0", "< 1 triệu");
