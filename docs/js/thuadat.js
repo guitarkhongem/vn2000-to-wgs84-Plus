@@ -66,6 +66,7 @@
     loai: /loai dat|muc dich/,
     dt: /dien tich/,
     id: /^(id|ma|ma ho so|stt)$/,
+    xa: /^(xa|ten xa|xa phuong|phuong xa|don vi hanh chinh)$/,
   };
   // values: mảng dòng (dòng 1 = tên cột) → { header, rows, cot } hoặc null nếu bảng không có toạ độ
   function phanTich(values) {
@@ -98,12 +99,25 @@
     return la >= 8 && la <= 24 && lo >= 102 && lo <= 110 ? [la, lo] : null;
   }
   const o = (r, j) => (j >= 0 && r[j] != null ? String(r[j]).trim() : "");
+  // tờ / thửa / xã của một chấm (cột Tờ + Thửa, hoặc cột gộp "Số tờ, số thửa": "Tờ 12 thửa 34", "12/34")
+  function toThuaDiem(d) {
+    const b = S.bang[d.b], r = b.rows[d.r], c = b.cot;
+    let to = o(r, c.to), thua = o(r, c.thua);
+    if ((!to || !thua) && c.toThua >= 0) {
+      const s = boDau(o(r, c.toThua)), mt = /to\D*?(\d+)/.exec(s), mh = /thua\D*?(\d+)/.exec(s), m = /^(\d+)\s*\/\s*(\d+)$/.exec(s.trim());
+      if (mt && mh) { to = mt[1]; thua = mh[1]; } else if (m) { to = m[1]; thua = m[2]; }
+    }
+    return { to, thua, xa: o(r, c.xa) };
+  }
+  // hồ sơ Trợ lý hồ sơ khớp chấm này (mã xã + tờ + thửa; docs/js/trolyhoso.js) — nhớ trên chấm, xoá khi Trợ lý / hình thửa đổi
+  const tlDiem = (d) => { if (d.tl === undefined) d.tl = VN.tlChoDiem ? VN.tlChoDiem(toThuaDiem(d), d.lat, d.lon) : null; return d.tl; };
   function tieuDe(d) {
     const b = S.bang[d.b], r = b.rows[d.r], c = b.cot;
-    const ten = o(r, c.ten) || o(r, c.id) || "(không có tên)";
+    const ten0 = o(r, c.ten) || o(r, c.id) || "(không có tên)", tl = tlDiem(d);
+    const ten = tl && tl[0].chu ? tl[0].chu : ten0;     // tên chủ trong Trợ lý hồ sơ được ưu tiên (cập nhật sau cùng)
     const tt = o(r, c.toThua) || [o(r, c.to) && `Tờ ${o(r, c.to)}`, o(r, c.thua) && `thửa ${o(r, c.thua)}`].filter(Boolean).join(", ");
     const phu = [tt, o(r, c.loai), o(r, c.dt) && `${o(r, c.dt)} m²`].filter(Boolean).join(" · ");
-    return { ten, phu };
+    return { ten, phu, tl, ten0 };
   }
   function lapDiem() {
     S.diem = [];
@@ -239,9 +253,10 @@
   function popupHtml(i) {
     const d = S.diem[i], b = S.bang[d.b], r = b.rows[d.r], e = S.h.escapeHtml, t = tieuDe(d);
     const dong = b.header.map((h, j) => [h, o(r, j)]).filter(([, v]) => v);
-    return `<div class="td-pop"><b>${e(t.ten)}</b>${t.phu ? `<div class="muted">${e(t.phu)}</div>` : ""}` +
-      `<table>${dong.map(([h, v]) => `<tr><th>${e(h)}</th><td>${lienKet(v)}</td></tr>`).join("")}</table>` +
-      `<small class="muted">Nguồn: Google Sheets “${e(b.nguon)}” › ${e(b.bang)}, dòng ${d.r + 2} · đọc lúc ${e(gio(S.luc))}</small>` +
+    return `<div class="td-pop"><b>${t.tl ? "👤 " : ""}${e(t.ten)}</b>${t.phu ? `<div class="muted">${e(t.phu)}</div>` : ""}` +
+      `<table>${t.tl && VN.tlKhoi ? VN.tlKhoi(t.tl, [["AppSheet", t.ten0]]) : ""}${dong.map(([h, v]) => `<tr><th>${e(h)}</th><td>${lienKet(v)}</td></tr>`).join("")}</table>` +
+      `<small class="muted">Nguồn: Google Sheets “${e(b.nguon)}” › ${e(b.bang)}, dòng ${d.r + 2} · đọc lúc ${e(gio(S.luc))}` +
+      (t.tl && VN.tlNguon ? `. Tên chủ 👤: ${e(VN.tlNguon())} (ghép theo mã xã + tờ + thửa)` : "") + `</small>` +
       `<div class="td-pop-nut"><a href="${e(chiDuong(d))}" target="_blank" rel="noopener" title="Mở Google Maps chỉ đường từ vị trí hiện tại tới thửa này">🚗 Chỉ đường</a>` +
       (VN.chiaSeViTri ? `<button type="button" data-share="${i}" title="Gửi vị trí thửa (Zalo, tin nhắn…) — người nhận bấm là Google Maps chỉ đường">🔗 Chia sẻ</button>` : "") +
       `<button type="button" data-sua="${i}">✏️ Sửa / bổ sung</button></div></div>`;
@@ -438,7 +453,10 @@
     const tu = q.split(/\s+/).filter(Boolean), out = [];
     for (let i = 0; i < (S.an ? 0 : S.diem.length); i++) {      // dữ liệu Google Sheets đang ẩn → không tìm trong đó
       const d = S.diem[i];
-      if (d.tim == null) { const b = S.bang[d.b]; d.tim = boDau(b.rows[d.r].join(" ")); }
+      if (d.tim == null) {
+        const b = S.bang[d.b], tl = tlDiem(d);
+        d.tim = boDau(b.rows[d.r].join(" ") + (tl ? " " + tl.map((x) => `${x.chu} ${x.vo_chong} ${x.sbn}`).join(" ") : ""));
+      }
       if (tu.every((t) => d.tim.includes(t))) out.push(i);
     }
     const khoa = out.join(","), doi = khoa !== LOC.khoa;
@@ -772,6 +790,8 @@
   Object.assign(VN, { thuaDatInit: init, thuaDatRows: capNhatGan,
     thuaDatHien: () => S.hien, tdTheKq: theKq, tdNoiKq: noiKq,
     thuaDatLamMoi: () => { giaoDien(); capNhatGan(S.rows); if ($("td-tim") && $("td-tim").value) timKiem(false); },   // hình thửa vừa nạp / xoá
+    // Trợ lý hồ sơ vừa đọc / gỡ, hoặc hình thửa đổi (xã của chấm): ghép lại tên chủ cho các chấm Google Sheets
+    tdTroLy: () => { for (const d of S.diem) { d.tl = undefined; d.tim = null; } if (!S.map) return; capNhatGan(S.rows); if ($("td-tim") && $("td-tim").value) timKiem(false); },
     thuaDatBat: () => { if (!S.hien) { S.hien = true; LS.set("hien", "1"); veLop(); } giaoDien(); },
     thuaDatCo: () => laQuanTri() && !!$("td-toggle") && !$("td-toggle").hidden,     // máy này đang dùng chế độ Thửa đất
     thuaDatThem: (vt) => batDauGhim(vt), tdDocLatLon: docLatLon, tdPhanTich: phanTich, tdCotChu: cotChu });

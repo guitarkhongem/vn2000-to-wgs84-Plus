@@ -10,20 +10,21 @@
   #summary { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.11.30e"></script>
-<script src="js/parse.js?v=2026.11.30e"></script>
-<script src="js/geo.js?v=2026.11.30e"></script>
-<script src="js/export.js?v=2026.11.30e"></script>
-<script src="js/giadat.js?v=2026.11.30e"></script>
-<script src="js/lopfile.js?v=2026.11.30e"></script>
-<script src="js/chupanh.js?v=2026.11.30e"></script>
-<script src="js/ocrtoado.js?v=2026.11.30e"></script>
-<script src="js/thongke.js?v=2026.11.30e"></script>
-<script src="js/google.js?v=2026.11.30e"></script>
-<script src="js/anhbay.js?v=2026.11.30e"></script>
-<script src="js/goianh.js?v=2026.11.30e"></script>
-<script src="js/bangtinh.js?v=2026.11.30e"></script>
-<script src="js/hinhthua.js?v=2026.11.30e"></script>
+<script src="js/converter.js?v=2026.11.30f"></script>
+<script src="js/parse.js?v=2026.11.30f"></script>
+<script src="js/geo.js?v=2026.11.30f"></script>
+<script src="js/export.js?v=2026.11.30f"></script>
+<script src="js/giadat.js?v=2026.11.30f"></script>
+<script src="js/lopfile.js?v=2026.11.30f"></script>
+<script src="js/chupanh.js?v=2026.11.30f"></script>
+<script src="js/ocrtoado.js?v=2026.11.30f"></script>
+<script src="js/thongke.js?v=2026.11.30f"></script>
+<script src="js/google.js?v=2026.11.30f"></script>
+<script src="js/anhbay.js?v=2026.11.30f"></script>
+<script src="js/goianh.js?v=2026.11.30f"></script>
+<script src="js/bangtinh.js?v=2026.11.30f"></script>
+<script src="js/hinhthua.js?v=2026.11.30f"></script>
+<script src="js/trolyhoso.js?v=2026.11.30f"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -293,6 +294,35 @@ test("Hình thửa: điểm thuộc xã nào (thửa chứa điểm, không có 
     thua: [{ a: [1, 1, "A"], t: [0, 0], x: [0, 0], g: vuong(0) }, { a: [1, 1, "B"], t: [0, 0], x: [0, 0], g: vuong(0.00005) }] });
   const k = VN.htXaTaiDiem(dl, [{ lon: 0.000005, lat: 0.000005 }, { lon: 0.000055, lat: 0.000005 }, { lon: 0.000015, lat: 0.000015 }, { lon: 0.0009, lat: 0.0009 }]);
   eq([[...k.dem], k.ngoai, k.theoRanh, k.tong], [[["A", 2], ["B", 1]], 1, 1, 4], "2 điểm xã Một (1 theo thửa, 1 theo ranh), 1 điểm xã Hai, 1 điểm ngoài");
+});
+test("Trợ lý hồ sơ: tách tờ/thửa như troly/lienket.py, đọc sheet HOSO, ghép mã xã + tờ + thửa (mới nhất trước), so tên", () => {
+  const T = VN.tlThuaCua;
+  eq(T({ so_to: "09", so_thua: "122.130.165" }), [["9", "122"], ["9", "130"], ["9", "165"]], "nhiều thửa trong 1 ô, bỏ số 0 đầu");
+  eq(T({ so_to: "52.0", so_thua: "7.0" }), [["52", "7"]], "số dạng 52.0");
+  eq(T({ so_to: "52, 53", so_thua: "7" }), [], "ô Số tờ nhiều số → bỏ, tránh ghép nhầm");
+  eq(T({ so_to: "29", so_thua: "366", thua_khac: "12(30); 366(29)" }), [["29", "366"], ["30", "12"]], "Thửa khác (cùng HS) = thửa(tờ)");
+  eq(T({ so_to: "5", so_thua: "1", so_to_moi: "5", so_thua_moi: "201+202" }), [["5", "1"], ["5", "201"], ["5", "202"]], "Số tờ mới + Số thửa mới");
+  eq(VN.tlNgay("46100.5"), "19/03/2026 12:00", "ngày kiểu số của Excel");
+  const hang = [["Số biên nhận", "Người nộp / Chủ SDĐ", "Xã", "Số tờ", "Số thửa", "Tiếp nhận", "Vợ/chồng"],
+    ["1944112026000001", "Người Thử A", "xã Hướng Phùng", "46", "7", "01/03/2026 08:00", ""],
+    ["1944112026000002", "Người Thử B", "xã Hướng Phùng", "046", "7", "46100.5", "Người Thử C"],
+    ["HS-TAY-1", "Người Thử D", "Xã Khe Sanh", "12", "3+4", "", ""],
+    ["", "Không có số biên nhận", "xã Lìa", "1", "1", "", ""],
+    ["1942912026000003", "Người Thử E", "", "", "", "", ""]];
+  const k = VN.tlTuBang([{ ten: "NHAP", hang: [["x"]] }, { ten: "HOSO", hang }]);
+  eq([k.tong, k.ho_so.length], [4, 3], "4 hồ sơ có số biên nhận, 3 hồ sơ có tờ/thửa");
+  eq([k.ho_so[0].ma_xa, k.ho_so[2].ma_xa], ["19441", ""], "mã xã = 5 số đầu số biên nhận 16 số");
+  eq(k.ho_so[1].tiep_nhan, "19/03/2026 12:00", "ngày Excel → dd/mm/yyyy HH:MM như /api/bando");
+  const dsXa = [{ ma: "19441", ten: "Hướng Phùng" }, { ma: "19429", ten: "Khe Sanh" }];
+  const c = VN.tlChiMuc(k.ho_so, dsXa);
+  eq(c.idx.get("19441|46|7").map((r) => r.sbn), ["1944112026000002", "1944112026000001"], "cùng thửa 2 hồ sơ: tiếp nhận mới nhất trước");
+  eq([!!c.idx.get("19429|12|3"), !!c.idx.get("19429|12|4")], [true, true], "không có số biên nhận 16 số → mã theo tên xã");
+  eq(c.idx.get("19429|46|7"), undefined, "tờ/thửa trùng nhưng khác xã: không ghép");
+  eq(VN.tlChiMuc([{ sbn: "1944112026000009", ma_xa: "19441", xa: "Xã Khe Sanh", thua: [["1", "1"]] }], dsXa).lech, 1, "tên xã khác mã trong số biên nhận → đếm lệch");
+  eq(VN.tlChiMuc([{ sbn: "x", ma_xa: "", xa: "xã Lạ", thua: [["1", "1"]] }], dsXa).koXa, 1, "không xác định được xã → bỏ");
+  eq([VN.tlCungTen("Ông Nguyễn Văn A", "nguyen van a"), VN.tlCungTen("Nguyễn Văn A, Lê Thị B", "Nguyễn Văn A"), VN.tlCungTen("Hồ Văn Ba", "Lê Văn Ba")],
+    [true, true, false], "so tên: bỏ dấu, bỏ 'Ông', một ô nhiều chủ");
+  eq(VN.htTim([{ tim: " 46/7 to 46 thua 7 ", timTL: " nguoi thu b 1944112026000002 " }, { tim: " 46/8 to 46 thua 8 " }], "người thử b"), [0], "ô tìm hình thửa tìm được theo tên trong Trợ lý");
 });
 test("Giá đất: màu theo bậc giá, khoảng cách tới đoạn đường, đoạn gần nhất", () => {
   eq(VN.mauGia(500000), "#fff3b0", "< 1 triệu");

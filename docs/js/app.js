@@ -885,6 +885,8 @@
     if (VN.thuaDatInit) VN.thuaDatInit(map, { escapeHtml, fmt, toast, getLon0 });
     // Hình thửa (ranh + thông tin thửa xuất từ VBDLIS, file nạp trên máy) — cùng chế độ ẩn (docs/js/hinhthua.js)
     if (VN.hinhThuaInit) VN.hinhThuaInit(map, { escapeHtml, fmt, toast, getLon0 });
+    // Trợ lý hồ sơ (TROLY_HOSO): tên chủ sử dụng theo mã xã + tờ + thửa, ưu tiên hơn nguồn khác — cùng chế độ ẩn (docs/js/trolyhoso.js)
+    if (VN.troLyInit) VN.troLyInit(map, { escapeHtml, fmt, toast });
     if (VN.thuaDatRows) VN.thuaDatRows(state.rows);
   });
 

@@ -545,6 +545,9 @@ tbody tr:hover { background: var(--accent-soft); }
 .hb-ct > div, .hb-ct > label, .hb-ct > small { display: block; margin-top: 4px; }
 .hb-chon select { font: inherit; font-size: 12px; width: 100%; margin-top: 2px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--input); color: var(--text); }
 .ht-pop th.hb-dau { padding-top: 8px; color: #16181d; border-top: 1px solid #e3e6ea; }
+/* Trợ lý hồ sơ (trolyhoso.js): khối tên chủ đầu ô thông tin thửa (hình thửa và chấm Google Sheets) */
+.td-pop th.tl-dau { padding-top: 6px; color: #0b5394; border-top: 1px solid #e3e6ea; }
+.td-pop .tl-hr { border: 0; border-top: 1px dashed #d6dae0; margin: 4px 0; }
 .hb-dlg { width: min(520px, calc(100vw - 24px)); }
 .hb-nd p { margin: 6px 0; }
 .hb-xa { border: 1px solid var(--line, #ddd); border-radius: 8px; padding: 6px 10px; margin: 8px 0; max-height: 40vh; overflow: auto; }
