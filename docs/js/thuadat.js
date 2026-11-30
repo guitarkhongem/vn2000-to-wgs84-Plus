@@ -415,13 +415,24 @@
     for (const i of ds) { const d = S.diem[i]; w = Math.min(w, d.lon); e = Math.max(e, d.lon); s = Math.min(s, d.lat); n = Math.max(n, d.lat); }
     S.map.fitBounds([[w, s], [e, n]], { padding: 60, maxZoom: 17, duration: 800 });
   }
+  // khung "Kết quả tìm thửa" ở đầu bảng bên trái: hiện khi có kết quả tìm (#td-kq) hoặc kết quả lọc tờ / thửa (#ht-lt-kq)
+  const hepManHinh = () => !!(root.matchMedia && root.matchMedia("(max-width: 820px)").matches);
+  function theKq(cuon) {
+    const the = $("td-kq-the"); if (!the) return;
+    const truoc = the.hidden, lt = $("ht-lt-kq");
+    the.hidden = $("td-kq").hidden && (!lt || lt.hidden);
+    // máy tính: cuộn bảng bên trái tới khung (điện thoại: khung nằm dưới bản đồ, không kéo trang đi)
+    if (!the.hidden && (truoc || cuon) && !hepManHinh() && the.scrollIntoView) the.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  const noiKq = () => (hepManHinh() ? "dưới bản đồ" : "bên trái");
   // bay: được dời bản đồ khi kết quả đổi; ep: dời cả khi kết quả không đổi (bấm Enter)
   function timKiem(bay = true, ep = false) {
-    const kq = $("td-kq"), q = boDau($("td-tim").value.trim());
+    const kq = $("td-kq"), tom = $("td-kq-tom"), q = boDau($("td-tim").value.trim());
     if (q.length < 2) {
-      kq.innerHTML = ""; kq.hidden = true;
+      kq.innerHTML = ""; kq.hidden = true; if (tom) tom.hidden = true;
       if (LOC.ds) { LOC.ds = null; LOC.khoa = ""; veLoc(); }
       if (VN.hinhThuaTim) VN.hinhThuaTim("");
+      theKq();
       return;
     }
     const tu = q.split(/\s+/).filter(Boolean), out = [];
@@ -445,6 +456,14 @@
     kq.innerHTML = ((S.diem.length && !S.an) || !ht ? dau + (out.length ? `<ul class="td-list">${out.slice(0, SO_DS).map((i) => { const t = tieuDe(S.diem[i]);
       return `<li data-i="${i}"><b>${e(t.ten)}</b>${t.phu ? `<small>${e(t.phu)}</small>` : ""}</li>`; }).join("")}</ul>` : "") +
       (out.length > SO_DS ? `<small class="muted">và ${(out.length - SO_DS).toLocaleString("vi-VN")} thửa khác (có trên bản đồ) — gõ thêm để thu hẹp.</small>` : "") : "") + ht;
+    if (tom) {
+      const nHt = VN.hinhThuaSoLoc ? VN.hinhThuaSoLoc() : 0, phan = [];
+      if (out.length) phan.push(`${out.length.toLocaleString("vi-VN")} thửa Google Sheets`);
+      if (nHt) phan.push(`${nHt.toLocaleString("vi-VN")} hình thửa`);
+      tom.textContent = phan.length ? `🔎 ${phan.join(" · ")} — danh sách ở khung ${noiKq()}` : (S.an && S.diem.length && !nHt ? "Dữ liệu Google Sheets đang ẩn" : "Không thấy thửa nào");
+      tom.hidden = false;
+    }
+    theKq(bay && ep);
   }
 
   // ======================================================================= tải / hiện dữ liệu
@@ -716,6 +735,7 @@
     $("td-tim").addEventListener("input", () => { clearTimeout(hen); hen = setTimeout(() => timKiem(), 300); });
     $("td-tim").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); clearTimeout(hen); timKiem(true, true); } });
     $("td-kq").addEventListener("click", (ev) => { if (ev.target.closest("[data-bo-loc]")) { $("td-tim").value = ""; timKiem(); } });
+    $("td-kq-dong").addEventListener("click", () => { $("td-tim").value = ""; timKiem(); if (VN.hinhThuaBoLoc) VN.hinhThuaBoLoc(); theKq(); });
     $("td-xoa").addEventListener("click", async () => {
       await dbXoa(); S.token = null; S.hien = false; LS.set("hien", "0"); LS.set("link", null);
       $("td-tim").value = ""; timKiem(); apDung(null);
@@ -750,7 +770,7 @@
   }
 
   Object.assign(VN, { thuaDatInit: init, thuaDatRows: capNhatGan,
-    thuaDatHien: () => S.hien,
+    thuaDatHien: () => S.hien, tdTheKq: theKq, tdNoiKq: noiKq,
     thuaDatLamMoi: () => { giaoDien(); capNhatGan(S.rows); if ($("td-tim") && $("td-tim").value) timKiem(false); },   // hình thửa vừa nạp / xoá
     thuaDatBat: () => { if (!S.hien) { S.hien = true; LS.set("hien", "1"); veLop(); } giaoDien(); },
     thuaDatCo: () => laQuanTri() && !!$("td-toggle") && !$("td-toggle").hidden,     // máy này đang dùng chế độ Thửa đất

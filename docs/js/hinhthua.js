@@ -638,18 +638,26 @@
   function apLocTT(bay) {
     const oTo = $("ht-lt-to"), oTh = $("ht-lt-th"); if (!oTo) return;
     H.lt = { to: docDs(oTo.value), th: docDs(oTh.value) };
-    const co = !!(H.lt.to.length || H.lt.th.length), kq = $("ht-lt-kq");
+    const co = !!(H.lt.to.length || H.lt.th.length), kq = $("ht-lt-kq"), tom = $("ht-lt-tom");
+    const xong = (cuon) => { if (VN.tdTheKq) VN.tdTheKq(cuon); };
     $("ht-lt-xoa").hidden = !co && !oTo.value && !oTh.value;
     locNhom(); veNhom(); setTimeout(veNhan, 50);
-    if (!co || !H.dl) { kq.hidden = true; kq.innerHTML = ""; return; }
-    const ds = locToThua(H.dl.thua, H.lt.to, H.lt.th).filter((i) => xaHien(H.dl.thua[i])), e = H.h.escapeHtml;
-    const an = H.anXa.size && locToThua(H.dl.thua, H.lt.to, H.lt.th).length - ds.length;
-    kq.innerHTML = ds.length
-      ? `<div><b>${soVi(ds.length)}</b> thửa khớp — bản đồ chỉ hiện các thửa này${an ? ` <small class="muted">(${soVi(an)} thửa ở xã đang ẩn)</small>` : ""}</div>` +
-        (ds.length <= 20 ? `<ul class="td-list">${ds.map((i) => { const t = H.dl.thua[i];
-          return `<li data-ht="${i}"><b>${e(tieuDe(t))}</b><small>${e([tenNhom(t), gt(t, "mucDichSuDung"), gt(t, "tenChu")].filter(Boolean).join(" · "))}</small></li>`; }).join("")}</ul>` : "")
-      : `<div class="gd-canh">Không có thửa nào khớp${an ? ` ở các xã đang hiện (${soVi(an)} thửa ở xã đang ẩn)` : ""}.</div>`;
+    if (!co || !H.dl) { kq.hidden = true; kq.innerHTML = ""; if (tom) tom.hidden = true; xong(); return; }
+    const tat = locToThua(H.dl.thua, H.lt.to, H.lt.th), ds = tat.filter((i) => xaHien(H.dl.thua[i])), e = H.h.escapeHtml, an = tat.length - ds.length;
+    const nhan = [oTo.value.trim() && `tờ ${oTo.value.trim()}`, oTh.value.trim() && `thửa ${oTh.value.trim()}`].filter(Boolean).join(" · ");
+    const SO = 50;
+    kq.innerHTML = `<div class="td-kq-dau"><span>📐 Lọc ${e(nhan)}: ${ds.length ? `<b>${soVi(ds.length)}</b> thửa — bản đồ chỉ hiện các thửa này` : "không có thửa nào khớp"}` +
+        (an ? ` <small class="muted">(${soVi(an)} thửa ở xã đang ẩn)</small>` : "") + `</span></div>` +
+      (ds.length ? `<ul class="td-list">${ds.slice(0, SO).map((i) => { const t = H.dl.thua[i];
+        return `<li data-ht="${i}"><b>${e(tieuDe(t))}</b><small>${e([tenNhom(t), gt(t, "mucDichSuDung"), gt(t, "dienTich") !== "" ? H.h.fmt(gt(t, "dienTich"), 1) + " m²" : "", gt(t, "tenChu")].filter(Boolean).join(" · "))}</small></li>`; }).join("")}</ul>` +
+        (ds.length > SO ? `<small class="muted">và ${soVi(ds.length - SO)} thửa khác (có trên bản đồ) — thu hẹp tờ / thửa để xem hết.</small>` : "") : "");
     kq.hidden = false;
+    if (tom) {
+      tom.textContent = ds.length ? `📐 ${soVi(ds.length)} thửa khớp — danh sách ở khung ${VN.tdNoiKq ? VN.tdNoiKq() : "bên trái"}` + (an ? ` (${soVi(an)} ở xã đang ẩn)` : "")
+        : `Không có thửa nào khớp${an ? ` ở các xã đang hiện (${soVi(an)} thửa ở xã đang ẩn)` : ""}`;
+      tom.hidden = false;
+    }
+    xong(bay);
     if (bay && ds.length) {
       if (ds.length === 1) moThua(ds[0], true);
       else {
@@ -996,6 +1004,8 @@
   Object.assign(VN, {
     hinhThuaInit: init,
     hinhThuaSo: so,
+    hinhThuaSoLoc: () => (H.loc ? H.loc.length : 0),
+    hinhThuaBoLoc: () => { if ($("ht-lt-to")) { $("ht-lt-to").value = ""; $("ht-lt-th").value = ""; apLocTT(false); } },
     hinhThuaHien: (v) => { H.hien = !!v; veLop(); veXa(); veNhom(); if ($("ht-lt")) $("ht-lt").hidden = !(so() && H.hien); },
     hinhThuaTaiDiem: taiDiem,
     hinhThuaGan: ganHtml,

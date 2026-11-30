@@ -7,27 +7,27 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.11.30c">
+<link rel="stylesheet" href="css/style.css?v=2026.11.30d">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.11.30c"></script>
-<script src="js/parse.js?v=2026.11.30c"></script>
-<script src="js/geo.js?v=2026.11.30c"></script>
-<script src="js/export.js?v=2026.11.30c"></script>
-<script src="js/giadat.js?v=2026.11.30c"></script>
-<script src="js/lopfile.js?v=2026.11.30c"></script>
-<script src="js/anhbay.js?v=2026.11.30c"></script>
-<script src="js/goianh.js?v=2026.11.30c"></script>
-<script src="js/thuadat-config.js?v=2026.11.30c"></script>
-<script src="js/thuadat.js?v=2026.11.30c"></script>
-<script src="js/bangtinh.js?v=2026.11.30c"></script>
-<script src="js/hinhthua.js?v=2026.11.30c"></script>
-<script src="js/chupanh.js?v=2026.11.30c"></script>
-<script src="js/ocrtoado.js?v=2026.11.30c"></script>
-<script src="js/thongke-config.js?v=2026.11.30c"></script>
-<script src="js/thongke.js?v=2026.11.30c"></script>
-<script src="js/google.js?v=2026.11.30c"></script>
+<script src="js/converter.js?v=2026.11.30d"></script>
+<script src="js/parse.js?v=2026.11.30d"></script>
+<script src="js/geo.js?v=2026.11.30d"></script>
+<script src="js/export.js?v=2026.11.30d"></script>
+<script src="js/giadat.js?v=2026.11.30d"></script>
+<script src="js/lopfile.js?v=2026.11.30d"></script>
+<script src="js/anhbay.js?v=2026.11.30d"></script>
+<script src="js/goianh.js?v=2026.11.30d"></script>
+<script src="js/thuadat-config.js?v=2026.11.30d"></script>
+<script src="js/thuadat.js?v=2026.11.30d"></script>
+<script src="js/bangtinh.js?v=2026.11.30d"></script>
+<script src="js/hinhthua.js?v=2026.11.30d"></script>
+<script src="js/chupanh.js?v=2026.11.30d"></script>
+<script src="js/ocrtoado.js?v=2026.11.30d"></script>
+<script src="js/thongke-config.js?v=2026.11.30d"></script>
+<script src="js/thongke.js?v=2026.11.30d"></script>
+<script src="js/google.js?v=2026.11.30d"></script>
 </head>
 <body>
 <div class="layout">
@@ -46,6 +46,12 @@
       <span id="fs-val" class="muted">100%</span>
       <button type="button" class="btn small" id="fs-up" title="Chữ to hơn">A+</button>
     </div>
+
+    <section class="card td-kq-the" id="td-kq-the" hidden aria-live="polite">
+      <div class="td-kq-the-dau"><h2>🔎 Kết quả tìm thửa</h2><button type="button" id="td-kq-dong" class="btn small" title="Xoá ô tìm và bộ lọc tờ / thửa, hiện lại mọi thửa">✕ Bỏ tìm</button></div>
+      <div id="ht-lt-kq" class="ht-lt-kq" hidden></div>
+      <div id="td-kq" class="td-kq" hidden></div>
+    </section>
 
     <section class="card">
       <h2>Kinh tuyến trục</h2>
@@ -291,7 +297,7 @@
           <label title="Số thửa — nhiều thửa cách nhau dấu phẩy, khoảng dùng gạch ngang: 377, 400-420">Thửa <input type="text" id="ht-lt-th" inputmode="numeric" autocomplete="off" placeholder="377 / 10-20"></label>
           <button type="button" id="ht-lt-xoa" class="ht-lt-xoa" title="Bỏ lọc tờ / thửa" aria-label="Bỏ lọc tờ / thửa" hidden>✕</button>
         </div>
-        <div id="ht-lt-kq" class="ht-lt-kq" hidden></div>
+        <div id="ht-lt-tom" class="td-kq-tom" hidden></div>
       </div>
       <div class="td-dong"><span id="hb-tt" class="td-tt"></span><button type="button" id="hb-nap" class="td-nut" title="Nhập bảng Excel (.xlsx/.csv) — chọn 1 hoặc nhiều tệp (ứng dụng tự gộp), tự nhận cột Tờ/Thửa làm khoá và cột Nhóm để tô màu, chọn xã trước khi nhập. Chỉ lưu trên máy này" aria-label="Nhập bảng Excel">📑</button></div>
       <input type="file" id="hb-input" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" multiple hidden>
@@ -299,7 +305,7 @@
       <div id="ht-nhom" class="ht-nhom" hidden></div>
       <button type="button" id="td-them" class="td-them">＋ Thêm thửa mới</button>
       <input id="td-tim" type="search" placeholder="Tìm tên, tờ, thửa…" autocomplete="off" aria-label="Tìm thửa đất">
-      <div id="td-kq" class="td-kq" hidden></div>
+      <div id="td-kq-tom" class="td-kq-tom" hidden></div>
       <button type="button" id="td-xoa" class="td-xoa">Xoá dữ liệu khỏi máy này</button>
       <button type="button" id="ht-xoa" class="td-xoa" hidden>Xoá hình thửa khỏi máy này</button>
       <button type="button" id="hb-xoa" class="td-xoa" hidden>Xoá bảng Excel khỏi máy này</button>
@@ -371,6 +377,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.11.30c"></script>
+<script src="js/app.js?v=2026.11.30d"></script>
 </body>
 </html>
