@@ -504,6 +504,19 @@ tbody tr:hover { background: var(--accent-soft); }
 .ht-dam input { flex: 1; min-width: 0; height: 14px; margin: 0; }
 .ht-dam span { width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
 .ht-mau-md { border: 0; background: none; color: var(--accent, #c1121f); cursor: pointer; padding: 3px 0 0; font-size: 12px; text-decoration: underline; }
+.ht-lt { font-size: 12px; border-top: 1px dashed var(--line, #ddd); padding-top: 4px; }
+.ht-lt[hidden] { display: none; }
+.ht-lt-dong { display: flex; align-items: center; gap: 6px; }
+.ht-lt-dong label { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; font-weight: 600; }
+.ht-lt-dong input { width: 100%; min-width: 0; font: inherit; font-weight: 400; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--input); color: var(--text); }
+.ht-lt-xoa { border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 14px; padding: 0 2px; }
+.ht-lt-xoa[hidden] { display: none; }
+.ht-lt-kq { margin-top: 4px; max-height: 30vh; overflow: auto; }
+.ht-lt-kq .td-list { list-style: none; margin: 2px 0 0; padding: 0; }
+.ht-lt-kq .td-list li { display: block; padding: 4px; border-top: 1px solid var(--line); cursor: pointer; }
+.ht-lt-kq .td-list li:hover { background: rgba(0,0,0,.04); }
+.ht-lt-kq small { display: block; color: var(--muted); }
+.ht-lt-kq[hidden] { display: none; }
 .ht-xa { font-size: 12px; border-top: 1px dashed var(--line, #ddd); padding-top: 3px; }
 .ht-xa[hidden] { display: none; }
 .ht-xa-dong { display: flex; align-items: center; justify-content: space-between; gap: 4px; }

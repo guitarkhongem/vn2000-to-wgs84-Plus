@@ -10,20 +10,20 @@
   #summary { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.11.30b"></script>
-<script src="js/parse.js?v=2026.11.30b"></script>
-<script src="js/geo.js?v=2026.11.30b"></script>
-<script src="js/export.js?v=2026.11.30b"></script>
-<script src="js/giadat.js?v=2026.11.30b"></script>
-<script src="js/lopfile.js?v=2026.11.30b"></script>
-<script src="js/chupanh.js?v=2026.11.30b"></script>
-<script src="js/ocrtoado.js?v=2026.11.30b"></script>
-<script src="js/thongke.js?v=2026.11.30b"></script>
-<script src="js/google.js?v=2026.11.30b"></script>
-<script src="js/anhbay.js?v=2026.11.30b"></script>
-<script src="js/goianh.js?v=2026.11.30b"></script>
-<script src="js/bangtinh.js?v=2026.11.30b"></script>
-<script src="js/hinhthua.js?v=2026.11.30b"></script>
+<script src="js/converter.js?v=2026.11.30c"></script>
+<script src="js/parse.js?v=2026.11.30c"></script>
+<script src="js/geo.js?v=2026.11.30c"></script>
+<script src="js/export.js?v=2026.11.30c"></script>
+<script src="js/giadat.js?v=2026.11.30c"></script>
+<script src="js/lopfile.js?v=2026.11.30c"></script>
+<script src="js/chupanh.js?v=2026.11.30c"></script>
+<script src="js/ocrtoado.js?v=2026.11.30c"></script>
+<script src="js/thongke.js?v=2026.11.30c"></script>
+<script src="js/google.js?v=2026.11.30c"></script>
+<script src="js/anhbay.js?v=2026.11.30c"></script>
+<script src="js/goianh.js?v=2026.11.30c"></script>
+<script src="js/bangtinh.js?v=2026.11.30c"></script>
+<script src="js/hinhthua.js?v=2026.11.30c"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -274,6 +274,16 @@ test("Hình thửa nhiều xã: gộp file, mã xã từng thửa, ranh xã", ()
   eq(VN.htGiaiMa(VN.htGopFile([f("19441", "Hướng Phùng"), f("19441", "Hướng Phùng")])).thua.length, 1, "cùng mã xã ở 2 file → lấy file sau, không nhân đôi");
   const cu = VN.htGiaiMa({ loai: "vn_hinhthua", nguon: "x", cot: ["soHieuToBanDo", "soThuTuThua"], thua: [{ a: [1, 2], t: [0, 0], x: [0, 0], g: [[[0, 0, 10, 0, 0, 10]]] }] });
   eq([cu.dsXa.length, cu.thua[0].mx], [1, ""], "file cũ không có mã xã vẫn đọc được");
+});
+test("Hình thửa: bộ lọc số tờ / số thửa (khớp đúng số, nhiều giá trị, khoảng)", () => {
+  eq(VN.htDocDs("28, 30 - 32;12a  046"), ["28", "30", "31", "32", "12a", "46"], "đọc danh sách + khoảng, bỏ số 0 đầu");
+  eq(VN.htDocDs("5-3"), ["3", "4", "5"], "khoảng ngược chiều");
+  const dl = VN.htGiaiMa({ loai: "vn_hinhthua", nguon: "x", cot: ["soHieuToBanDo", "soThuTuThua"], thua: [[28, 377], [128, 377], [28, 3770], [28, 37], [29, 377]]
+    .map(([a, b]) => ({ a: [a, b], t: [0, 0], x: [0, 0], g: [[[0, 0, 10, 0, 0, 10]]] })) });
+  eq(VN.htLocToThua(dl.thua, ["28"], ["377"]), [0], "tờ 28 thửa 377: không lẫn tờ 128, thửa 3770 / 37");
+  eq(VN.htLocToThua(dl.thua, ["28"], []), [0, 2, 3], "chỉ lọc tờ");
+  eq(VN.htLocToThua(dl.thua, [], VN.htDocDs("377")), [0, 1, 4], "chỉ lọc thửa");
+  eq(VN.htLocToThua(dl.thua, VN.htDocDs("28-29"), VN.htDocDs("370-380")), [0, 4], "khoảng tờ + khoảng thửa");
 });
 test("Giá đất: màu theo bậc giá, khoảng cách tới đoạn đường, đoạn gần nhất", () => {
   eq(VN.mauGia(500000), "#fff3b0", "< 1 triệu");

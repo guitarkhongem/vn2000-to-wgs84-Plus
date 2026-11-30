@@ -85,7 +85,7 @@
       const to = iTo >= 0 ? t.a[iTo] : "", th = iTh >= 0 ? t.a[iTh] : "";
       const nh = tm ? tm.nhom.findIndex((n) => n.gt === String(t.a[jm] == null ? "" : t.a[jm]).trim()) + 1 : 0;
       const mx = jx >= 0 && t.a[jx] != null ? String(t.a[jx]) : "";   // mã xã của thửa — khoá ghép bảng = mã xã + tờ + thửa
-      return { a: t.a, t: t.t, x: t.x, g, bb, nh, mx, tim: " " + boDau(`${to}/${th} to ${to} thua ${th} ${t.a.join(" ")}`) + " " };
+      return { a: t.a, t: t.t, x: t.x, g, bb, nh, mx, sto: khoaGt(to), sth: khoaGt(th), tim: " " + boDau(`${to}/${th} to ${to} thua ${th} ${t.a.join(" ")}`) + " " };
     });
     // các xã: { ma, ten, nguon, ranh: [[[lon, lat]…]…] (đường bao dựng từ hình thửa, nếu file có), tam: [vĩ, kinh] (chỗ đặt tên xã), so, bb }
     const dsXa = dsXaCua(dl).map((x) => ({ ...x, ranh: x.ranh.map(giaiVong), so: 0, bb: [Infinity, Infinity, -Infinity, -Infinity] }));
@@ -262,6 +262,22 @@
     if (dsXa.length === 1 && (!v || !dsXa[0].ten || (!g && !b.dsXaBang && b.xa === v))) return dsXa[0].ma;
     return null;
   }
+  // ô lọc tờ / thửa: "28, 30-32 12a" → ["28", "30", "31", "32", "12a"] (khoá đã chuẩn hoá; mỗi dải tối đa 5000 số)
+  function docDs(s) {
+    const out = [];
+    for (const p of String(s || "").replace(/\s*[-–—]\s*/g, "-").split(/[,;\s]+/).filter(Boolean)) {
+      const m = /^(\d+)-(\d+)$/.exec(p);
+      if (m) { let a = +m[1], b = +m[2]; if (a > b) [a, b] = [b, a]; for (let k = a; k <= b && k - a < 5000; k++) out.push(String(k)); }
+      else if (p !== "-") out.push(khoaGt(p));
+    }
+    return [...new Set(out)];
+  }
+  // các thửa có tờ trong dsTo và thửa trong dsTh (danh sách rỗng = không lọc theo đó); khớp ĐÚNG số: 28 ≠ 128, 046 = 46
+  function locToThua(thua, dsTo, dsTh) {
+    const a = dsTo && dsTo.length ? new Set(dsTo) : null, b = dsTh && dsTh.length ? new Set(dsTh) : null, out = [];
+    thua.forEach((t, i) => { if ((!a || a.has(t.sto)) && (!b || b.has(t.sth))) out.push(i); });
+    return out;
+  }
   const MAU_NHOM = ["#2b9348", "#d00000", "#f48c06", "#3a86ff", "#8338ec", "#ff006e", "#6a994e", "#bc6c25", "#118ab2", "#b5179e", "#06d6a0", "#7f5539"];
   // ghép bảng vào hình thửa theo khoá MÃ XÃ + tờ + thửa (dsXa: danh sách xã của hình thửa; bỏ trống = bỏ qua xã, kiểu cũ)
   // → { bp: [chỉ số dòng bảng | null theo thửa], nh: [nhóm 1…n | 0], toMau, thieu: [tờ/thửa trong bảng không có hình], khop, theoXa, koXa }
@@ -304,7 +320,7 @@
   }
 
   Object.assign(VN, { htGiaiVong: giaiVong, htGiaiMa: giaiMa, htChuaDiem: chuaDiem, htChuaTatCa: chuaDiemTatCa, htTim: timThua,
-    htBangNhanDien: nhanDienBang, htBangGop: gopBang, htBangGoiYXa: goiYXa, htBangLocXa: locXa, htBangGhep: ghepBang, htTenXa: tenXa, htGopFile: gopFile });
+    htBangNhanDien: nhanDienBang, htBangGop: gopBang, htBangGoiYXa: goiYXa, htBangLocXa: locXa, htBangGhep: ghepBang, htTenXa: tenXa, htGopFile: gopFile, htDocDs: docDs, htLocToThua: locToThua });
 
   if (typeof document === "undefined") return;
 
@@ -312,7 +328,7 @@
   // dl: hình thửa; bang: bảng Excel đã nhập (một xã); gh: kết quả ghép; tm: cách tô màu đang dùng; cho: bảng vừa đọc, chờ chọn xã
   // anXa: mã các xã đang ẩn; ranh: hiện đường ranh + tên xã; nhanXa: nhãn tên xã trên bản đồ
   const H = { map: null, h: null, dl: null, ten: "", luc: 0, hien: true, nhan: new Map(), popup: null, loc: null, an: new Set(), bang: null, gh: null, tm: null, cho: null,
-    anXa: new Set(), ranh: true, nhanXa: new Map(), xaTheoMa: new Map() };
+    anXa: new Set(), ranh: true, nhanXa: new Map(), xaTheoMa: new Map(), lt: { to: [], th: [] } };
   try { H.an = new Set(JSON.parse(localStorage.getItem("vn_ht_an") || "[]")); } catch (_) { /* bỏ qua */ }
   try { H.anXa = new Set(JSON.parse(localStorage.getItem("vn_ht_anxa") || "[]")); H.ranh = localStorage.getItem("vn_ht_ranh") !== "0"; } catch (_) { /* bỏ qua */ }
   const $ = (id) => document.getElementById(id);
@@ -323,6 +339,8 @@
   const tenXaCua = (t) => { const x = H.xaTheoMa.get(t.mx); return x && x.ten ? "xã " + x.ten : t.mx ? "mã xã " + t.mx : ""; };
   const tieuDe = (t) => `Tờ ${gt(t, "soHieuToBanDo") || "?"} · Thửa ${gt(t, "soThuTuThua") || "?"}` + (nhieuXa() ? ` · ${tenXaCua(t)}` : "");
   const xaHien = (t) => !H.anXa.has(t.mx);
+  // thửa đang được hiện theo ô chọn xã + bộ lọc tờ / thửa
+  const hienLoc = (t) => xaHien(t) && (!H.lt.to.length || H.lt.to.includes(t.sto)) && (!H.lt.th.length || H.lt.th.includes(t.sth));
   const soVi = (n) => Number(n || 0).toLocaleString("vi-VN");
   // màu + độ đậm nền do người dùng chỉnh, nhớ trên máy theo TÊN nhóm ("Nhóm 1"…; "__khac" = không có trong bảng / ô trống)
   let MAU = {};
@@ -403,7 +421,7 @@
   // ---- bản đồ
   function geojson(ds) {
     return { type: "FeatureCollection", features: ds.map((i) => { const t = H.dl.thua[i];
-      return { type: "Feature", properties: { i, nh: (t.nhH == null ? t.nh : t.nhH) || 0, xa: t.mx || "" }, geometry: t.g.length === 1 ? { type: "Polygon", coordinates: t.g[0] } : { type: "MultiPolygon", coordinates: t.g } }; }) };
+      return { type: "Feature", properties: { i, nh: (t.nhH == null ? t.nh : t.nhH) || 0, xa: t.mx || "", to: t.sto, th: t.sth }, geometry: t.g.length === 1 ? { type: "Polygon", coordinates: t.g[0] } : { type: "MultiPolygon", coordinates: t.g } }; }) };
   }
   const tatCa = () => H.dl.thua.map((_, i) => i);
   function bo(id) { const m = H.map; if (m.getLayer(id)) m.removeLayer(id); }
@@ -435,6 +453,8 @@
     const an = [...H.an], anXa = [...H.anXa], dk = [];
     if (H.dl && H.tm && an.length) dk.push(["!", ["in", ["get", "nh"], ["literal", an]]]);
     if (H.dl && anXa.length) dk.push(["!", ["in", ["get", "xa"], ["literal", anXa]]]);
+    if (H.dl && H.lt.to.length) dk.push(["in", ["get", "to"], ["literal", H.lt.to]]);
+    if (H.dl && H.lt.th.length) dk.push(["in", ["get", "th"], ["literal", H.lt.th]]);
     const f = !dk.length ? null : dk.length === 1 ? dk[0] : ["all", ...dk];
     for (const id of ["ht-fill", "ht-line"]) if (map.getLayer(id)) map.setFilter(id, f);
     if (map.getLayer("ht-ranh")) map.setFilter("ht-ranh", anXa.length ? ["!", ["in", ["get", "xa"], ["literal", anXa]]] : null);
@@ -487,7 +507,7 @@
     const tm = H.dl && H.tm;
     if (!tm || !H.hien) { hop.hidden = true; hop.innerHTML = ""; return; }
     const dem = new Map();
-    for (const t of H.dl.thua) if (xaHien(t)) dem.set(t.nhH, (dem.get(t.nhH) || 0) + 1);
+    for (const t of H.dl.thua) if (hienLoc(t)) dem.set(t.nhH, (dem.get(t.nhH) || 0) + 1);
     const e = H.h.escapeHtml;
     const dong = (nh, n) => {
       const k = nh === 0 ? "__khac" : n.gt, ten = nh === 0 ? n.ten || "Khác" : n.gt, pt = Math.round(n.dam * 100);
@@ -614,6 +634,32 @@
     return [p.ten_dat || "Chưa xác định loại đất", p.ma_dat ? `(${p.ma_dat})` : ""].filter(Boolean).join(" ") + " — QHSDĐ đến 2030 Hướng Hóa";
   }
 
+  // ---- bộ lọc tờ / thửa (ô #ht-lt-to, #ht-lt-th): bản đồ chỉ hiện các thửa khớp (cùng ô chọn xã, bộ lọc nhóm)
+  function apLocTT(bay) {
+    const oTo = $("ht-lt-to"), oTh = $("ht-lt-th"); if (!oTo) return;
+    H.lt = { to: docDs(oTo.value), th: docDs(oTh.value) };
+    const co = !!(H.lt.to.length || H.lt.th.length), kq = $("ht-lt-kq");
+    $("ht-lt-xoa").hidden = !co && !oTo.value && !oTh.value;
+    locNhom(); veNhom(); setTimeout(veNhan, 50);
+    if (!co || !H.dl) { kq.hidden = true; kq.innerHTML = ""; return; }
+    const ds = locToThua(H.dl.thua, H.lt.to, H.lt.th).filter((i) => xaHien(H.dl.thua[i])), e = H.h.escapeHtml;
+    const an = H.anXa.size && locToThua(H.dl.thua, H.lt.to, H.lt.th).length - ds.length;
+    kq.innerHTML = ds.length
+      ? `<div><b>${soVi(ds.length)}</b> thửa khớp — bản đồ chỉ hiện các thửa này${an ? ` <small class="muted">(${soVi(an)} thửa ở xã đang ẩn)</small>` : ""}</div>` +
+        (ds.length <= 20 ? `<ul class="td-list">${ds.map((i) => { const t = H.dl.thua[i];
+          return `<li data-ht="${i}"><b>${e(tieuDe(t))}</b><small>${e([tenNhom(t), gt(t, "mucDichSuDung"), gt(t, "tenChu")].filter(Boolean).join(" · "))}</small></li>`; }).join("")}</ul>` : "")
+      : `<div class="gd-canh">Không có thửa nào khớp${an ? ` ở các xã đang hiện (${soVi(an)} thửa ở xã đang ẩn)` : ""}.</div>`;
+    kq.hidden = false;
+    if (bay && ds.length) {
+      if (ds.length === 1) moThua(ds[0], true);
+      else {
+        let w = 180, s = 90, ea = -180, n = -90;
+        for (const i of ds) { const b = H.dl.thua[i].bb; w = Math.min(w, b[0]); s = Math.min(s, b[1]); ea = Math.max(ea, b[2]); n = Math.max(n, b[3]); }
+        H.map.fitBounds([[w, s], [ea, n]], { padding: 50, maxZoom: 18, duration: 700 });
+      }
+    }
+  }
+
   // ---- ô "Thửa đất gần đây": mỗi điểm vừa chuyển nằm trong thửa nào
   function ganHtml(rows) {
     if (!H.dl || !H.hien || !rows || !rows.length) return "";
@@ -660,6 +706,7 @@
       tt.title = `${H.dl.nguon} · file “${H.ten}” nạp lúc ${gio(H.luc)}`;
     } else { tt.textContent = "📐 Chưa nạp hình thửa"; tt.title = "Bấm 📂 chọn 1 hoặc nhiều file .json.gz (mỗi xã một file, hoặc file đã gộp nhiều xã)"; }
     $("ht-xoa").hidden = !so();
+    if ($("ht-lt")) $("ht-lt").hidden = !(so() && H.hien);
     veXa(); veNhom(); giaoDienBang();
   }
   // dòng 📑 bảng Excel + chi tiết ghép
@@ -706,7 +753,7 @@
         H.dl = await docFiles(ds); H.ten = rec.ten || ""; H.luc = rec.luc || 0;
       }
       H.hien = VN.thuaDatHien ? VN.thuaDatHien() : true;
-      apGhep(); veLop(true); giaoDien();
+      apGhep(); veLop(true); giaoDien(); apLocTT(false);
       if (VN.thuaDatLamMoi) VN.thuaDatLamMoi();
     })();
   }
@@ -720,7 +767,7 @@
       try { await dbLam("readwrite", (s) => s.put(rec, "file")); } catch (_) { H.h.toast("Không lưu được vào máy (trình duyệt hết chỗ / chế độ ẩn danh) — chỉ dùng trong lần mở này"); }
       H.dl = dl; H.ten = rec.ten; H.luc = rec.luc;
       H.hien = true; if (VN.thuaDatBat) VN.thuaDatBat();   // bật nút "Thửa đất" để thấy ngay
-      apGhep(); veLop(true); giaoDien();
+      apGhep(); veLop(true); giaoDien(); apLocTT(false);
       if (VN.thuaDatLamMoi) VN.thuaDatLamMoi();
       const b = [Infinity, Infinity, -Infinity, -Infinity];
       for (const t of dl.thua) { b[0] = Math.min(b[0], t.bb[0]); b[1] = Math.min(b[1], t.bb[1]); b[2] = Math.max(b[2], t.bb[2]); b[3] = Math.max(b[3], t.bb[3]); }
@@ -850,6 +897,7 @@
       try { localStorage.setItem("vn_ht_anxa", JSON.stringify([...H.anXa])); } catch (_) { /* bỏ qua */ }
       if (H.popup) { H.popup.remove(); H.popup = null; }
       locNhom(); veNhanXa(); veNhom(); setTimeout(veNhan, 50);
+      if (H.lt.to.length || H.lt.th.length) apLocTT(false);
       if (VN.thuaDatLamMoi) VN.thuaDatLamMoi();
     });
     $("ht-xa").addEventListener("click", (ev) => {
@@ -863,6 +911,13 @@
       await apDung(null);
       H.h.toast("Đã xoá hình thửa khỏi máy này");
     });
+    let henLt = 0;
+    for (const id of ["ht-lt-to", "ht-lt-th"]) {
+      $(id).addEventListener("input", () => { clearTimeout(henLt); henLt = setTimeout(() => apLocTT(true), 400); });
+      $(id).addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); clearTimeout(henLt); apLocTT(true); } });
+    }
+    $("ht-lt-xoa").addEventListener("click", () => { $("ht-lt-to").value = ""; $("ht-lt-th").value = ""; clearTimeout(henLt); apLocTT(false); });
+    $("ht-lt-kq").addEventListener("click", (ev) => { const li = ev.target.closest("li[data-ht]"); if (li) moThua(Number(li.dataset.ht), true); });
     $("hb-nap").addEventListener("click", () => $("hb-input").click());
     $("hb-input").addEventListener("change", (ev) => { const fs = [...(ev.target.files || [])]; ev.target.value = ""; if (fs.length) napBang(fs); });
     $("hb-dlg").addEventListener("change", (ev) => { if (ev.target.matches("[data-gan], [data-nhap]")) canhXa(); });
@@ -941,7 +996,7 @@
   Object.assign(VN, {
     hinhThuaInit: init,
     hinhThuaSo: so,
-    hinhThuaHien: (v) => { H.hien = !!v; veLop(); veXa(); veNhom(); },
+    hinhThuaHien: (v) => { H.hien = !!v; veLop(); veXa(); veNhom(); if ($("ht-lt")) $("ht-lt").hidden = !(so() && H.hien); },
     hinhThuaTaiDiem: taiDiem,
     hinhThuaGan: ganHtml,
     hinhThuaTim: tim,
