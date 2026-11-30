@@ -510,6 +510,8 @@ tbody tr:hover { background: var(--accent-soft); }
 .ht-dam input { flex: 1; min-width: 0; height: 14px; margin: 0; }
 .ht-dam span { width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
 .ht-mau-md { border: 0; background: none; color: var(--accent, #c1121f); cursor: pointer; padding: 3px 0 0; font-size: 12px; text-decoration: underline; }
+.tinh-moi .tinh-xa { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line, #ddd); }
+.tinh-moi:not(:has(> :not(.tinh-xa))) .tinh-xa:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .ht-lt { font-size: 12px; border-top: 1px dashed var(--line, #ddd); padding-top: 4px; }
 .ht-lt[hidden] { display: none; }
 .ht-lt-dong { display: flex; align-items: center; gap: 6px; }

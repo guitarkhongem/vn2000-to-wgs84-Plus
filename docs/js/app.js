@@ -764,8 +764,10 @@
   // Điểm thuộc tỉnh nào (34 tỉnh mới) — tô hồng tỉnh đó trên nền hành chính
   function renderProvinces() {
     const box = $("tinh-moi");
+    // chế độ ẩn có hình thửa: thêm dòng "Thuộc: xã …" (xã của thửa chứa điểm, hoặc theo ranh xã) — hinhthua.js
+    const xaHtml = state.rows.length && VN.hinhThuaXaDiem ? VN.hinhThuaXaDiem(state.rows) : "";
     if (!nen.tinh.length || !state.rows.length) {
-      box.hidden = true;
+      box.hidden = !xaHtml; box.innerHTML = xaHtml;
       if (map.getLayer("nen-tinh-chon")) map.setFilter("nen-tinh-chon", ["all", ["==", ["get", "lop"], "tinh"], ["in", ["get", "ma"], ["literal", []]]]);
       return;
     }
@@ -785,8 +787,9 @@
     box.innerHTML = (found.size ? `Thuộc tỉnh/thành phố (34 tỉnh mới): ${list}` : "Không điểm nào nằm trong ranh 34 tỉnh") +
       (outside && found.size ? ` · ${outside} điểm ngoài ranh` : "") +
       `<br><small>Theo ranh giới hành chính tỷ lệ 1:1.000.000 — điểm sát ranh tỉnh có thể sai. ` +
-      `Kinh tuyến trục vẫn chọn theo tỉnh cũ.</small>`;
+      `Kinh tuyến trục vẫn chọn theo tỉnh cũ.</small>` + xaHtml;
   }
+  VN.veTinhDiem = renderProvinces;   // hinhthua.js gọi lại khi nạp / xoá hình thửa
 
   // ---------------- Độ đậm lớp phủ (quy hoạch, giá đất) trên nền bản đồ / ảnh vệ tinh ----------------
   // ---------------- Thu gọn / mở nhóm tuỳ chọn bản đồ (nhớ trên máy; màn hình hẹp mặc định thu gọn) ----------------

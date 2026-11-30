@@ -10,20 +10,20 @@
   #summary { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.11.30d"></script>
-<script src="js/parse.js?v=2026.11.30d"></script>
-<script src="js/geo.js?v=2026.11.30d"></script>
-<script src="js/export.js?v=2026.11.30d"></script>
-<script src="js/giadat.js?v=2026.11.30d"></script>
-<script src="js/lopfile.js?v=2026.11.30d"></script>
-<script src="js/chupanh.js?v=2026.11.30d"></script>
-<script src="js/ocrtoado.js?v=2026.11.30d"></script>
-<script src="js/thongke.js?v=2026.11.30d"></script>
-<script src="js/google.js?v=2026.11.30d"></script>
-<script src="js/anhbay.js?v=2026.11.30d"></script>
-<script src="js/goianh.js?v=2026.11.30d"></script>
-<script src="js/bangtinh.js?v=2026.11.30d"></script>
-<script src="js/hinhthua.js?v=2026.11.30d"></script>
+<script src="js/converter.js?v=2026.11.30e"></script>
+<script src="js/parse.js?v=2026.11.30e"></script>
+<script src="js/geo.js?v=2026.11.30e"></script>
+<script src="js/export.js?v=2026.11.30e"></script>
+<script src="js/giadat.js?v=2026.11.30e"></script>
+<script src="js/lopfile.js?v=2026.11.30e"></script>
+<script src="js/chupanh.js?v=2026.11.30e"></script>
+<script src="js/ocrtoado.js?v=2026.11.30e"></script>
+<script src="js/thongke.js?v=2026.11.30e"></script>
+<script src="js/google.js?v=2026.11.30e"></script>
+<script src="js/anhbay.js?v=2026.11.30e"></script>
+<script src="js/goianh.js?v=2026.11.30e"></script>
+<script src="js/bangtinh.js?v=2026.11.30e"></script>
+<script src="js/hinhthua.js?v=2026.11.30e"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -284,6 +284,15 @@ test("Hình thửa: bộ lọc số tờ / số thửa (khớp đúng số, nhi�
   eq(VN.htLocToThua(dl.thua, ["28"], []), [0, 2, 3], "chỉ lọc tờ");
   eq(VN.htLocToThua(dl.thua, [], VN.htDocDs("377")), [0, 1, 4], "chỉ lọc thửa");
   eq(VN.htLocToThua(dl.thua, VN.htDocDs("28-29"), VN.htDocDs("370-380")), [0, 4], "khoảng tờ + khoảng thửa");
+});
+test("Hình thửa: điểm thuộc xã nào (thửa chứa điểm, không có thì theo ranh xã)", () => {
+  // xã A: 1 thửa ô vuông (0,0)-(1,1)·1e-5 độ, ranh rộng tới 2e-5; xã B: 1 thửa ở (5e-5, 0)
+  const vuong = (x0) => [[[Math.round(x0 * 1e7), 0, 100, 0, 0, 100, -100, 0]]];
+  const dl = VN.htGiaiMa({ loai: "vn_hinhthua", pb: 2, nguon: "x", cot: ["soHieuToBanDo", "soThuTuThua", "maXa"],
+    xa: [{ ma: "A", ten: "Một", ranh: [[0, 0, 200, 0, 0, 200, -200, 0]] }, { ma: "B", ten: "Hai", ranh: [] }],
+    thua: [{ a: [1, 1, "A"], t: [0, 0], x: [0, 0], g: vuong(0) }, { a: [1, 1, "B"], t: [0, 0], x: [0, 0], g: vuong(0.00005) }] });
+  const k = VN.htXaTaiDiem(dl, [{ lon: 0.000005, lat: 0.000005 }, { lon: 0.000055, lat: 0.000005 }, { lon: 0.000015, lat: 0.000015 }, { lon: 0.0009, lat: 0.0009 }]);
+  eq([[...k.dem], k.ngoai, k.theoRanh, k.tong], [[["A", 2], ["B", 1]], 1, 1, 4], "2 điểm xã Một (1 theo thửa, 1 theo ranh), 1 điểm xã Hai, 1 điểm ngoài");
 });
 test("Giá đất: màu theo bậc giá, khoảng cách tới đoạn đường, đoạn gần nhất", () => {
   eq(VN.mauGia(500000), "#fff3b0", "< 1 triệu");

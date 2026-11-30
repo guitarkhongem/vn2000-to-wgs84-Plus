@@ -262,6 +262,23 @@
     if (dsXa.length === 1 && (!v || !dsXa[0].ten || (!g && !b.dsXaBang && b.xa === v))) return dsXa[0].ma;
     return null;
   }
+  // các điểm (rows: [{lat, lon}]) thuộc xã nào: điểm nằm trong thửa → mã xã của thửa (theo VBDLIS);
+  // không nằm trong thửa nào → theo ranh xã (dựng gần đúng); → { dem: Map(mã xã → số điểm), ngoai, theoRanh, tong }
+  function xaTaiDiem(dl, rows) {
+    const dem = new Map();
+    let ngoai = 0, theoRanh = 0;
+    for (const r of rows || []) {
+      const ds = chuaDiemTatCa(dl.thua, r.lon, r.lat);
+      let ma = ds.length ? dl.thua[ds[0]].mx : null;
+      if (ma == null) {
+        const x = dl.dsXa.find((y) => y.ranh.some((v) => trongVong(r.lon, r.lat, v)));
+        if (x) { ma = x.ma; theoRanh++; }
+      }
+      if (ma == null) { ngoai++; continue; }
+      dem.set(ma, (dem.get(ma) || 0) + 1);
+    }
+    return { dem, ngoai, theoRanh, tong: (rows || []).length };
+  }
   // ô lọc tờ / thửa: "28, 30-32 12a" → ["28", "30", "31", "32", "12a"] (khoá đã chuẩn hoá; mỗi dải tối đa 5000 số)
   function docDs(s) {
     const out = [];
@@ -320,7 +337,7 @@
   }
 
   Object.assign(VN, { htGiaiVong: giaiVong, htGiaiMa: giaiMa, htChuaDiem: chuaDiem, htChuaTatCa: chuaDiemTatCa, htTim: timThua,
-    htBangNhanDien: nhanDienBang, htBangGop: gopBang, htBangGoiYXa: goiYXa, htBangLocXa: locXa, htBangGhep: ghepBang, htTenXa: tenXa, htGopFile: gopFile, htDocDs: docDs, htLocToThua: locToThua });
+    htBangNhanDien: nhanDienBang, htBangGop: gopBang, htBangGoiYXa: goiYXa, htBangLocXa: locXa, htBangGhep: ghepBang, htTenXa: tenXa, htGopFile: gopFile, htDocDs: docDs, htLocToThua: locToThua, htXaTaiDiem: xaTaiDiem });
 
   if (typeof document === "undefined") return;
 
@@ -634,6 +651,19 @@
     return [p.ten_dat || "Chưa xác định loại đất", p.ma_dat ? `(${p.ma_dat})` : ""].filter(Boolean).join(" ") + " — QHSDĐ đến 2030 Hướng Hóa";
   }
 
+  // dòng "Thuộc xã: …" dưới "Thuộc tỉnh/thành phố" của kết quả chuyển đổi (chỉ khi đã nạp hình thửa)
+  function xaDiemHtml(rows) {
+    if (!H.dl || !rows || !rows.length) return "";
+    const k = xaTaiDiem(H.dl, rows), e = H.h.escapeHtml;
+    const ten = (ma) => { const x = H.xaTheoMa.get(ma) || H.dl.dsXa.find((y) => y.ma === ma); return x && x.ten ? "xã " + x.ten : "mã xã " + ma; };
+    const ds = [...k.dem].sort((a, b) => b[1] - a[1]), nhieu = ds.length > 1 || k.ngoai > 0;
+    const daNap = H.dl.dsXa.map((x) => x.ten || x.ma).join(", ");
+    return `<div class="tinh-xa">Thuộc: ` +
+      (ds.length ? ds.map(([ma, n]) => `<strong>${e(ten(ma))}</strong>` + (nhieu ? ` (${n} điểm)` : "")).join(", ") : `không điểm nào nằm trong các xã đã nạp`) +
+      (k.ngoai && ds.length ? ` · ${k.ngoai} điểm ngoài các xã đã nạp` : "") +
+      `<br><small>Theo hình thửa VBDLIS đã nạp (${H.dl.dsXa.length} xã: ${e(daNap)}): điểm nằm trong thửa → xã của thửa` +
+      (k.theoRanh ? `; ${k.theoRanh} điểm không nằm trong thửa nào → xét theo ranh xã dựng gần đúng từ hình thửa` : "") + `.</small></div>`;
+  }
   // ---- bộ lọc tờ / thửa (ô #ht-lt-to, #ht-lt-th): bản đồ chỉ hiện các thửa khớp (cùng ô chọn xã, bộ lọc nhóm)
   function apLocTT(bay) {
     const oTo = $("ht-lt-to"), oTh = $("ht-lt-th"); if (!oTo) return;
@@ -761,7 +791,7 @@
         H.dl = await docFiles(ds); H.ten = rec.ten || ""; H.luc = rec.luc || 0;
       }
       H.hien = VN.thuaDatHien ? VN.thuaDatHien() : true;
-      apGhep(); veLop(true); giaoDien(); apLocTT(false);
+      apGhep(); veLop(true); giaoDien(); apLocTT(false); if (VN.veTinhDiem) VN.veTinhDiem();
       if (VN.thuaDatLamMoi) VN.thuaDatLamMoi();
     })();
   }
@@ -775,7 +805,7 @@
       try { await dbLam("readwrite", (s) => s.put(rec, "file")); } catch (_) { H.h.toast("Không lưu được vào máy (trình duyệt hết chỗ / chế độ ẩn danh) — chỉ dùng trong lần mở này"); }
       H.dl = dl; H.ten = rec.ten; H.luc = rec.luc;
       H.hien = true; if (VN.thuaDatBat) VN.thuaDatBat();   // bật nút "Thửa đất" để thấy ngay
-      apGhep(); veLop(true); giaoDien(); apLocTT(false);
+      apGhep(); veLop(true); giaoDien(); apLocTT(false); if (VN.veTinhDiem) VN.veTinhDiem();
       if (VN.thuaDatLamMoi) VN.thuaDatLamMoi();
       const b = [Infinity, Infinity, -Infinity, -Infinity];
       for (const t of dl.thua) { b[0] = Math.min(b[0], t.bb[0]); b[1] = Math.min(b[1], t.bb[1]); b[2] = Math.max(b[2], t.bb[2]); b[3] = Math.max(b[3], t.bb[3]); }
@@ -1005,6 +1035,7 @@
     hinhThuaInit: init,
     hinhThuaSo: so,
     hinhThuaSoLoc: () => (H.loc ? H.loc.length : 0),
+    hinhThuaXaDiem: xaDiemHtml,
     hinhThuaBoLoc: () => { if ($("ht-lt-to")) { $("ht-lt-to").value = ""; $("ht-lt-th").value = ""; apLocTT(false); } },
     hinhThuaHien: (v) => { H.hien = !!v; veLop(); veXa(); veNhom(); if ($("ht-lt")) $("ht-lt").hidden = !(so() && H.hien); },
     hinhThuaTaiDiem: taiDiem,
