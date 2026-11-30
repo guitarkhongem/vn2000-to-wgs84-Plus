@@ -324,6 +324,28 @@
   const tieuDe = (t) => `Tờ ${gt(t, "soHieuToBanDo") || "?"} · Thửa ${gt(t, "soThuTuThua") || "?"}` + (nhieuXa() ? ` · ${tenXaCua(t)}` : "");
   const xaHien = (t) => !H.anXa.has(t.mx);
   const soVi = (n) => Number(n || 0).toLocaleString("vi-VN");
+  // màu + độ đậm nền do người dùng chỉnh, nhớ trên máy theo TÊN nhóm ("Nhóm 1"…; "__khac" = không có trong bảng / ô trống)
+  let MAU = {};
+  try { MAU = JSON.parse(localStorage.getItem("vn_ht_mau") || "{}") || {}; } catch (_) { MAU = {}; }
+  const DAM_MD = 0.4;                                   // độ đậm nền mặc định khi tô theo nhóm
+  const luuMau = () => { try { if (Object.keys(MAU).length) localStorage.setItem("vn_ht_mau", JSON.stringify(MAU)); else localStorage.removeItem("vn_ht_mau"); } catch (_) { /* bỏ qua */ } };
+  function apMau(tm) {
+    if (!tm) return null;
+    const o = (k, mau) => ({ mau: (MAU[k] && /^#[0-9a-f]{6}$/i.test(MAU[k].mau || "") && MAU[k].mau) || mau,
+      dam: MAU[k] && typeof MAU[k].dam === "number" ? Math.min(1, Math.max(0, MAU[k].dam)) : DAM_MD });
+    const kh = tm.khac || { ten: "Khác", mau: "#9e9e9e" };
+    return { ...tm, nhom: tm.nhom.map((n) => ({ ...n, ...o(n.gt, n.mau) })), khac: { ...kh, ...o("__khac", kh.mau || "#9e9e9e") } };
+  }
+  const bieuMau = (tm) => ["match", ["get", "nh"], ...tm.nhom.flatMap((n, k) => [k + 1, n.mau]), tm.khac.mau];
+  const bieuDam = (tm) => ["match", ["get", "nh"], ...tm.nhom.flatMap((n, k) => [k + 1, n.dam]), tm.khac.dam];
+  // đổi màu / độ đậm không cần vẽ lại lớp
+  function sonLai() {
+    const map = H.map; if (!map || !map.getLayer || !map.getLayer("ht-fill") || !H.tm) return;
+    if (!map.setPaintProperty) { veLop(true); return; }
+    map.setPaintProperty("ht-fill", "fill-color", bieuMau(H.tm));
+    map.setPaintProperty("ht-fill", "fill-opacity", bieuDam(H.tm));
+    if (map.getLayer("ht-line")) map.setPaintProperty("ht-line", "line-color", bieuMau(H.tm));
+  }
   const nhomCua = (t) => (H.tm ? (t.nhH ? H.tm.nhom[t.nhH - 1] : { gt: (H.tm.khac && H.tm.khac.ten) || "Khác", mau: (H.tm.khac && H.tm.khac.mau) || "#9e9e9e" }) : null);
   const tenNhom = (t) => (H.tm && t.nhH ? H.tm.nhom[t.nhH - 1].gt : "");
 
@@ -331,7 +353,8 @@
   function apGhep() {
     H.xaTheoMa = new Map(H.dl ? H.dl.dsXa.map((x) => [x.ma, x]) : []);
     H.gh = H.dl && H.bang ? ghepBang(H.dl.thua, H.dl.cot, H.bang, H.dl.dsXa) : null;
-    H.tm = (H.gh && H.gh.toMau) || (H.dl && H.dl.toMau) || null;
+    H.tm0 = (H.gh && H.gh.toMau) || (H.dl && H.dl.toMau) || null;   // màu gốc (file / bảng)
+    H.tm = apMau(H.tm0);                                               // + màu, độ đậm người dùng chỉnh
     if (!H.dl) return;
     const b = H.bang, cotTim = b ? b.cot.map((c, j) => j).filter((j) => !b.cot[j].dau && j !== b.k.stt) : [];
     H.dl.thua.forEach((t, i) => {
@@ -398,9 +421,9 @@
       const truoc = map.getLayer("parcel-fill") ? "parcel-fill" : undefined;   // dưới thửa vừa chuyển đổi và chấm thửa AppSheet
       const tm = H.tm;
       // có cột tô màu: nền + viền theo nhóm; không có: nền gần trong suốt, viền hồng
-      const mau = tm ? ["match", ["get", "nh"], ...tm.nhom.flatMap((n, k) => [k + 1, n.mau]), (tm.khac && tm.khac.mau) || "#9e9e9e"] : null;
+      const mau = tm ? bieuMau(tm) : null;
       map.addLayer({ id: "ht-fill", type: "fill", source: "ht", minzoom: 12,
-        paint: { "fill-color": mau || "#ffffff", "fill-opacity": tm ? ["interpolate", ["linear"], ["zoom"], 12, 0.45, 17, 0.32] : ["interpolate", ["linear"], ["zoom"], 12, 0.02, 17, 0.08] } }, truoc);
+        paint: { "fill-color": mau || "#ffffff", "fill-opacity": tm ? bieuDam(tm) : ["interpolate", ["linear"], ["zoom"], 12, 0.02, 17, 0.08] } }, truoc);
       map.addLayer({ id: "ht-line", type: "line", source: "ht", minzoom: 12,
         paint: { "line-color": mau || "#ff006e", "line-opacity": 0.9, "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.4, 16, 1.2, 19, 2.4] } }, truoc);
     } else map.getSource("ht").setData(geojson(tatCa()));
@@ -466,11 +489,16 @@
     const dem = new Map();
     for (const t of H.dl.thua) if (xaHien(t)) dem.set(t.nhH, (dem.get(t.nhH) || 0) + 1);
     const e = H.h.escapeHtml;
-    const dong = (nh, ten, mau) => `<label class="ht-nh"><input type="checkbox" data-nh="${nh}"${H.an.has(nh) ? "" : " checked"}>` +
-      `<span class="sw" style="background:${e(mau)}"></span>${e(ten)} <small class="muted">(${(dem.get(nh) || 0).toLocaleString("vi-VN")})</small></label>`;
+    const dong = (nh, n) => {
+      const k = nh === 0 ? "__khac" : n.gt, ten = nh === 0 ? n.ten || "Khác" : n.gt, pt = Math.round(n.dam * 100);
+      return `<div class="ht-nh-dong"><input type="color" class="ht-mau" data-mau="${e(k)}" value="${e(n.mau)}" title="Đổi màu “${e(ten)}”" aria-label="Màu ${e(ten)}">` +
+        `<label class="ht-nh"><input type="checkbox" data-nh="${nh}"${H.an.has(nh) ? "" : " checked"}>${e(ten)} <small class="muted">(${(dem.get(nh) || 0).toLocaleString("vi-VN")})</small></label></div>` +
+        `<label class="ht-dam" title="Độ đậm nền “${e(ten)}” (0% = chỉ còn viền)"><input type="range" min="0" max="100" step="5" data-dam="${e(k)}" value="${pt}" aria-label="Độ đậm ${e(ten)}"><span>${pt}%</span></label>`;
+    };
     hop.innerHTML = `<div class="ht-nh-dau" title="${e(tm.nguon || (H.bang ? "Bảng Excel: " + H.bang.ten : ""))}">Tô màu: ${e(tm.ten || tm.cot)}</div>` +
-      tm.nhom.map((n, k) => dong(k + 1, n.gt, n.mau)).join("") +
-      (dem.get(0) ? dong(0, (tm.khac && tm.khac.ten) || "Khác", (tm.khac && tm.khac.mau) || "#9e9e9e") : "");
+      tm.nhom.map((n, k) => dong(k + 1, n)).join("") +
+      (dem.get(0) ? dong(0, tm.khac) : "") +
+      (Object.keys(MAU).length ? `<button type="button" class="ht-mau-md" data-mau-md title="Bỏ các màu / độ đậm đã chỉnh">↺ Màu mặc định</button>` : "");
     hop.hidden = false;
   }
   // thửa khớp tìm kiếm: viền đỏ đậm
@@ -862,7 +890,25 @@
       const xong = () => H.h.toast(`Đã chép ${soVi(H.gh.thieu.length)} tờ/thửa — dán vào Excel`);
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(xong, () => H.h.toast("Không chép được — trình duyệt chặn"));
     });
+    // chỉnh màu / độ đậm: kéo / chọn là thấy ngay, thả mới lưu
+    const chinh = (ev, luu) => {
+      const m = ev.target.closest("[data-mau]"), d = ev.target.closest("[data-dam]");
+      if (!m && !d) return false;
+      const k = (m || d).dataset[m ? "mau" : "dam"];
+      MAU[k] = { ...(MAU[k] || {}) };
+      if (m) MAU[k].mau = m.value;
+      else { MAU[k].dam = Number(d.value) / 100; const sp = d.parentElement.querySelector("span"); if (sp) sp.textContent = d.value + "%"; }
+      H.tm = apMau(H.tm0); sonLai();
+      if (luu) { luuMau(); if (!$("ht-nhom").querySelector("[data-mau-md]")) veNhom(); }
+      return true;
+    };
+    $("ht-nhom").addEventListener("input", (ev) => { chinh(ev, false); });
+    $("ht-nhom").addEventListener("click", (ev) => {
+      if (!ev.target.closest("[data-mau-md]")) return;
+      MAU = {}; luuMau(); H.tm = apMau(H.tm0); sonLai(); veNhom();
+    });
     $("ht-nhom").addEventListener("change", (ev) => {
+      if (chinh(ev, true)) return;
       const c = ev.target.closest("[data-nh]"); if (!c) return;
       const nh = Number(c.dataset.nh);
       if (c.checked) H.an.delete(nh); else H.an.add(nh);
