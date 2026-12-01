@@ -24,7 +24,7 @@
 <script src="js/goianh.js?v=2026.11.30f"></script>
 <script src="js/bangtinh.js?v=2026.11.30f"></script>
 <script src="js/hinhthua.js?v=2026.11.30f"></script>
-<script src="js/trolyhoso.js?v=2026.11.30f"></script>
+<script src="js/trolyhoso.js?v=2026.12.01a"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -323,6 +323,17 @@ test("Trợ lý hồ sơ: tách tờ/thửa như troly/lienket.py, đọc sheet 
   eq([VN.tlCungTen("Ông Nguyễn Văn A", "nguyen van a"), VN.tlCungTen("Nguyễn Văn A, Lê Thị B", "Nguyễn Văn A"), VN.tlCungTen("Hồ Văn Ba", "Lê Văn Ba")],
     [true, true, false], "so tên: bỏ dấu, bỏ 'Ông', một ô nhiều chủ");
   eq(VN.htTim([{ tim: " 46/7 to 46 thua 7 ", timTL: " nguoi thu b 1944112026000002 " }, { tim: " 46/8 to 46 thua 8 " }], "người thử b"), [0], "ô tìm hình thửa tìm được theo tên trong Trợ lý");
+});
+test("Trợ lý hồ sơ: đọc Vĩ độ, kinh độ (dấu ghim hồ sơ) như bando.doc_lat_long", () => {
+  eq(VN.tlViTri("16.6912, 106.5143"), [16.6912, 106.5143], "dấu chấm thập phân");
+  eq(VN.tlViTri("16,6912 106,5143"), [16.6912, 106.5143], "dấu phẩy thập phân, cách bằng dấu cách");
+  eq(VN.tlViTri("16,6912, 106,5143"), [16.6912, 106.5143], "dấu phẩy thập phân, cách bằng dấu phẩy");
+  eq(VN.tlViTri("https://www.google.com/maps/@16.63,106.52,17z"), [16.63, 106.52], "link Google Maps");
+  eq(VN.tlViTri("106.5143 16.6912"), [16.6912, 106.5143], "nhập ngược kinh độ, vĩ độ");
+  eq([VN.tlViTri(""), VN.tlViTri("abc"), VN.tlViTri("16.6")], [null, null, null], "trống / sai");
+  const k = VN.tlTuBang([{ ten: "HOSO", hang: [["Số biên nhận", "Số tờ", "Số thửa", "Vĩ độ, kinh độ", "Hẹn trả"],
+    ["1944112026000001", "", "", "16.6, 106.5", "10/12/2026 07:00"], ["1944112026000002", "", "", "", ""]] }]);
+  eq([k.ho_so.length, k.ho_so[0].lat_long, k.ho_so[0].han_tra], [1, "16.6, 106.5", "10/12/2026 07:00"], "hồ sơ chưa có tờ/thửa nhưng có toạ độ vẫn lấy (để ghim)");
 });
 test("Giá đất: màu theo bậc giá, khoảng cách tới đoạn đường, đoạn gần nhất", () => {
   eq(VN.mauGia(500000), "#fff3b0", "< 1 triệu");

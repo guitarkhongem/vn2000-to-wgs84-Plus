@@ -58,7 +58,8 @@
   // tên cột sheet HOSO của QuanLyHoSo.xlsx (COLUMNS trong troly/store.py)
   const COT = { sbn: "Số biên nhận", chu: "Người nộp / Chủ SDĐ", vo_chong: "Vợ/chồng", xa: "Xã", so_to: "Số tờ", so_thua: "Số thửa",
     so_to_moi: "Số tờ mới", so_thua_moi: "Số thửa mới", thua_khac: "Thửa khác (cùng HS)", thu_tuc: "Thủ tục", tiep_nhan: "Tiếp nhận",
-    tien_do: "Tiến độ", buoc: "Bước xử lý", trong_ds: "Còn trong DS VBDLIS", them_luc: "Ngày thêm" };
+    tien_do: "Tiến độ", buoc: "Bước xử lý", trong_ds: "Còn trong DS VBDLIS", them_luc: "Ngày thêm",
+    lat_long: "Vĩ độ, kinh độ", han_tra: "Hẹn trả" };
   // các trang tính (VN.docBangTinh) của QuanLyHoSo.xlsx → { tong, ho_so } cùng dạng /api/bando
   function tuBang(ds) {
     const tr = (ds || []).find((t) => t.ten === "HOSO") || (ds || []).find((t) => (t.hang[0] || []).some((v) => String(v).trim() === COT.sbn));
@@ -74,11 +75,26 @@
       if (!sbn) continue;                                 // Trợ lý cũng bỏ dòng không có số biên nhận
       tong++;
       const thua = thuaCua({ so_to: g("so_to"), so_thua: g("so_thua"), so_to_moi: g("so_to_moi"), so_thua_moi: g("so_thua_moi"), thua_khac: g("thua_khac") });
-      if (!thua.length) continue;
-      hoSo.push({ sbn, chu: g("chu"), vo_chong: g("vo_chong"), xa: g("xa"), ma_xa: /^\d{16}$/.test(sbn) ? sbn.slice(0, 5) : "", thua,
+      if (!thua.length && !viTri(g("lat_long"))) continue;
+      hoSo.push({ lat_long: g("lat_long"), han_tra: g("han_tra"), sbn, chu: g("chu"), vo_chong: g("vo_chong"), xa: g("xa"), ma_xa: /^\d{16}$/.test(sbn) ? sbn.slice(0, 5) : "", thua,
         thu_tuc: g("thu_tuc"), tiep_nhan: ngay(g("tiep_nhan")), tien_do: g("tien_do"), buoc: g("buoc"), trong_ds: g("trong_ds"), them_luc: ngay(g("them_luc")) });
     }
     return { tong, ho_so: hoSo };
+  }
+  // "16.69, 106.51" / "16,69 106,51" / link Google Maps → [lat, lon] (như bando.doc_lat_long của TROLY_HOSO)
+  function viTri(v) {
+    const s = String(v == null ? "" : v).trim();
+    if (!s) return null;
+    let la, lo;
+    const m = /(?:@|[?&](?:q|query|destination|ll)=)(-?\d+\.\d+),\s*(-?\d+\.\d+)/.exec(s);
+    if (m) { la = +m[1]; lo = +m[2]; } else {
+      let so = s.match(/-?\d+(?:[.,]\d+)?/g) || [];
+      if (so.length === 4 && so.every((x) => !/[.,]/.test(x))) so = [so[0] + "." + so[1], so[2] + "." + so[3]];
+      if (so.length !== 2) return null;
+      [la, lo] = so.map((x) => +x.replace(",", "."));
+    }
+    if (la >= 100 && la <= 120 && lo >= 5 && lo <= 25) [la, lo] = [lo, la];
+    return Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? [la, lo] : null;
   }
   // chỉ mục "mã xã|tờ|thửa" → [hồ sơ] (mới nhất đầu). dsXa: danh sách xã của hình thửa (để đổi tên xã → mã khi không có số biên nhận)
   function chiMuc(hoSo, dsXa) {
@@ -105,13 +121,13 @@
   function cungTen(a, b) { const x = goc(a), y = goc(b); return !x || !y || x === y || x.includes(y) || y.includes(x); }
   const soK = (v) => { const m = boDuoi0(v).match(/^\d+$/); return m ? soNguyen(m[0]) : ""; };
 
-  Object.assign(VN, { tlThuaCua: thuaCua, tlTuBang: tuBang, tlChiMuc: chiMuc, tlCungTen: cungTen, tlNgay: ngay });
+  Object.assign(VN, { tlViTri: viTri, tlThuaCua: thuaCua, tlTuBang: tuBang, tlChiMuc: chiMuc, tlCungTen: cungTen, tlNgay: ngay });
 
   if (typeof document === "undefined") return;
 
   // ======================================================================= giao diện (dòng 👤 trong ô dưới nút "Thửa đất")
   const T = { bat: false, hoSo: [], tong: 0, nguon: "", may: "", tep: "", sua: "", luc: 0, idx: new Map(), koXa: 0, lech: 0, khop: 0,
-    dang: "", loi: "", canQuyen: false, h: null, tay: null, cong: 8765, he: null };
+    dang: "", loi: "", canQuyen: false, h: null, tay: null, cong: 8765, he: null, map: null, ghim: [] };
   const $ = (id) => document.getElementById(id);
   const laQuanTri = () => { try { return localStorage.getItem("vn_tk_admin") === "1"; } catch (_) { return false; } };
   const soVi = (n) => Number(n || 0).toLocaleString("vi-VN");
@@ -156,7 +172,7 @@
   function dung(j, nguon) {
     T.hoSo = j.ho_so || []; T.tong = j.tong || T.hoSo.length; T.nguon = nguon; T.may = j.may || ""; T.tep = j.tep || "";
     T.sua = j.sua_luc || ""; T.luc = Date.now(); T.loi = ""; T.canQuyen = false;
-    lamChiMuc();
+    lamChiMuc(); veGhim();
   }
   // dựng lại chỉ mục (gọi cả khi hình thửa vừa nạp / xoá vì tên xã → mã xã theo danh sách xã của hình thửa)
   function lamChiMuc() {
@@ -223,8 +239,35 @@
   async function goLienKet() {
     try { await dbLam("readwrite", (s) => s.delete("tep")); } catch (_) { /* bỏ qua */ }
     Object.assign(T, { bat: false, hoSo: [], tong: 0, nguon: "", may: "", tep: "", sua: "", luc: 0, loi: "", canQuyen: false, h: null, tay: null });
-    luuBat(); lamChiMuc();
+    luuBat(); lamChiMuc(); veGhim();
     T.he.toast("Đã gỡ liên kết Trợ lý hồ sơ (bản đồ không còn dùng tên chủ từ Trợ lý)");
+  }
+
+  // ---- dấu ghim: hồ sơ có "Vĩ độ, kinh độ" trong Trợ lý → ghim (đỏ: còn < 3 ngày tới hẹn trả / quá hạn; vàng: đang làm; xám: đã xong)
+  const XONG = ["Hoàn thành", "Đã chuyển / trả", "Trả hồ sơ"];
+  const SVG_GHIM = (mau) => `<svg width="30" height="42" viewBox="0 0 40 54" aria-hidden="true">
+    <line x1="20" y1="22" x2="20" y2="53" stroke="#4a4f57" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="20" cy="13" r="11.5" fill="${mau}" stroke="#5f4b00" stroke-width="1.6"/><circle cx="16" cy="9" r="3.6" fill="#fff" fill-opacity=".6"/></svg>`;
+  function veGhim() {
+    for (const m of T.ghim) m.remove();
+    T.ghim = [];
+    if (!T.map || !T.bat || !root.maplibregl) return;
+    for (const r of T.hoSo) {
+      const p = viTri(r.lat_long); if (!p) continue;
+      const xong = XONG.includes(r.tien_do) || ["Không", "Lịch sử"].includes(r.trong_ds), han = moc(r.han_tra);
+      const mau = xong ? "#9e9e9e" : han && han - Date.now() < 3 * 864e5 ? "#e53939" : "#fdd835";
+      const el = document.createElement("div");
+      el.className = "td-pin"; el.style.cursor = "pointer"; el.innerHTML = SVG_GHIM(mau); el.title = r.chu || r.sbn;
+      const u = `https://www.google.com/maps/dir/?api=1&destination=${p[0].toFixed(7)},${p[1].toFixed(7)}&dir_action=navigate`;
+      const pop = new root.maplibregl.Popup({ maxWidth: "320px", offset: [0, -38] }).setHTML(`<div class="lf-pop"><b>📍 ${e(r.chu || "(chưa có tên)")}</b>
+        <table><tr><th>Số biên nhận</th><td>${e(r.sbn)}</td></tr>${(r.thua || []).length ? `<tr><th>Tờ / thửa</th><td>${e(r.thua.map(([to, th]) => to + " / " + th).join("; "))}</td></tr>` : ""}
+        ${r.xa ? `<tr><th>Xã</th><td>${e(r.xa)}</td></tr>` : ""}${r.thu_tuc ? `<tr><th>Thủ tục</th><td>${e(r.thu_tuc)}</td></tr>` : ""}
+        ${r.han_tra ? `<tr><th>Hẹn trả</th><td>${e(r.han_tra)}</td></tr>` : ""}${r.tien_do || r.buoc ? `<tr><th>Tiến độ</th><td>${e([r.tien_do, r.buoc].filter(Boolean).join(" · "))}</td></tr>` : ""}</table>
+        <div style="margin-top:6px"><a class="btn small" href="${u}" target="_blank" rel="noopener">🚗 Chỉ đường</a> <small class="muted">${p[0].toFixed(6)}, ${p[1].toFixed(6)}</small></div></div>`);
+      el.addEventListener("click", (ev) => ev.stopPropagation());   // không mở ô thông tin thửa phía dưới ghim
+      T.ghim.push(new root.maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([p[1], p[0]]).setPopup(pop).addTo(T.map));
+    }
+    giaoDien();
   }
 
   function nguonTxt() {
@@ -244,7 +287,7 @@
     }
     if (!T.luc) { tt.textContent = "👤 " + (T.loi || "Chưa đọc được Trợ lý hồ sơ"); tt.title = T.loi; return; }
     const coHt = VN.hinhThuaSo && VN.hinhThuaSo() > 0;
-    tt.textContent = `👤 ${soVi(T.hoSo.length)} hồ sơ Trợ lý` + (coHt ? ` · ${soVi(T.khop)} thửa khớp` : "") + (T.nguon === "tep" ? " (file)" : "") + (T.loi ? " ⚠" : "");
+    tt.textContent = `👤 ${soVi(T.hoSo.length)} hồ sơ Trợ lý` + (coHt ? ` · ${soVi(T.khop)} thửa khớp` : "") + (T.ghim.length ? ` · 📍${soVi(T.ghim.length)}` : "") + (T.nguon === "tep" ? " (file)" : "") + (T.loi ? " ⚠" : "");
     tt.title = nguonTxt() + `\n${soVi(T.hoSo.length)}/${soVi(T.tong)} hồ sơ có tờ/thửa; ghép theo mã xã + tờ + thửa` +
       (coHt ? ` — ${soVi(T.khop)} hình thửa có tên chủ từ Trợ lý` : " (nạp hình thửa 📂 để gắn vào thửa)") +
       (T.koXa ? `\n${soVi(T.koXa)} hồ sơ không xác định được xã — bỏ qua` : "") +
@@ -283,7 +326,7 @@
   }
 
   function init(map, helpers) {
-    T.he = helpers;
+    T.he = helpers; T.map = map;
     if (!$("tl-tt") || !laQuanTri()) return;              // người dùng thường: không hiện gì, không đọc gì
     try { T.bat = localStorage.getItem("vn_tl_bat") === "1"; T.cong = Number(localStorage.getItem("vn_tl_cong")) || 8765; } catch (_) { /* bỏ qua */ }
     $("tl-capnhat").addEventListener("click", () => { T.bat = true; luuBat(); napLai(true); });
