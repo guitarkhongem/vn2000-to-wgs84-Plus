@@ -126,12 +126,14 @@
     }
 
     if (state.dir === "vn2wgs") {
-      const { points, errors } = VN.parseCoordinates(coords.value);
+      const { points, errors, daoXY } = VN.parseCoordinates(coords.value);
       showErrors(errors);
       state.rows = points.map(([name, x, y, h]) => {
         const [lat, lon, hw] = VN.vn2000ToWgs84(x, y, h, lon0);
         return { name, x, y, h, lat, lon, hw };
       });
+      // file .dat máy đo ghi Đông (Y) trước Bắc (X): parse.js đã tự đảo
+      if (daoXY) toast(`Đã tự đảo X ↔ Y cho ${daoXY} điểm (file ghi Y – Đông trước X – Bắc, như file .dat của máy đo)`);
     } else {
       const { points, errors } = VN.parseWgs84(coords.value);
       showErrors(errors);

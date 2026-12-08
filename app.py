@@ -74,7 +74,7 @@ col_left, col_mid, col_map = st.columns([1, 1, 2])
 # Input
 # =========================
 with col_left:
-    uploaded_file = st.file_uploader("📄 Upload TXT / CSV", ["txt", "csv"])
+    uploaded_file = st.file_uploader("📄 Upload TXT / CSV / DAT", ["txt", "csv", "dat"])
     content = uploaded_file.read().decode("utf-8") if uploaded_file else ""
     coords_input = st.text_area("Toạ độ", content, height=180)
 

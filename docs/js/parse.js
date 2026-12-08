@@ -1,6 +1,8 @@
 /*
  * Đọc toạ độ người dùng nhập — chép từ functions/parse.py.
- * parseCoordinates(text) → { points: [[tên, x, y, h]], errors: [[dòng, lý do]] }   (VN-2000)
+ * parseCoordinates(text) → { points: [[tên, x, y, h]], errors: [[dòng, lý do]], daoXY: số điểm đã tự đảo X↔Y }   (VN-2000)
+ *   — nhận cả file .dat của máy đo (toàn đạc / GNSS): "Tên,Mã,Đông,Bắc,Cao" (Pt1,,551986.195,1840019.526,421.720):
+ *     bỏ cột mã điểm, dòng nào ghi Y (Đông) trước X (Bắc) thì tự đảo — như functions/parse.py
  * parseWgs84(text)       → { points: [[tên, lat, lon, h]], errors: [[dòng, lý do]] }
  *   — nhận cả độ-phút-giây như Google Maps: 16°43'18.2"N 106°46'00.1"E (docDMS; chỉ có ở bản web)
  */
@@ -17,6 +19,9 @@
   }
 
   const EN = /^[EN]\d{8}$/;
+  const LA_SO = /^[+-]?\d+(\.\d+)?$/;
+  // điểm VN-2000 hợp lệ: X (Bắc) 500 000 – 2 650 000 m, Y (Đông) 330 000 – 670 000 m
+  const hopXY = (x, y) => x >= 500000 && x <= 2650000 && y >= 330000 && y <= 670000;
 
   function parseCoordinates(text) {
     const coords = [];
@@ -32,6 +37,8 @@
       let tokens = line.split(/[\t\s,]+/).map((t) => t.replace(/,/g, ".")).filter(Boolean);
       if (tokens.length === 0) { i += 1; continue; }            // dòng trống
       tokens[0] = tokens[0].replace(/^[^0-9A-Za-z]+/, "");       // bỏ ký tự dẫn ở STT
+      // file .dat máy đo "Tên,Mã,Đông,Bắc,Cao": cột mã điểm là chữ (TD, MOC…) → bỏ; mã trống đã tự rơi khi tách
+      if (tokens.length >= 5 && !LA_SO.test(tokens[1]) && tokens.slice(2, 5).every((t) => LA_SO.test(t))) tokens.splice(1, 1);
       tokens = tokens.slice(0, 4);                               // bỏ ghi chú cuối dòng
 
       // --- Gom 3 dòng đơn ---
@@ -134,9 +141,11 @@
       i += 1;
     }
 
-    // --- Lọc miền hợp lệ ---
+    // --- Lọc miền hợp lệ; dòng ghi Y (Đông) trước X (Bắc) — file .dat máy đo — thì tự đảo ---
     const points = [];
-    for (const [name, x, y, h] of coords) {
+    let daoXY = 0;
+    for (let [name, x, y, h] of coords) {
+      if (!hopXY(x, y) && hopXY(y, x)) { [x, y] = [y, x]; daoXY += 1; }
       const okX = x >= 500000 && x <= 2650000;
       const okY = y >= 330000 && y <= 670000;
       const okH = h >= -1000 && h <= 3200;
@@ -150,7 +159,7 @@
         errors.push([name, reason.join("; ")]);
       }
     }
-    return { points, errors };
+    return { points, errors, daoXY };
   }
 
   // ---- Độ-phút-giây (như ô tìm kiếm Google Maps): 16°43'18.2"N 106°46'00.1"E ----

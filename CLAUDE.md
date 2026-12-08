@@ -24,7 +24,7 @@ pytest                    # chạy test — PHẢI xanh trước khi commit
 |---|---|
 | `app.py` | Toàn bộ giao diện: nhập liệu → chuyển đổi → bảng/xuất file → bản đồ |
 | `functions/converter.py` | **Lõi thuật toán** VN2000 ⇄ WGS84 (Helmert 7 tham số + TM). Thuần Python |
-| `functions/parse.py` | `parse_coordinates` (VN2000, nhiều định dạng) và `parse_wgs84` |
+| `functions/parse.py` | `parse_coordinates` (VN2000, nhiều định dạng — cả file `.dat` máy đo `Tên,Mã,Đông,Bắc,Cao`: bỏ cột mã chữ, dòng ghi Y (Đông) trước X (Bắc) thì **tự đảo** khi chỉ thứ tự đảo mới hợp miền X 500 000–2 650 000, Y 330 000–670 000) và `parse_wgs84` |
 | `functions/lon0_selector.py` | Bảng kinh tuyến trục theo tỉnh + widget chọn `lon0` |
 | `functions/area.py` | Diện tích: Shoelace (VN2000) và Geodesic (WGS84) |
 | `functions/edges.py`, `markers.py`, `polygon.py` | Vẽ lên bản đồ folium |
@@ -54,7 +54,7 @@ Không cần build: HTML + JS thuần, thư viện lấy từ CDN (MapLibre GL 4
 |---|---|
 | `docs/index.html`, `css/style.css` | Giao diện: bảng điều khiển trái (điện thoại: dưới bản đồ) + bản đồ |
 | `docs/js/converter.js` | **Bản JS của `functions/converter.py`** — chép nguyên công thức |
-| `docs/js/parse.js` | Bản JS của `functions/parse.py`; riêng bản web: `parseWgs84` nhận thêm độ-phút-giây kiểu Google Maps (`VN.docDMS`: `16°43'18.2"N 106°46'00.1"E`, chữ bán cầu N/S/E/W/B/Đ/T trước hoặc sau số, ' ′ / " ″ '', số lẻ chấm/phẩy, độ+phút lẻ, phút/giây < 60); `app.js` tự chuyển sang chiều WGS84 → VN-2000 khi dán dạng có ° ở chiều ngược lại |
+| `docs/js/parse.js` | Bản JS của `functions/parse.py`; riêng bản web: `parseWgs84` nhận thêm độ-phút-giây kiểu Google Maps (`VN.docDMS`: `16°43'18.2"N 106°46'00.1"E`, chữ bán cầu N/S/E/W/B/Đ/T trước hoặc sau số, ' ′ / " ″ '', số lẻ chấm/phẩy, độ+phút lẻ, phút/giây < 60); `app.js` tự chuyển sang chiều WGS84 → VN-2000 khi dán dạng có ° ở chiều ngược lại | Cùng quy tắc `.dat` / tự đảo X↔Y như parse.py; `parseCoordinates` trả thêm `daoXY` (số điểm đã đảo) để app.js báo. Nút mở file nhận `.txt,.csv,.dat`.
 | `docs/js/geo.js` | Bảng kinh tuyến trục, sắp tên điểm, Shoelace, diện tích/độ dài trắc địa |
 | `docs/js/export.js` | Xuất CSV (có BOM), KML, DXF R12 (tên tiếng Việt ghi dạng `\U+XXXX`) |
 | `docs/js/app.js` | Ghép giao diện + bản đồ. Lưu tạm lựa chọn người dùng trong localStorage |

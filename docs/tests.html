@@ -10,21 +10,21 @@
   #summary { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.11.30f"></script>
-<script src="js/parse.js?v=2026.11.30f"></script>
-<script src="js/geo.js?v=2026.11.30f"></script>
-<script src="js/export.js?v=2026.11.30f"></script>
-<script src="js/giadat.js?v=2026.11.30f"></script>
-<script src="js/lopfile.js?v=2026.11.30f"></script>
-<script src="js/chupanh.js?v=2026.11.30f"></script>
-<script src="js/ocrtoado.js?v=2026.11.30f"></script>
-<script src="js/thongke.js?v=2026.11.30f"></script>
-<script src="js/google.js?v=2026.11.30f"></script>
-<script src="js/anhbay.js?v=2026.11.30f"></script>
-<script src="js/goianh.js?v=2026.11.30f"></script>
-<script src="js/bangtinh.js?v=2026.11.30f"></script>
-<script src="js/hinhthua.js?v=2026.11.30f"></script>
-<script src="js/trolyhoso.js?v=2026.12.01a"></script>
+<script src="js/converter.js?v=2026.12.08a"></script>
+<script src="js/parse.js?v=2026.12.08a"></script>
+<script src="js/geo.js?v=2026.12.08a"></script>
+<script src="js/export.js?v=2026.12.08a"></script>
+<script src="js/giadat.js?v=2026.12.08a"></script>
+<script src="js/lopfile.js?v=2026.12.08a"></script>
+<script src="js/chupanh.js?v=2026.12.08a"></script>
+<script src="js/ocrtoado.js?v=2026.12.08a"></script>
+<script src="js/thongke.js?v=2026.12.08a"></script>
+<script src="js/google.js?v=2026.12.08a"></script>
+<script src="js/anhbay.js?v=2026.12.08a"></script>
+<script src="js/goianh.js?v=2026.12.08a"></script>
+<script src="js/bangtinh.js?v=2026.12.08a"></script>
+<script src="js/hinhthua.js?v=2026.12.08a"></script>
+<script src="js/trolyhoso.js?v=2026.12.08a"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -90,6 +90,12 @@ test("parseCoordinates: loại điểm ngoài miền", () => {
 });
 test("parseCoordinates: X=/Y= tự đảo khi nhập ngược", () => {
   eq(VN.parseCoordinates("X=520000\nY=1850000").points[0].slice(1, 3), [1850000, 520000], "xy");
+});
+test("parseCoordinates: file .dat máy đo 'Tên,Mã,Đông,Bắc,Cao' — tự đảo X Y, bỏ cột mã, bỏ điểm 0,0,0", () => {
+  const r = VN.parseCoordinates("Pt1,,551986.195,1840019.526,421.720\r\nPt2,TD,551983.706,1840018.635,420.913\r\nPt7,,0.000,0.000,0.000\r\n");
+  eq(r.points, [["Pt1", 1840019.526, 551986.195, 421.72], ["Pt2", 1840018.635, 551983.706, 420.913]], "X = Bắc, Y = Đông");
+  eq([r.daoXY, r.errors.length], [2, 1], "đảo 2 điểm, bỏ Pt7 (0,0,0)");
+  eq(VN.parseCoordinates("1 1850000 520000 10").daoXY, 0, "đúng thứ tự X Y thì không đảo");
 });
 test("parseCoordinates: 3 dòng đơn", () => {
   eq(VN.parseCoordinates("1850000\n520000\n10").points, [["Điểm 1", 1850000, 520000, 10]], "points");

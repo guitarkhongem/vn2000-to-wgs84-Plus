@@ -22,6 +22,9 @@ def parse_coordinates(text):
         # bỏ ký tự dẫn ở STT (>, #, ...)
         tokens[0] = re.sub(r'^[^0-9A-Za-z]+', '', tokens[0])
         # nếu dư token ở cuối (ghi chú) → bỏ
+        # file .dat máy đo "Tên,Mã,Đông,Bắc,Cao": cột mã điểm là chữ → bỏ (mã trống đã rơi khi tách)
+        if len(tokens) >= 5 and not _la_so(tokens[1]) and all(_la_so(t) for t in tokens[2:5]):
+            del tokens[1]
         tokens = tokens[:4]
 
         # --- Gom 3 dòng đơn ---
@@ -125,9 +128,11 @@ def parse_coordinates(text):
             errors.append([line, f"Lỗi: {e}"])
         i += 1
 
-    # --- Lọc miền hợp lệ ---
+    # --- Lọc miền hợp lệ; dòng ghi Y (Đông) trước X (Bắc) — file .dat máy đo — thì tự đảo ---
     filtered = []
     for ten_diem, x, y, h in coords:
+        if not _hop_xy(x, y) and _hop_xy(y, x):
+            x, y = y, x
         if 500_000 <= x <= 2_650_000 and 330_000 <= y <= 670_000 and -1000 <= h <= 3200:
             filtered.append([ten_diem, x, y, h])
         else:
@@ -141,6 +146,15 @@ def parse_coordinates(text):
             errors.append([ten_diem, x, y, h, "; ".join(reason)])
 
     return filtered, errors
+
+
+def _la_so(s):
+    return re.fullmatch(r"[+-]?\d+(\.\d+)?", s) is not None
+
+
+def _hop_xy(x, y):
+    """Điểm VN-2000 hợp lệ: X (Bắc) 500 000 – 2 650 000 m, Y (Đông) 330 000 – 670 000 m."""
+    return 500_000 <= x <= 2_650_000 and 330_000 <= y <= 670_000
 
 
 def _to_float(s):
