@@ -7,28 +7,29 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.10a">
+<link rel="stylesheet" href="css/style.css?v=2026.12.10b">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.12.10a"></script>
-<script src="js/parse.js?v=2026.12.10a"></script>
-<script src="js/geo.js?v=2026.12.10a"></script>
-<script src="js/export.js?v=2026.12.10a"></script>
-<script src="js/giadat.js?v=2026.12.10a"></script>
-<script src="js/lopfile.js?v=2026.12.10a"></script>
-<script src="js/anhbay.js?v=2026.12.10a"></script>
-<script src="js/goianh.js?v=2026.12.10a"></script>
-<script src="js/thuadat-config.js?v=2026.12.10a"></script>
-<script src="js/thuadat.js?v=2026.12.10a"></script>
-<script src="js/bangtinh.js?v=2026.12.10a"></script>
-<script src="js/hinhthua.js?v=2026.12.10a"></script>
-<script src="js/trolyhoso.js?v=2026.12.10a"></script>
-<script src="js/chupanh.js?v=2026.12.10a"></script>
-<script src="js/ocrtoado.js?v=2026.12.10a"></script>
-<script src="js/thongke-config.js?v=2026.12.10a"></script>
-<script src="js/thongke.js?v=2026.12.10a"></script>
-<script src="js/google.js?v=2026.12.10a"></script>
+<script src="js/converter.js?v=2026.12.10b"></script>
+<script src="js/parse.js?v=2026.12.10b"></script>
+<script src="js/geo.js?v=2026.12.10b"></script>
+<script src="js/export.js?v=2026.12.10b"></script>
+<script src="js/giadat.js?v=2026.12.10b"></script>
+<script src="js/lopfile.js?v=2026.12.10b"></script>
+<script src="js/xuatdgn.js?v=2026.12.10b"></script>
+<script src="js/anhbay.js?v=2026.12.10b"></script>
+<script src="js/goianh.js?v=2026.12.10b"></script>
+<script src="js/thuadat-config.js?v=2026.12.10b"></script>
+<script src="js/thuadat.js?v=2026.12.10b"></script>
+<script src="js/bangtinh.js?v=2026.12.10b"></script>
+<script src="js/hinhthua.js?v=2026.12.10b"></script>
+<script src="js/trolyhoso.js?v=2026.12.10b"></script>
+<script src="js/chupanh.js?v=2026.12.10b"></script>
+<script src="js/ocrtoado.js?v=2026.12.10b"></script>
+<script src="js/thongke-config.js?v=2026.12.10b"></script>
+<script src="js/thongke.js?v=2026.12.10b"></script>
+<script src="js/google.js?v=2026.12.10b"></script>
 </head>
 <body>
 <div class="layout">
@@ -146,6 +147,7 @@
       <div id="lf-loi" class="lf-loi" hidden></div>
       <ul id="lf-ds" class="lf-ds" hidden></ul>
       <button type="button" id="lf-xuat-tat" class="btn small lf-xuat-tat" hidden title="Gộp mọi ảnh trực giao đang mở thành 1 file .pmtiles để mở nhanh trên điện thoại"></button>
+      <button type="button" id="lf-dgn" class="btn small lf-xuat-tat" hidden title="Ghi các lớp KML, DWG, DXF, DGN đang mở (không gồm ảnh trực giao) vào bản sao file seed MicroStation V8 — giữ level, font, đơn vị, gốc toạ độ của seed"></button>
     </section>
 
     <dialog id="td-dlg" class="lf-dlg td-dlg" aria-labelledby="td-dlg-tieude">
@@ -227,6 +229,21 @@
       <div class="row lf-dlg-nut">
         <button type="button" id="lf-dlg-huy" class="btn ghost">Huỷ</button>
         <button type="button" id="lf-dlg-ok" class="btn primary">Mở lên bản đồ</button>
+      </div>
+    </dialog>
+
+    <dialog id="dgn-dlg" class="lf-dlg dgn-dlg" aria-labelledby="dgn-tieude">
+      <h3 id="dgn-tieude">⬇ Xuất DGN MicroStation V8 theo file seed</h3>
+      <p class="muted small">Ghi các lớp đang mở (KML, KMZ, DWG, DXF, DGN — không gồm ảnh trực giao) vào <b>bản sao của file seed V8</b>: giữ nguyên bảng level, font, bảng màu, đơn vị và gốc toạ độ của seed. Toạ độ VN-2000; bản vẽ cùng kinh tuyến trục lấy thẳng toạ độ gốc, lớp KML/WGS84 đổi bằng thuật toán của ứng dụng. File tạo ngay trên máy này, không gửi đi đâu.</p>
+      <div class="row dgn-seed"><span id="dgn-seed-tt" class="grow small"></span><button type="button" id="dgn-seed-chon" class="btn small ghost">Chọn file seed .dgn…</button></div>
+      <input type="file" id="dgn-seed-input" accept=".dgn" hidden>
+      <label class="field narrow"><span>Kinh tuyến trục (°) của file xuất</span><input id="dgn-ktt" type="number" step="0.25" min="100" max="120"></label>
+      <fieldset id="dgn-lop" class="ga-muc dgn-lop"></fieldset>
+      <label class="small dgn-giu"><input type="checkbox" id="dgn-giu-level" checked> Bản vẽ DGN / DXF: giữ level gốc của từng đối tượng (nếu seed có level đó); còn lại theo level chọn cho lớp</label>
+      <p class="small" id="dgn-tt" role="status"></p>
+      <div class="row lf-dlg-nut">
+        <button type="button" id="dgn-huy" class="btn ghost">Đóng</button>
+        <button type="button" id="dgn-xuat" class="btn primary">Xuất file DGN</button>
       </div>
     </dialog>
 
@@ -382,6 +399,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.10a"></script>
+<script src="js/app.js?v=2026.12.10b"></script>
 </body>
 </html>

@@ -331,6 +331,13 @@ tbody tr:hover { background: var(--accent-soft); }
 .lf-dlg h3 { margin: 0 0 6px; }
 .lf-dlg .field { margin-top: 8px; }
 .lf-dlg-nut { justify-content: flex-end; margin-top: 14px; gap: 8px; }
+/* Xuất DGN V8 theo seed (xuatdgn.js) */
+.dgn-seed { align-items: center; gap: 8px; margin: 6px 0; }
+.dgn-lop { max-height: 40vh; overflow: auto; }
+.dgn-hang { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 13px; }
+.dgn-hang .dgn-ten { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dgn-hang select { max-width: 150px; }
+.dgn-giu { display: block; margin-top: 6px; }
 .lf-chu { pointer-events: none; white-space: pre; line-height: 1; }
 .lf-chu span { display: inline-block; font-family: Arial, sans-serif; text-shadow: 0 0 2px #fff, 0 0 2px #fff; }
 .lf-pop table { border-collapse: collapse; margin: 4px 0; font-size: 12px; }

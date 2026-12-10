@@ -549,7 +549,10 @@
           const nb = dv.getUint16(b + 114, true), txt = dgnV8Text(raw.subarray(b + 174, Math.min(end, b + 174 + nb))).replace(/\0.*$/s, "").trim();
           const o0 = P(b + 156);
           // "Pattern Control Element": phần tử ẩn điều khiển mẫu tô, nằm ở gốc toạ độ → bỏ
-          if (txt && txt !== "Pattern Control Element" && (o0[0] || o0[1])) el = { t: "text", layer, text: txt, h: d(b + 140) / uor, rot: d(b + 148) / RAD, anchor: "bottom-left", pts: [o0] };
+          // gốc @156 là điểm căn lề (mã @112: LT 0, LC 1, LB 2, CT 6, CC 7, CB 8, RT 12, RC 13, RB 14) — đối chiếu DC56.dxf
+          const jc = raw[b + 112], ah = ["left", "", "right"][Math.floor(jc / 6)] ?? "left", av = ["top", "", "bottom"][jc % 6] ?? "bottom";
+          const anchor = [av, ah].filter(Boolean).join("-") || "center";
+          if (txt && txt !== "Pattern Control Element" && (o0[0] || o0[1])) el = { t: "text", layer, text: txt, h: d(b + 140) / uor, rot: d(b + 148) / RAD, anchor, pts: [o0] };
         } else if (![2, 7, 12, 14, 15, 16, 17].includes(type)) boQua[type] = (boQua[type] || 0) + 1;
         if (!el) continue;
         if (cx && comp && left > 0) {
@@ -812,7 +815,7 @@
     document.getElementById("lf-loi").hidden = true;
     td(0.5, "đang phân tích nội dung…");
     await nhuong();
-    let features, loai;
+    let features, loai, cad = null;
     if (ext === "kml" || ext === "kmz" || (u8[0] === 0x50 && u8[1] === 0x4b && ext !== "dxf")) {
       const text = u8[0] === 0x50 && u8[1] === 0x4b ? await unzipKml(buf) : new TextDecoder().decode(u8);
       features = parseKml(text).features; loai = ext === "kmz" ? "KMZ" : "KML";
@@ -839,11 +842,12 @@
       if (!opt) { td(1, "đã huỷ"); return; }             // người dùng huỷ
       td(0.75, "đang chuyển toạ độ…"); await nhuong();
       features = cadToGeojson(ents, opt);
+      cad = { ents, opt };                               // giữ toạ độ gốc để xuất lại DGN không qua WGS84 (docs/js/xuatdgn.js)
       loai += opt.crs === "wgs84" ? " · WGS84" : ` · VN-2000 KTT ${opt.lon0}°`;
     }
     if (!features.length) throw new Error("Không có đối tượng vẽ được");
     td(0.9, "đang vẽ lên bản đồ…"); await nhuong();
-    themLop(file.name, loai, features);
+    themLop(file.name, loai, features, cad);
   }
 
   async function moAnh(file, kem, lo, td = () => {}) {
@@ -1046,7 +1050,7 @@
     return [x0, y0, x1, y1];
   }
 
-  function themLop(name, loai, features) {
+  function themLop(name, loai, features, cad) {
     const id = "lf" + (++S.seq), mau = MAU[(S.seq - 1) % MAU.length];
     const map = S.map, src = { type: "FeatureCollection", features };
     map.addSource(id, { type: "geojson", data: src });
@@ -1064,7 +1068,7 @@
     // KML thường đã có màu vùng → mặc định phủ màu; bản vẽ CAD (DXF, DGN, DWG) → mặc định không tô.
     const kml = /^KM[LZ]/.test(loai);
     const lop = { id, name, loai, mau, n: features.length - chu.length, chu, bb, visible: true, nVung,
-      mode: kml ? "overlay" : "none", op: kml ? 40 : 30 };
+      mode: kml ? "overlay" : "none", op: kml ? 40 : 30, feats: features, cad: cad || null };
     S.files.push(lop);
     apDungTo(lop);
     map.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: 40, maxZoom: 18, duration: 600 });
@@ -1105,6 +1109,8 @@
             <input type="range" min="5" max="100" step="5" value="${f.op}" data-act="op"> <b>${f.op}%</b></label>
         </div>` : ""}</li>`).join("");
     ul.hidden = !S.files.length;
+    const nutDgn = document.getElementById("lf-dgn"), soVe = S.files.filter((x) => x.kind !== "anh").length;
+    if (nutDgn) { nutDgn.hidden = !soVe; nutDgn.textContent = `⬇ Xuất ${soVe} lớp ra DGN V8 (theo file seed)…`; }
     const nutTat = document.getElementById("lf-xuat-tat"), soAnh = S.files.filter((x) => x.kind === "anh" && x.anh.xuat).length;
     if (nutTat) { nutTat.hidden = soAnh < 2; nutTat.textContent = `📦 Xuất ${soAnh} ảnh thành 1 gói .pmtiles…`; }
     ul.onclick = (ev) => {
@@ -1210,4 +1216,5 @@
   }
 
   root.VN.lopFileInit = init;
+  root.VN.lopFileDs = () => S.files;                    // cho nút Xuất DGN (docs/js/xuatdgn.js)
 })(typeof window !== "undefined" ? window : globalThis);

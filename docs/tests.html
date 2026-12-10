@@ -10,21 +10,22 @@
   #summary { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.12.10a"></script>
-<script src="js/parse.js?v=2026.12.10a"></script>
-<script src="js/geo.js?v=2026.12.10a"></script>
-<script src="js/export.js?v=2026.12.10a"></script>
-<script src="js/giadat.js?v=2026.12.10a"></script>
-<script src="js/lopfile.js?v=2026.12.10a"></script>
-<script src="js/chupanh.js?v=2026.12.10a"></script>
-<script src="js/ocrtoado.js?v=2026.12.10a"></script>
-<script src="js/thongke.js?v=2026.12.10a"></script>
-<script src="js/google.js?v=2026.12.10a"></script>
-<script src="js/anhbay.js?v=2026.12.10a"></script>
-<script src="js/goianh.js?v=2026.12.10a"></script>
-<script src="js/bangtinh.js?v=2026.12.10a"></script>
-<script src="js/hinhthua.js?v=2026.12.10a"></script>
-<script src="js/trolyhoso.js?v=2026.12.10a"></script>
+<script src="js/converter.js?v=2026.12.10b"></script>
+<script src="js/parse.js?v=2026.12.10b"></script>
+<script src="js/geo.js?v=2026.12.10b"></script>
+<script src="js/export.js?v=2026.12.10b"></script>
+<script src="js/giadat.js?v=2026.12.10b"></script>
+<script src="js/lopfile.js?v=2026.12.10b"></script>
+<script src="js/xuatdgn.js?v=2026.12.10b"></script>
+<script src="js/chupanh.js?v=2026.12.10b"></script>
+<script src="js/ocrtoado.js?v=2026.12.10b"></script>
+<script src="js/thongke.js?v=2026.12.10b"></script>
+<script src="js/google.js?v=2026.12.10b"></script>
+<script src="js/anhbay.js?v=2026.12.10b"></script>
+<script src="js/goianh.js?v=2026.12.10b"></script>
+<script src="js/bangtinh.js?v=2026.12.10b"></script>
+<script src="js/hinhthua.js?v=2026.12.10b"></script>
+<script src="js/trolyhoso.js?v=2026.12.10b"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -96,6 +97,20 @@ test("parseCoordinates: file .dat máy đo 'Tên,Mã,Đông,Bắc,Cao' — tự 
   eq(r.points, [["Pt1", 1840019.526, 551986.195, 421.72], ["Pt2", 1840018.635, 551983.706, 420.913]], "X = Bắc, Y = Đông");
   eq([r.daoXY, r.errors.length], [2, 1], "đảo 2 điểm, bỏ Pt7 (0,0,0)");
   eq(VN.parseCoordinates("1 1850000 520000 10").daoXY, 0, "đúng thứ tự X Y thì không đảo");
+});
+test("Xuất DGN V8: mã căn lề chữ, màu gần nhất trong bảng màu seed, lớp → toạ độ VN-2000", () => {
+  eq(["bottom-left", "center", "top-right", "left", "bottom", undefined].map((a) => VN.dgnCanLe(a).ma), [2, 7, 12, 1, 8, 2], "LB 2, CC 7, RT 12, LC 1, CB 8");
+  const bang = Array.from({ length: 256 }, () => [0, 0, 0]); bang[1] = [0, 0, 255]; bang[3] = [255, 0, 0]; bang[4] = [255, 255, 0];
+  eq([VN.dgnMauGanNhat("#ff1010", bang), VN.dgnMauGanNhat("#0000f0", bang), VN.dgnMauGanNhat("#ffee00", bang)], [3, 1, 4], "màu gần nhất");
+  const toVn = (lat, lon, h, k) => [1850000 + (lat - 16.7) * 1e5, 538000 + (lon - 106.6) * 1e5, 0];   // giả lập, chỉ để kiểm tra luồng dữ liệu
+  const cad = { cad: { opt: { crs: "vn2000-dao", lon0: 106.25 }, ents: [{ t: "line", layer: "Level 23", pts: [[1850890, 538700], [1850990, 538800]] }] }, feats: [] };
+  const r1 = VN.dgnLopRaDgn(cad, 106.25, (l) => (l === "Level 23" ? 23 : 0), toVn);
+  eq([r1.nguon, r1.ents[0].pts, r1.ents[0].level], ["toạ độ gốc", [[538700, 1850890], [538800, 1850990]], 23], "bản vẽ cùng KTT: toạ độ gốc (đổi trục), giữ level");
+  const kml = { cad: null, feats: [{ geometry: { type: "Point", coordinates: [106.61, 16.71] }, properties: { kind: "label", name: "Mốc A", stroke: "#ff0000" } },
+    { geometry: { type: "Polygon", coordinates: [[[106.6, 16.7], [106.61, 16.7], [106.61, 16.71], [106.6, 16.7]]] }, properties: {} }] };
+  const r2 = VN.dgnLopRaDgn(kml, 106.25, () => 0, toVn);
+  eq(r2.ents.map((e) => e.t + (e.closed ? "*" : "") + ":" + e.pts.length), ["point:1", "text:1", "line*:3"], "KML: điểm + nhãn, vùng khép kín bỏ đỉnh lặp");
+  eq(r2.ents[1].text + " " + r2.ents[0].mau, "Mốc A #ff0000", "nhãn KML và màu riêng");
 });
 test("parseCoordinates: 3 dòng đơn", () => {
   eq(VN.parseCoordinates("1850000\n520000\n10").points, [["Điểm 1", 1850000, 520000, 10]], "points");
