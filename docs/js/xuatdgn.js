@@ -276,7 +276,6 @@
     const gIdx = cf.path.map((p, i) => [(new RegExp(`^/Dgn-Md/${md.replace("#", "\\#")}/Dgn\\^G/\\$(\\d+)$`).exec(p || "") || [])[1], i])
       .filter(([k]) => k).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
     if (!gIdx.length) throw new Error("File seed không có luồng đồ hoạ của model mặc định");
-    const coSan = gIdx.filter((i) => cf.data[i].length > 16).length;
     const bang = await bangMau(cf, inf);
     const luc = Date.now();
     const U = (p) => [p[0] * uor + gx, p[1] * uor + gy];
@@ -312,24 +311,33 @@
         }
       }
     }
-    // chia phần tử vào các luồng: cỡ mỗi luồng tăng dần sao cho đủ số luồng có sẵn
+    // Chia phần tử vào các luồng đồ hoạ của seed. Seed trống (MicroStation tạo sẵn nhiều luồng rỗng, vd 110) → mỗi luồng
+    // một khối; seed đã có hình vẽ có khi chỉ còn 1–2 luồng rỗng (vd sơ đồ thửa: 3 luồng, 2 đã có dữ liệu) → gộp thành ít
+    // khối lớn hơn; không còn luồng rỗng → ghi nối vào cuối luồng sau cùng (cuối bản vẽ, không chen giữa phần tử phức).
     const tong = els.reduce((s, b) => s + b.byteLength, 0);
-    let co = 64 * 1024;
-    while (Math.ceil(tong / co) + 2 > gIdx.length - coSan) co *= 2;
-    const nhom = [];
-    let cur = [], sz = 0;
-    for (const b of els) { if (sz + b.byteLength > co && cur.length) { nhom.push(cur); cur = []; sz = 0; } cur.push(b); sz += b.byteLength; }
-    if (cur.length) nhom.push(cur);
     const data = cf.data.slice();
     const trong = gIdx.filter((i) => cf.data[i].length <= 16);
-    if (nhom.length > trong.length) throw new Error("File seed không đủ luồng trống để ghi");
+    const cho = trong.length ? trong : [gIdx[gIdx.length - 1]];
+    const chia = (co) => {
+      const out = []; let cur = [], sz = 0;
+      for (const b of els) { if (sz + b.byteLength > co && cur.length) { out.push(cur); cur = []; sz = 0; } cur.push(b); sz += b.byteLength; }
+      if (cur.length) out.push(cur);
+      return out;
+    };
+    let co = Math.max(256 * 1024, Math.ceil(tong / cho.length)), nhom = chia(co);
+    while (nhom.length > cho.length) { co = Math.ceil(co * 1.25); nhom = chia(co); }   // dừng chắc chắn: co ≥ tong → 1 khối
     for (let k = 0; k < nhom.length; k++) {
-      const n = nhom[k], raw = new Uint8Array(n.reduce((s, b) => s + b.byteLength, 0));
-      let p = 0; for (const b of n) { raw.set(new Uint8Array(b), p); p += b.byteLength; }
+      const n = nhom[k], dich = cho[k], goc = cf.data[dich];
+      let cu = new Uint8Array(0), soCu = 0;
+      if (goc.length > 16) { cu = new Uint8Array(await inf(goc.subarray(16))); soCu = new DataView(goc.buffer, goc.byteOffset, goc.byteLength).getUint32(0, true); }
+      const raw = new Uint8Array(cu.length + n.reduce((s, b) => s + b.byteLength, 0));
+      raw.set(cu, 0);
+      let p = cu.length; for (const b of n) { raw.set(new Uint8Array(b), p); p += b.byteLength; }
       const z = new Uint8Array(await def(raw));
       const st = new Uint8Array(16 + z.length), sd = new DataView(st.buffer);
-      sd.setUint32(0, n.length, true); sd.setUint32(4, 2, true); st.set(z, 16);
-      data[trong[k]] = st;
+      if (goc.length >= 16) st.set(goc.subarray(0, 16)); else sd.setUint32(4, 2, true);   // giữ phần đầu 16 byte của luồng
+      sd.setUint32(0, soCu + n.length, true); st.set(z, 16);
+      data[dich] = st;
     }
     // Level vừa ghi mà seed đang tắt trong view (vd seed tắt POINTS, TEXT ở View 1) → bật lên, mở file là thấy ngay;
     // level khác giữ nguyên. Mỗi view: phần tử kiểu 98, ngay sau là phần tử kiểu 99 (mặt nạ level của file chính) gồm
@@ -375,7 +383,7 @@
     Hv.setUint32(296, id % 4294967296, true); Hv.setUint32(300, Math.floor(id / 4294967296), true);
     const hz = new Uint8Array(await def(Hr)), hn = new Uint8Array(20 + hz.length);
     hn.set(Hc.subarray(0, 20)); hn.set(hz, 20); data[iH] = hn;
-    return { u8: cfbGhi(cf, data), thongKe: { ...tk, phanTu: els.length, luong: nhom.length, uor, goc: [gx, gy], idDau: id - els.length, idSau: id, batLv: [...batLv].sort((a, b) => a - b) } };
+    return { u8: cfbGhi(cf, data), thongKe: { ...tk, phanTu: els.length, luong: nhom.length, noiVao: trong.length ? 0 : 1, uor, goc: [gx, gy], idDau: id - els.length, idSau: id, batLv: [...batLv].sort((a, b) => a - b) } };
   }
 
   // Lớp đang mở → dữ liệu ghi DGN (toạ độ VN-2000, mét: [Đông, Bắc]).
