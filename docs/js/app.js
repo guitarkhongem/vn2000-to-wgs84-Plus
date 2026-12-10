@@ -142,6 +142,7 @@
         return { name, x, y, h, lat, lon, hw };
       });
     }
+    state.lon0 = lon0;          // KTT của toạ độ VN-2000 trong bảng (nút xuất DGN ghi kèm)
     if (!state.rows.length) toast("Không có toạ độ hợp lệ");
     render(true);
   });
@@ -213,6 +214,13 @@
   $("dl-csv").addEventListener("click", () => { const rs = rowsXuat(); if (rs.length) VN.download(tenFile("points", ".csv", rs), VN.toCsv(rs), "text/csv;charset=utf-8"); });
   $("dl-kml").addEventListener("click", () => { const rs = rowsXuat(); if (rs.length) VN.download(tenFile("points", ".kml", rs), VN.toKml(rs), "application/vnd.google-earth.kml+xml"); });
   $("dl-dxf").addEventListener("click", () => { const rs = rowsXuat(); if (rs.length) VN.download(tenFile("toado_vn2000", ".dxf", rs), VN.toDxf(rs), "application/dxf"); });
+  // DGN MicroStation V8 theo file seed (docs/js/xuatdgn.js): điểm theo thứ tự tên như khi nối thửa trên bản đồ
+  $("dl-dgn").addEventListener("click", () => {
+    const rs = rowsXuat(); if (!rs.length) return;
+    if (!VN.xuatDgnKetQua) { toast("Trình duyệt chưa nạp được công cụ xuất DGN"); return; }
+    VN.xuatDgnKetQua({ rows: rs.slice().sort((a, b) => VN.comparePointNames(a.name, b.name)), ten: tenFile("toado_vn2000", ".dgn", rs),
+      lon0: state.lon0, noi: joinBox.checked, canh: lengthsBox.checked });
+  });
 
   // ---------------- Thửa đất: nối điểm, cạnh, diện tích ----------------
   const joinBox = $("join"), lengthsBox = $("lengths");

@@ -338,6 +338,9 @@ tbody tr:hover { background: var(--accent-soft); }
 .dgn-hang .dgn-ten { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .dgn-hang select { max-width: 150px; }
 .dgn-giu { display: block; margin-top: 6px; }
+.dgn-dlg [hidden] { display: none !important; }
+.dgn-kq .dgn-ten select { max-width: 170px; margin-left: 4px; }
+.dgn-kq input[type=number] { width: 4.5em; padding: 2px 4px; }
 .lf-chu { pointer-events: none; white-space: pre; line-height: 1; }
 .lf-chu span { display: inline-block; font-family: Arial, sans-serif; text-shadow: 0 0 2px #fff, 0 0 2px #fff; }
 .lf-pop table { border-collapse: collapse; margin: 4px 0; font-size: 12px; }

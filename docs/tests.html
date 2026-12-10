@@ -10,22 +10,22 @@
   #summary { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.12.10b"></script>
-<script src="js/parse.js?v=2026.12.10b"></script>
-<script src="js/geo.js?v=2026.12.10b"></script>
-<script src="js/export.js?v=2026.12.10b"></script>
-<script src="js/giadat.js?v=2026.12.10b"></script>
-<script src="js/lopfile.js?v=2026.12.10b"></script>
-<script src="js/xuatdgn.js?v=2026.12.10b"></script>
-<script src="js/chupanh.js?v=2026.12.10b"></script>
-<script src="js/ocrtoado.js?v=2026.12.10b"></script>
-<script src="js/thongke.js?v=2026.12.10b"></script>
-<script src="js/google.js?v=2026.12.10b"></script>
-<script src="js/anhbay.js?v=2026.12.10b"></script>
-<script src="js/goianh.js?v=2026.12.10b"></script>
-<script src="js/bangtinh.js?v=2026.12.10b"></script>
-<script src="js/hinhthua.js?v=2026.12.10b"></script>
-<script src="js/trolyhoso.js?v=2026.12.10b"></script>
+<script src="js/converter.js?v=2026.12.10c"></script>
+<script src="js/parse.js?v=2026.12.10c"></script>
+<script src="js/geo.js?v=2026.12.10c"></script>
+<script src="js/export.js?v=2026.12.10c"></script>
+<script src="js/giadat.js?v=2026.12.10c"></script>
+<script src="js/lopfile.js?v=2026.12.10c"></script>
+<script src="js/xuatdgn.js?v=2026.12.10c"></script>
+<script src="js/chupanh.js?v=2026.12.10c"></script>
+<script src="js/ocrtoado.js?v=2026.12.10c"></script>
+<script src="js/thongke.js?v=2026.12.10c"></script>
+<script src="js/google.js?v=2026.12.10c"></script>
+<script src="js/anhbay.js?v=2026.12.10c"></script>
+<script src="js/goianh.js?v=2026.12.10c"></script>
+<script src="js/bangtinh.js?v=2026.12.10c"></script>
+<script src="js/hinhthua.js?v=2026.12.10c"></script>
+<script src="js/trolyhoso.js?v=2026.12.10c"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -111,6 +111,19 @@ test("Xuất DGN V8: mã căn lề chữ, màu gần nhất trong bảng màu se
   const r2 = VN.dgnLopRaDgn(kml, 106.25, () => 0, toVn);
   eq(r2.ents.map((e) => e.t + (e.closed ? "*" : "") + ":" + e.pts.length), ["point:1", "text:1", "line*:3"], "KML: điểm + nhãn, vùng khép kín bỏ đỉnh lặp");
   eq(r2.ents[1].text + " " + r2.ents[0].mau, "Mốc A #ff0000", "nhãn KML và màu riêng");
+});
+test("Xuất DGN từ bảng Kết quả: dấu + như DXF, tên điểm, ranh thửa, chiều dài cạnh (mặt phẳng VN-2000)", () => {
+  const rows = [{ name: "1", x: 1842173.70, y: 546243.50 }, { name: "2", x: 1842131.17, y: 546252.31 }, { name: "3", x: 1842104.21, y: 546211.86 }];
+  const a = VN.dgnKetQua(rows, { lvDiem: 66, lvChu: 67 });
+  eq(a.map((L) => L.ten + ":" + L.level + ":" + L.ents.length), ["Điểm:66:6", "Tên điểm:67:3"], "mặc định: 2 nét + mỗi điểm, tên điểm; không nối");
+  eq([a[0].ents[0].pts, a[1].ents[0].pts, a[1].ents[0].h], [[[546243, 1842173.7], [546244, 1842173.7]], [[546244.1, 1842174.3]], 1.5], "X Bắc / Y Đông → [Đông, Bắc], như DXF");
+  const b = VN.dgnKetQua(rows, { kyHieu: "diem", ten: false, noi: true, canh: true, co: 2, lvRanh: 5, lvCanh: 7 });
+  eq(b.map((L) => L.ten + ":" + L.ents.length), ["Điểm:3", "Ranh thửa:1", "Chiều dài cạnh:3"], "điểm đậm, ranh, 3 cạnh");
+  eq([b[0].ents[0].t, b[0].weight, b[1].ents[0].closed, b[1].level], ["point", 6, true, 5], "điểm đậm, ranh khép kín level 5");
+  const c1 = b[2].ents[0];
+  eq([c1.text, c1.h, c1.anchor], [Math.hypot(8.81, -42.53).toFixed(2), 1.6, "bottom-center"], "cạnh 1–2: khoảng cách phẳng, chữ 0,8 cỡ");
+  eq(b[2].ents.every((e) => e.rot > -90 && e.rot <= 90), true, "chữ chiều dài cạnh không lộn ngược");
+  eq(VN.dgnKetQua([rows[0], rows[1]], { noi: true, canh: true }).map((L) => L.ten + ":" + L.ents.length + (L.ents[0].closed ? "*" : "")), ["Điểm:4", "Tên điểm:2", "Ranh thửa:1", "Chiều dài cạnh:1"], "2 điểm: 1 đoạn hở, 1 cạnh");
 });
 test("parseCoordinates: 3 dòng đơn", () => {
   eq(VN.parseCoordinates("1850000\n520000\n10").points, [["Điểm 1", 1850000, 520000, 10]], "points");

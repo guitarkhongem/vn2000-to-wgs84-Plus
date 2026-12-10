@@ -512,6 +512,30 @@
     }
     const streams = [...cf.paths.entries()].map(([p, e]) => [(new RegExp(`^/Dgn-Md/${md}/Dgn\\^G/\\$(\\d+)$`).exec(p) || [])[1], e])
       .filter(([k]) => k).sort((a, b) => a[0] - b[0]);
+    // tên level: bảng level trong Dgn^Nm (phần tử kiểu 95 nhóm 1: ID @36, tên trong liên kết 0x56D2) — như xuatdgn.js
+    const tenLv = new Map();
+    for (const [p, e] of cf.paths.entries()) {
+      if (!/^\/Dgn\^Nm\/\$\d+$/.test(p)) continue;
+      try {
+        const st = cf.read(e); if (st.length <= 18 || st[16] !== 0x78) continue;
+        const raw = await inf(st.subarray(16)), dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+        for (let o = 0; o + 20 <= raw.length;) {
+          const sw = dv.getUint32(o + 8, true), n = 4 + 2 * sw; if (!sw || o + n > raw.length) break;
+          if (raw[o + 4] === 95 && dv.getUint32(o + 16, true) === 1 && n >= 100) {
+            for (let k = o + 4 + 2 * dv.getUint32(o + 12, true); k + 12 <= o + n; k += 2) {
+              if (dv.getUint16(k + 2, true) !== 0x56d2) continue;
+              const m = dv.getUint32(k + 8, true);
+              if (m > 0 && m < 256 && k + 12 + m <= o + n) {
+                const t = new TextDecoder("latin1").decode(raw.subarray(k + 12, k + 12 + m)).replace(/\0.*$/s, "").trim();
+                if (t) tenLv.set(dv.getUint32(o + 36, true), t);
+              }
+              break;
+            }
+          }
+          o += n;
+        }
+      } catch (_) { /* bảng level hỏng: dùng "Level <ID>" */ }
+    }
     const ents = [], boQua = {};
     let cx = null, left = 0;
     const flush = () => { if (cx && cx.pts.length > 1) ents.push(cx); cx = null; left = 0; };
@@ -527,7 +551,7 @@
         const type = raw[b + 4], fl = dv.getUint16(b + 6, true), end = b + 4 + 2 * dv.getUint32(b + 12, true);
         const comp = (fl & 0x4000) !== 0, cls = raw[b + 44] & 0x0f;
         if (cx && (!comp || left <= 0)) flush();
-        const layer = "Level " + dv.getUint32(b + 16, true);
+        const lvId = dv.getUint32(b + 16, true), layer = tenLv.get(lvId) || "Level " + lvId;
         const P = (k) => [(d(k) - ox) / uor, (d(k + 8) - oy) / uor];
         let el = null;
         if (type === 3) {

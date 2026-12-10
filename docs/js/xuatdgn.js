@@ -214,30 +214,35 @@
     }
     return null;
   }
-  // Bảng level của seed: phần tử kiểu 95, nhóm 1 (u32 @16) trong Dgn^Nm — ID level ở byte 96, tên UTF-16 phía sau
-  async function dsLevel(cf, inf) {
-    const out = [];
+  // Bảng level của seed: phần tử kiểu 95, nhóm 1 (u32 @16) trong Dgn^Nm — ID level @36, số hiệu @96, tên trong liên kết 0x56D2.
+  // ID level (ghi trong từng phần tử, @16) ở byte 36; byte 96 là số hiệu level (code) MicroStation hiển thị.
+  // Level 1–63 thường ID = số hiệu; "Default" ID 64 số hiệu 0; level tạo thêm: ID 65, 66… số hiệu 64, 65…
+  // ten = true: trả thêm bảng tên (kiểu 95 nhóm 19: mỗi tên một số thứ tự @36) — trạng thái hiện/ẩn level trong view ghi theo số này.
+  async function dsLevel(cf, inf, ten) {
+    const out = [], bang = new Map();
     for (let i = 0; i < cf.ent.length; i++) {
       if (!/^\/Dgn\^Nm\/\$\d+$/.test(cf.path[i] || "")) continue;
       const st = cf.data[i]; if (st.length <= 18 || st[16] !== 0x78) continue;
       const raw = new Uint8Array(await inf(st.subarray(16))), dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
       for (let o = 0; o + 20 <= raw.length;) {
         const sw = dv.getUint32(o + 8, true), len = 4 + 2 * sw; if (!sw || o + len > raw.length) break;
-        if (raw[o + 4] === 95 && dv.getUint32(o + 16, true) === 1 && len >= 100) {
-          // tên level nằm trong phần liên kết (sau byte "hết hình học"): u16 0x10xx, u16 0x56D2, u32 1, u32 số byte, chuỗi 8 bit
-          let ten = "";
+        const nhom = raw[o + 4] === 95 && len >= 40 ? dv.getUint32(o + 16, true) : 0;
+        if ((nhom === 1 && len >= 100) || (ten && nhom === 19)) {
+          // tên nằm trong phần liên kết (sau byte "hết hình học"): u16 0x10xx, u16 0x56D2, u32 1, u32 số byte, chuỗi 8 bit
+          let t = "";
           for (let k = o + 4 + 2 * dv.getUint32(o + 12, true); k + 12 <= o + len; k += 2) {
             if (dv.getUint16(k + 2, true) !== 0x56d2) continue;
             const n = dv.getUint32(k + 8, true);
-            if (n > 0 && n < 256 && k + 12 + n <= o + len) ten = new TextDecoder("latin1").decode(raw.subarray(k + 12, k + 12 + n)).replace(/\0.*$/s, "");
+            if (n > 0 && n < 256 && k + 12 + n <= o + len) t = new TextDecoder("latin1").decode(raw.subarray(k + 12, k + 12 + n)).replace(/\0.*$/s, "");
             break;
           }
-          out.push({ id: dv.getUint32(o + 96, true), ten: ten.trim() });
+          if (nhom === 1) out.push({ id: dv.getUint32(o + 36, true), so: dv.getUint32(o + 96, true), ten: t.trim() });
+          else if (t) bang.set(t, dv.getUint32(o + 36, true));
         }
         o += len;
       }
     }
-    return out;
+    return ten ? { levels: out, bangTen: bang } : out;
   }
   function mauGanNhat(hex, bang) {
     const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || "");
@@ -277,7 +282,7 @@
     const U = (p) => [p[0] * uor + gx, p[1] * uor + gy];
     const els = [], tk = { duong: 0, vung: 0, chu: 0, diem: 0, bo: 0 };
     for (const L of lop) {
-      const o0 = { level: L.level || 64, color: mauGanNhat(L.mau, bang), weight: 0, style: 0, luc, font: L.font || 1024 };
+      const o0 = { level: L.level || 64, color: mauGanNhat(L.mau, bang), weight: L.weight || 0, style: 0, luc, font: L.font || 1024 };
       const mauCache = new Map();
       for (const e of L.ents) {
         let o = o0;
@@ -326,11 +331,51 @@
       sd.setUint32(0, n.length, true); sd.setUint32(4, 2, true); st.set(z, 16);
       data[trong[k]] = st;
     }
+    // Level vừa ghi mà seed đang tắt trong view (vd seed tắt POINTS, TEXT ở View 1) → bật lên, mở file là thấy ngay;
+    // level khác giữ nguyên. Mỗi view: phần tử kiểu 98, ngay sau là phần tử kiểu 99 (mặt nạ level của file chính) gồm
+    //  · u32 @52 = số bit, dãy bit từ byte 56, bit (ID − 1) = 1 là hiện;
+    //  · liên kết 0x5710 sau phần hình học: u32 +8 = 2 (bit mỗi ô), u32 +12 = số ô, dữ liệu từ +20; ô (số thứ tự tên level
+    //    trong bảng tên − 1): 01 hiện, 00 ẩn, 10 không dùng. MicroStation V8i theo ô này (đối chiếu file MicroStation lưu lại).
+    const lvDung = new Set(els.map((b) => new DataView(b).getUint32(16, true))), batLv = new Set();
+    const bt = await dsLevel(cf, inf, true), soTen = new Map();
+    for (const l of bt.levels) { const n = bt.bangTen.get(l.ten); if (n > 0) soTen.set(l.id, n); }
+    for (let i = 0; i < cf.path.length; i++) {
+      if (!/^\/Dgn\^Nm\/\$\d+$/.test(cf.path[i] || "")) continue;
+      const st = cf.data[i]; if (st.length <= 18 || st[16] !== 0x78) continue;
+      let raw; try { raw = new Uint8Array(await inf(st.subarray(16))); } catch (_) { continue; }
+      const dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+      let truoc = 0, doi = false;
+      for (let o = 0; o + 20 <= raw.length;) {
+        const sw = dv.getUint32(o + 8, true), n = 4 + 2 * sw; if (!sw || o + n > raw.length) break;
+        const t = raw[o + 4];
+        if (t === 99 && truoc === 98 && n >= 60) {
+          const nb = dv.getUint32(o + 52, true);
+          if (nb > 0 && 56 + Math.ceil(nb / 8) <= n) for (const lv of lvDung) {
+            if (lv < 1 || lv > nb) continue;
+            const k = o + 56 + ((lv - 1) >> 3), bit = 1 << ((lv - 1) & 7);
+            if (!(raw[k] & bit)) { raw[k] |= bit; doi = true; batLv.add(lv); }
+          }
+          for (let k = o + 4 + 2 * dv.getUint32(o + 12, true); k + 20 <= o + n; k += 2) {
+            if (dv.getUint16(k + 2, true) !== 0x5710) continue;
+            const bits = dv.getUint32(k + 8, true), so = dv.getUint32(k + 12, true);
+            if (bits !== 2 || k + 20 + Math.ceil(so / 4) > o + n) break;
+            for (const lv of lvDung) {
+              const m = soTen.get(lv); if (!(m >= 1 && m <= so)) continue;
+              const b = k + 20 + ((m - 1) >> 2), sh = ((m - 1) & 3) * 2;
+              if (((raw[b] >> sh) & 3) === 0) { raw[b] = (raw[b] & ~(3 << sh)) | (1 << sh); doi = true; batLv.add(lv); }
+            }
+            break;
+          }
+        }
+        truoc = t; o += n;
+      }
+      if (doi) { const z = new Uint8Array(await def(raw)), ns = new Uint8Array(16 + z.length); ns.set(st.subarray(0, 16)); ns.set(z, 16); data[i] = ns; }
+    }
     // ID kế tiếp
     Hv.setUint32(296, id % 4294967296, true); Hv.setUint32(300, Math.floor(id / 4294967296), true);
     const hz = new Uint8Array(await def(Hr)), hn = new Uint8Array(20 + hz.length);
     hn.set(Hc.subarray(0, 20)); hn.set(hz, 20); data[iH] = hn;
-    return { u8: cfbGhi(cf, data), thongKe: { ...tk, phanTu: els.length, luong: nhom.length, uor, goc: [gx, gy], idDau: id - els.length, idSau: id } };
+    return { u8: cfbGhi(cf, data), thongKe: { ...tk, phanTu: els.length, luong: nhom.length, uor, goc: [gx, gy], idDau: id - els.length, idSau: id, batLv: [...batLv].sort((a, b) => a - b) } };
   }
 
   // Lớp đang mở → dữ liệu ghi DGN (toạ độ VN-2000, mét: [Đông, Bắc]).
@@ -361,12 +406,48 @@
     return { ents, nguon: f.cad ? "đổi qua WGS84" : "WGS84 → VN-2000" };
   }
 
-  Object.assign(VN, { cfbDoc, cfbGhi, ghiDgnV8, dgnMauGanNhat: mauGanNhat, dgnBangMau: bangMau, dgnDsLevel: dsLevel, dgnCanLe: canLe, dgnLopRaDgn: lopRaDgn });
+  // Bảng Kết quả → lớp ghi DGN. rows: [{ name, x: Bắc, y: Đông }] (m) — toạ độ VN-2000 đúng như bảng, không tính lại.
+  // Như nút DXF: dấu + nửa cạnh 0,5 m (hoặc điểm đậm) và tên điểm lệch 0,6 m; thêm tuỳ chọn ranh thửa (nối theo thứ tự
+  // rows — app.js truyền theo thứ tự tên điểm như trên bản đồ) và chiều dài cạnh (mặt phẳng VN-2000, xoay theo cạnh).
+  function ketQuaRaDgn(rows, opt) {
+    const o = { kyHieu: "cong", ten: true, co: 1.5, noi: false, canh: false, lvDiem: 1, lvChu: 2, lvRanh: 3, lvCanh: 2, ...opt };
+    const c = 0.5, co = Math.max(0.05, Number(o.co) || 1.5), P = [], diem = [], chu = [], ranh = [], canh = [];
+    rows.forEach((r) => {
+      const p = [Number(r.y), Number(r.x)];
+      if (!isFinite(p[0]) || !isFinite(p[1])) return;
+      P.push(p);
+      if (o.kyHieu === "diem") diem.push({ t: "point", pts: [p] });
+      else diem.push({ t: "line", pts: [[p[0] - c, p[1]], [p[0] + c, p[1]]] }, { t: "line", pts: [[p[0], p[1] - c], [p[0], p[1] + c]] });
+      if (o.ten && String(r.name ?? "").trim()) chu.push({ t: "text", text: String(r.name), h: co, anchor: "bottom-left", pts: [[p[0] + c * 1.2, p[1] + c * 1.2]] });
+    });
+    if (o.noi && P.length >= 2) {
+      ranh.push({ t: "line", closed: P.length >= 3, pts: P });
+      if (o.canh) {
+        const n = P.length === 2 ? 1 : P.length;
+        for (let i = 0; i < n; i++) {
+          const p = P[i], q = P[(i + 1) % P.length], dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy);
+          if (!(d > 0)) continue;
+          let goc = (Math.atan2(dy, dx) * 180) / Math.PI;                       // chữ luôn đọc xuôi (không lộn ngược)
+          if (goc > 90) goc -= 180; else if (goc <= -90) goc += 180;
+          canh.push({ t: "text", text: d.toFixed(2), h: co * 0.8, rot: goc, anchor: "bottom-center", pts: [[(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]] });
+        }
+      }
+    }
+    return [
+      { ten: "Điểm", mau: "#ff0000", level: o.lvDiem, weight: o.kyHieu === "diem" ? 6 : 0, ents: diem },
+      { ten: "Tên điểm", mau: "#00ff00", level: o.lvChu, ents: chu },
+      { ten: "Ranh thửa", mau: "#ffff00", level: o.lvRanh, ents: ranh },
+      { ten: "Chiều dài cạnh", mau: "#00ffff", level: o.lvCanh, ents: canh },
+    ].filter((L) => L.ents.length);
+  }
+
+  Object.assign(VN, { cfbDoc, cfbGhi, ghiDgnV8, dgnMauGanNhat: mauGanNhat, dgnBangMau: bangMau, dgnDsLevel: dsLevel, dgnCanLe: canLe, dgnLopRaDgn: lopRaDgn, dgnKetQua: ketQuaRaDgn });
 
   if (typeof document === "undefined") return;
 
   // ===================================================================== giao diện: nút "Xuất DGN" trong khung "Lớp từ file"
-  const T = { he: null, seed: null, dang: false };
+  // che: "lop" (nút trong Lớp từ file) | "kq" (nút DGN ở khung Kết quả — T.kq = { rows, ten, lon0, noi, canh })
+  const T = { he: null, seed: null, dang: false, che: "lop", kq: null };
   const $ = (id) => document.getElementById(id);
   const nenTrinhDuyet = {
     deflate: async (u8) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer()),
@@ -394,32 +475,74 @@
     const iMh = cf.path.indexOf("/Dgn-Md/#000000/Dgn~Mh");
     if (iMh < 0 || cf.path.indexOf("/Dgn~H") < 0) throw new Error("File seed thiếu model mặc định — hãy chọn file .dgn V8 tạo từ MicroStation");
     const mh = await nenTrinhDuyet.inflate(cf.data[iMh]), mv = new DataView(mh.buffer, mh.byteOffset, mh.byteLength);
-    const levels = (await dsLevel(cf, nenTrinhDuyet.inflate)).filter((l) => l.id > 0).sort((a, b) => a.id - b.id);
+    const levels = (await dsLevel(cf, nenTrinhDuyet.inflate)).filter((l) => l.id > 0).sort((a, b) => a.so - b.so || a.id - b.id);
     const coDoHoa = cf.path.some((p, i) => /\/Dgn-Md\/#000000\/Dgn\^G\/\$\d+$/.test(p || "") && cf.data[i].length > 16);
     return { ten, buf, luc: luc || Date.now(), uor: mv.getFloat64(4196, true), goc: [mv.getFloat64(4212, true), mv.getFloat64(4220, true)], levels, coDoHoa };
   }
   const lopVe = () => (VN.lopFileDs ? VN.lopFileDs() : []).filter((f) => f.kind !== "anh");
-  function veDlg() {
-    const e = T.he.escapeHtml, sd = T.seed;
+  // tuỳ chọn xuất Kết quả nhớ trên máy này (level chỉ dùng lại nếu seed có level đó)
+  const KQ_KHOA = "vn_dgnKetQua";
+  const kqDoc = () => { try { return JSON.parse(localStorage.getItem(KQ_KHOA) || "{}") || {}; } catch (_) { return {}; } };
+  const kqGhi = (v) => { try { localStorage.setItem(KQ_KHOA, JSON.stringify(v)); } catch (_) { /* bỏ qua */ } };
+  function veKq(lv, opt) {
+    const e = T.he.escapeHtml, k = T.kq, nho = kqDoc(), co = new Set(lv.map((l) => l.id));
+    const tim = (re, du) => (lv.find((l) => re.test(l.ten || "")) || lv.find((l) => l.so === du) || lv[0] || { id: 0 }).id;
+    const lvMd = (khoa, re, du) => (co.has(nho[khoa]) ? nho[khoa] : tim(re, du));
+    const sel = (id, chon) => (lv.length ? `<select id="${id}" title="Level trong seed">${opt(chon)}</select>` : "");
+    const so = k.rows.length, kh = nho.kyHieu === "diem" ? "diem" : "cong";
+    const coChu = Number(nho.co) > 0 ? Number(nho.co) : 1.5;
+    $("dgn-kq").innerHTML = `<legend class="small">${so.toLocaleString("vi-VN")} điểm · toạ độ VN-2000 đúng như bảng Kết quả` +
+      (k.lon0 != null ? ` (KTT ${e(String(k.lon0))}°)` : "") + ` · level trong seed</legend>` +
+      `<label class="dgn-hang"><span class="dgn-ten">Ký hiệu điểm <select id="dgn-kh"><option value="cong" ${kh === "cong" ? "selected" : ""}>Dấu + (như file DXF)</option>` +
+        `<option value="diem" ${kh === "diem" ? "selected" : ""}>Điểm (chấm đậm)</option></select></span>${sel("dgn-lv-diem", lvMd("lvDiem", /^points?$|đi[eể]m|m[oố]c/i, 1))}</label>` +
+      `<label class="dgn-hang"><input type="checkbox" id="dgn-ten" ${nho.ten === false ? "" : "checked"}><span class="dgn-ten">Tên điểm, chữ cao ` +
+        `<input id="dgn-co" type="number" min="0.1" max="50" step="0.1" value="${coChu}"> m</span>${sel("dgn-lv-chu", lvMd("lvChu", /^text$|ch[uữ]|t[eê]n/i, 2))}</label>` +
+      `<label class="dgn-hang"><input type="checkbox" id="dgn-noi" ${k.noi && so >= 2 ? "checked" : ""} ${so >= 2 ? "" : "disabled"}><span class="dgn-ten">Nối thành ranh thửa ` +
+        `<small class="muted">(theo thứ tự tên điểm, như trên bản đồ)</small></span>${sel("dgn-lv-ranh", lvMd("lvRanh", /ranh|th[uử]a|bound/i, 3))}</label>` +
+      `<label class="dgn-hang"><input type="checkbox" id="dgn-canh" ${k.noi && k.canh && so >= 2 ? "checked" : ""} ${so >= 2 ? "" : "disabled"}><span class="dgn-ten">Ghi chiều dài cạnh ` +
+        `<small class="muted">(m, tính trên mặt phẳng VN-2000)</small></span>${sel("dgn-lv-canh", lvMd("lvCanh", /^text$|ch[uữ]|c[aạ]nh/i, 2))}</label>`;
+  }
+  function chonKq() {
+    const v = (id) => { const x = $(id); return x ? Number(x.value) : 0; };
+    const o = { kyHieu: $("dgn-kh").value, ten: $("dgn-ten").checked, co: Number($("dgn-co").value) || 1.5, noi: $("dgn-noi").checked,
+      canh: $("dgn-noi").checked && $("dgn-canh").checked, lvDiem: v("dgn-lv-diem"), lvChu: v("dgn-lv-chu"), lvRanh: v("dgn-lv-ranh"), lvCanh: v("dgn-lv-canh") };
+    kqGhi({ kyHieu: o.kyHieu, ten: o.ten, co: o.co, lvDiem: o.lvDiem, lvChu: o.lvChu, lvRanh: o.lvRanh, lvCanh: o.lvCanh });
+    return o;
+  }
+  // giu: chỉ cập nhật trạng thái nút, không vẽ lại các lựa chọn (đang / vừa xuất xong)
+  function veDlg(giu) {
+    const e = T.he.escapeHtml, sd = T.seed, kq = T.che === "kq";
+    if (giu === true) { $("dgn-xuat").disabled = !sd || T.dang || (kq ? !T.kq.rows.length : !lopVe().length); return; }
     $("dgn-seed-tt").innerHTML = sd ? `Seed: <b>${e(sd.ten)}</b> · ${sd.uor} UOR/m · gốc ${sd.goc.map((v) => v / sd.uor).join(", ")} · ${sd.levels.length} level` +
       (sd.coDoHoa ? ` · <span class="gd-canh">seed đã có đối tượng vẽ — sẽ được giữ lại</span>` : "") +
       `<br><small class="muted">lưu trên máy này lúc ${e(new Date(sd.luc).toLocaleString("vi-VN"))}</small>` : `<span class="gd-canh">Chưa có file seed — bấm “Chọn file seed .dgn…”</span>`;
-    const ds = lopVe(), lv = sd ? sd.levels : [];
-    const opt = (chon) => lv.map((l) => `<option value="${l.id}" ${l.id === chon ? "selected" : ""}>${l.id}${l.ten && l.ten !== "Level " + l.id ? " · " + e(l.ten) : ""}</option>`).join("");
+    const lv = sd ? sd.levels : [];
+    const opt = (chon) => lv.map((l) => `<option value="${l.id}" ${l.id === chon ? "selected" : ""}>${l.so}${l.ten && l.ten !== "Level " + l.so ? " · " + e(l.ten) : ""}</option>`).join("");
+    for (const [id, hien] of [["dgn-mota-lop", !kq], ["dgn-ktt-o", !kq], ["dgn-lop", !kq], ["dgn-giu-o", !kq], ["dgn-mota-kq", kq], ["dgn-kq", kq]]) if ($(id)) $(id).hidden = !hien;
+    if (kq) {
+      veKq(lv, opt);
+      $("dgn-xuat").disabled = !sd || !T.kq.rows.length || T.dang;
+      return;
+    }
+    const ds = lopVe();
     $("dgn-lop").innerHTML = `<legend class="small">Lớp xuất (không gồm ảnh trực giao) · level trong seed</legend>` + (ds.length ? ds.map((f, k) => {
-      const macDinh = lv.length ? (lv.find((l) => l.id === k + 1) || lv[0]).id : 0;
+      const macDinh = lv.length ? (lv.find((l) => l.so === k + 1) || lv[0]).id : 0;
       return `<label class="dgn-hang"><input type="checkbox" data-dgn-lop="${e(f.id)}" checked><span class="lf-sw" style="background:${f.mau}"></span>` +
         `<span class="dgn-ten">${e(f.name)}<small class="muted"> · ${e(f.loai)}</small></span>` +
         (lv.length ? `<select data-dgn-lv="${e(f.id)}" title="Level trong seed cho lớp này">${opt(macDinh)}</select>` : "") + `</label>`;
     }).join("") : `<p class="muted small">Chưa mở lớp nào (KML, DWG, DXF, DGN).</p>`);
     $("dgn-xuat").disabled = !sd || !ds.length || T.dang;
   }
-  async function moDlg() {
+  async function moDlg(che, kq) {
     const dlg = $("dgn-dlg");
+    if (T.dang) return;
+    T.che = che === "kq" ? "kq" : "lop"; T.kq = T.che === "kq" ? kq : null;
     if (!T.seed) { try { const r = await dbLam("readonly", (s) => s.get("seed")); if (r && r.buf) T.seed = await docSeed(r.ten, r.buf, r.luc); } catch (_) { /* chưa có seed */ } }
-    const cad = lopVe().find((f) => f.cad && f.cad.opt && f.cad.opt.crs !== "wgs84");
-    let ktt = 105.5; try { ktt = T.he.getLon0(); } catch (_) { /* mặc định */ }
-    $("dgn-ktt").value = cad ? cad.cad.opt.lon0 : ktt;
+    if (T.che === "lop") {
+      const cad = lopVe().find((f) => f.cad && f.cad.opt && f.cad.opt.crs !== "wgs84");
+      let ktt = 105.5; try { ktt = T.he.getLon0(); } catch (_) { /* mặc định */ }
+      $("dgn-ktt").value = cad ? cad.cad.opt.lon0 : ktt;
+    }
     $("dgn-tt").textContent = "";
     veDlg();
     if (!dlg.open) dlg.showModal();
@@ -433,16 +556,41 @@
       T.he.toast(`Đã lưu file seed ${file.name} trên máy này — lần sau không cần chọn lại`);
     } catch (err) { $("dgn-tt").textContent = "⚠ " + ((err && err.message) || err); }
   }
+  // seed tắt hiển thị level vừa ghi → ghiDgnV8 đã bật lên: báo cho người dùng biết
+  const ghiChuBat = (k) => (k.batLv && k.batLv.length ? ` Đã bật hiển thị level ${k.batLv.map((id) => { const l = T.seed.levels.find((x) => x.id === id); return l ? l.ten || l.so : id; }).join(", ")} (seed đang tắt level này trong view).` : "");
+  async function xuatKq() {
+    const o = chonKq(), tt = $("dgn-tt"), lop = ketQuaRaDgn(T.kq.rows, o);
+    if (!lop.length) { tt.textContent = "⚠ Không có gì để xuất"; return; }
+    T.dang = true; veDlg(true);
+    try {
+      tt.textContent = "Đang ghi file DGN…"; await new Promise((r) => setTimeout(r, 30));
+      const kq = await ghiDgnV8(T.seed.buf, lop, nenTrinhDuyet), so = (n) => n.toLocaleString("vi-VN");
+      VN.download(T.kq.ten, kq.u8, "application/octet-stream");
+      const dem = (ten) => (lop.find((L) => L.ten === ten) || { ents: [] }).ents.length;
+      tt.textContent = `Đã xuất ${T.kq.ten}: ${so(T.kq.rows.length)} điểm` + (dem("Tên điểm") ? `, ${so(dem("Tên điểm"))} tên điểm` : "") +
+        (dem("Ranh thửa") ? ", ranh thửa" : "") + (dem("Chiều dài cạnh") ? `, ${so(dem("Chiều dài cạnh"))} chiều dài cạnh` : "") +
+        ` · ${so(kq.thongKe.phanTu)} phần tử · toạ độ VN-2000 như bảng` + (T.kq.lon0 != null ? ` (KTT ${T.kq.lon0}°)` : "") + ` · seed ${T.seed.ten}.` + ghiChuBat(kq.thongKe);
+    } catch (err) { tt.textContent = "⚠ Không xuất được: " + ((err && err.message) || err); }
+    T.dang = false; veDlg(true);
+  }
   async function xuat() {
     if (T.dang || !T.seed) return;
+    if (T.che === "kq") return xuatKq();
     const ktt = Number($("dgn-ktt").value);
     if (!(ktt >= 100 && ktt <= 120)) { $("dgn-tt").textContent = "⚠ Kinh tuyến trục không hợp lệ"; return; }
     const chon = [...document.querySelectorAll("[data-dgn-lop]")].filter((x) => x.checked).map((x) => x.dataset.dgnLop);
     const ds = lopVe().filter((f) => chon.includes(f.id));
     if (!ds.length) { $("dgn-tt").textContent = "⚠ Chọn ít nhất một lớp"; return; }
-    const coLv = new Set(T.seed.levels.map((l) => l.id)), giu = $("dgn-giu-level").checked;
-    const levelGoc = (ten) => { if (!giu || ten == null) return 0; const m = /^(?:level\s*)?(\d+)$/i.exec(String(ten).trim()); return m && coLv.has(+m[1]) ? +m[1] : 0; };
-    T.dang = true; veDlg();
+    const giu = $("dgn-giu-level").checked, lvSeed = T.seed.levels;
+    // lớp / level gốc của đối tượng → level seed: trùng tên (vd "TEXT"), hoặc "Level 23" / "23" → level có số hiệu 23
+    const levelGoc = (ten) => {
+      if (!giu || ten == null) return 0;
+      const t = String(ten).trim(), tl = t.toLowerCase(), byTen = lvSeed.find((l) => (l.ten || "").toLowerCase() === tl);
+      if (byTen) return byTen.id;
+      const m = /^(?:level\s*)?(\d+)$/i.exec(t), bySo = m && lvSeed.find((l) => l.so === +m[1]);
+      return bySo ? bySo.id : 0;
+    };
+    T.dang = true; veDlg(true);
     const tt = $("dgn-tt");
     try {
       tt.textContent = "Đang chuẩn bị dữ liệu…"; await new Promise((r) => setTimeout(r, 30));
@@ -460,14 +608,16 @@
       VN.download(ten, kq.u8, "application/octet-stream");
       const k = kq.thongKe;
       tt.textContent = `Đã xuất ${ten}: ${k.phanTu.toLocaleString("vi-VN")} phần tử (${k.duong.toLocaleString("vi-VN")} đường, ${k.vung.toLocaleString("vi-VN")} vùng, ` +
-        `${k.chu.toLocaleString("vi-VN")} chữ, ${k.diem.toLocaleString("vi-VN")} điểm) · VN-2000 KTT ${ktt}° · seed ${T.seed.ten}. ${nguon.join("; ")}.`;
+        `${k.chu.toLocaleString("vi-VN")} chữ, ${k.diem.toLocaleString("vi-VN")} điểm) · VN-2000 KTT ${ktt}° · seed ${T.seed.ten}. ${nguon.join("; ")}.` + ghiChuBat(k);
     } catch (err) { tt.textContent = "⚠ Không xuất được: " + ((err && err.message) || err); }
-    T.dang = false; veDlg();
+    T.dang = false; veDlg(true);
   }
   function init(helpers) {
     T.he = helpers;
-    if (!$("lf-dgn") || !$("dgn-dlg")) return;
-    $("lf-dgn").addEventListener("click", moDlg);
+    if (!$("dgn-dlg")) return;
+    if ($("lf-dgn")) $("lf-dgn").addEventListener("click", () => moDlg("lop"));
+    // khung Kết quả (app.js): kq = { rows (theo thứ tự tên điểm), ten (tên file), lon0, noi, canh }
+    VN.xuatDgnKetQua = (kq) => moDlg("kq", kq);
     $("dgn-seed-chon").addEventListener("click", () => $("dgn-seed-input").click());
     $("dgn-seed-input").addEventListener("change", (ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ""; if (f) chonSeed(f); });
     $("dgn-xuat").addEventListener("click", xuat);

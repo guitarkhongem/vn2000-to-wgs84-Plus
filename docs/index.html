@@ -7,29 +7,29 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.10b">
+<link rel="stylesheet" href="css/style.css?v=2026.12.10c">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.12.10b"></script>
-<script src="js/parse.js?v=2026.12.10b"></script>
-<script src="js/geo.js?v=2026.12.10b"></script>
-<script src="js/export.js?v=2026.12.10b"></script>
-<script src="js/giadat.js?v=2026.12.10b"></script>
-<script src="js/lopfile.js?v=2026.12.10b"></script>
-<script src="js/xuatdgn.js?v=2026.12.10b"></script>
-<script src="js/anhbay.js?v=2026.12.10b"></script>
-<script src="js/goianh.js?v=2026.12.10b"></script>
-<script src="js/thuadat-config.js?v=2026.12.10b"></script>
-<script src="js/thuadat.js?v=2026.12.10b"></script>
-<script src="js/bangtinh.js?v=2026.12.10b"></script>
-<script src="js/hinhthua.js?v=2026.12.10b"></script>
-<script src="js/trolyhoso.js?v=2026.12.10b"></script>
-<script src="js/chupanh.js?v=2026.12.10b"></script>
-<script src="js/ocrtoado.js?v=2026.12.10b"></script>
-<script src="js/thongke-config.js?v=2026.12.10b"></script>
-<script src="js/thongke.js?v=2026.12.10b"></script>
-<script src="js/google.js?v=2026.12.10b"></script>
+<script src="js/converter.js?v=2026.12.10c"></script>
+<script src="js/parse.js?v=2026.12.10c"></script>
+<script src="js/geo.js?v=2026.12.10c"></script>
+<script src="js/export.js?v=2026.12.10c"></script>
+<script src="js/giadat.js?v=2026.12.10c"></script>
+<script src="js/lopfile.js?v=2026.12.10c"></script>
+<script src="js/xuatdgn.js?v=2026.12.10c"></script>
+<script src="js/anhbay.js?v=2026.12.10c"></script>
+<script src="js/goianh.js?v=2026.12.10c"></script>
+<script src="js/thuadat-config.js?v=2026.12.10c"></script>
+<script src="js/thuadat.js?v=2026.12.10c"></script>
+<script src="js/bangtinh.js?v=2026.12.10c"></script>
+<script src="js/hinhthua.js?v=2026.12.10c"></script>
+<script src="js/trolyhoso.js?v=2026.12.10c"></script>
+<script src="js/chupanh.js?v=2026.12.10c"></script>
+<script src="js/ocrtoado.js?v=2026.12.10c"></script>
+<script src="js/thongke-config.js?v=2026.12.10c"></script>
+<script src="js/thongke.js?v=2026.12.10c"></script>
+<script src="js/google.js?v=2026.12.10c"></script>
 </head>
 <body>
 <div class="layout">
@@ -101,9 +101,10 @@
           <button class="btn small" id="dl-csv" type="button">CSV</button>
           <button class="btn small" id="dl-kml" type="button">KML</button>
           <button class="btn small" id="dl-dxf" type="button">DXF</button>
+          <button class="btn small" id="dl-dgn" type="button" title="Xuất DGN MicroStation V8 theo file seed (.dgn) của bạn">DGN</button>
         </div>
       </div>
-      <label class="xuat-khung" title="Phóng / kéo bản đồ tới vùng cần xuất (như khung đang xem) rồi bấm Sao chép, CSV, KML hoặc DXF: chỉ các điểm nằm trong khung bản đồ được xuất ra file riêng"><input type="checkbox" id="xuat-khung"> Chỉ xuất điểm trong khung bản đồ <b id="xuat-khung-so"></b></label>
+      <label class="xuat-khung" title="Phóng / kéo bản đồ tới vùng cần xuất (như khung đang xem) rồi bấm Sao chép, CSV, KML, DXF hoặc DGN: chỉ các điểm nằm trong khung bản đồ được xuất ra file riêng"><input type="checkbox" id="xuat-khung"> Chỉ xuất điểm trong khung bản đồ <b id="xuat-khung-so"></b></label>
       <div id="tinh-moi" class="tinh-moi" hidden></div>
       <div class="table-wrap">
         <table id="table">
@@ -234,12 +235,14 @@
 
     <dialog id="dgn-dlg" class="lf-dlg dgn-dlg" aria-labelledby="dgn-tieude">
       <h3 id="dgn-tieude">⬇ Xuất DGN MicroStation V8 theo file seed</h3>
-      <p class="muted small">Ghi các lớp đang mở (KML, KMZ, DWG, DXF, DGN — không gồm ảnh trực giao) vào <b>bản sao của file seed V8</b>: giữ nguyên bảng level, font, bảng màu, đơn vị và gốc toạ độ của seed. Toạ độ VN-2000; bản vẽ cùng kinh tuyến trục lấy thẳng toạ độ gốc, lớp KML/WGS84 đổi bằng thuật toán của ứng dụng. File tạo ngay trên máy này, không gửi đi đâu.</p>
+      <p class="muted small" id="dgn-mota-kq" hidden>Ghi các điểm ở bảng <b>Kết quả</b> (theo tuỳ chọn “Chỉ xuất điểm trong khung bản đồ”) vào <b>bản sao của file seed V8</b>: giữ nguyên bảng level, font, bảng màu, đơn vị và gốc toạ độ của seed. Toạ độ VN-2000 lấy đúng như bảng (X Bắc, Y Đông), không tính lại. File tạo ngay trên máy này, không gửi đi đâu.</p>
+      <p class="muted small" id="dgn-mota-lop">Ghi các lớp đang mở (KML, KMZ, DWG, DXF, DGN — không gồm ảnh trực giao) vào <b>bản sao của file seed V8</b>: giữ nguyên bảng level, font, bảng màu, đơn vị và gốc toạ độ của seed. Toạ độ VN-2000; bản vẽ cùng kinh tuyến trục lấy thẳng toạ độ gốc, lớp KML/WGS84 đổi bằng thuật toán của ứng dụng. File tạo ngay trên máy này, không gửi đi đâu.</p>
       <div class="row dgn-seed"><span id="dgn-seed-tt" class="grow small"></span><button type="button" id="dgn-seed-chon" class="btn small ghost">Chọn file seed .dgn…</button></div>
       <input type="file" id="dgn-seed-input" accept=".dgn" hidden>
-      <label class="field narrow"><span>Kinh tuyến trục (°) của file xuất</span><input id="dgn-ktt" type="number" step="0.25" min="100" max="120"></label>
+      <label class="field narrow" id="dgn-ktt-o"><span>Kinh tuyến trục (°) của file xuất</span><input id="dgn-ktt" type="number" step="0.25" min="100" max="120"></label>
       <fieldset id="dgn-lop" class="ga-muc dgn-lop"></fieldset>
-      <label class="small dgn-giu"><input type="checkbox" id="dgn-giu-level" checked> Bản vẽ DGN / DXF: giữ level gốc của từng đối tượng (nếu seed có level đó); còn lại theo level chọn cho lớp</label>
+      <fieldset id="dgn-kq" class="ga-muc dgn-lop dgn-kq" hidden></fieldset>
+      <label class="small dgn-giu" id="dgn-giu-o"><input type="checkbox" id="dgn-giu-level" checked> Bản vẽ DGN / DXF: giữ level gốc của từng đối tượng (nếu seed có level đó); còn lại theo level chọn cho lớp</label>
       <p class="small" id="dgn-tt" role="status"></p>
       <div class="row lf-dlg-nut">
         <button type="button" id="dgn-huy" class="btn ghost">Đóng</button>
@@ -399,6 +402,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.10b"></script>
+<script src="js/app.js?v=2026.12.10c"></script>
 </body>
 </html>
