@@ -10,22 +10,23 @@
   #summary { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.12.10c"></script>
-<script src="js/parse.js?v=2026.12.10c"></script>
-<script src="js/geo.js?v=2026.12.10c"></script>
-<script src="js/export.js?v=2026.12.10c"></script>
-<script src="js/giadat.js?v=2026.12.10c"></script>
-<script src="js/lopfile.js?v=2026.12.10c"></script>
-<script src="js/xuatdgn.js?v=2026.12.10c"></script>
-<script src="js/chupanh.js?v=2026.12.10c"></script>
-<script src="js/ocrtoado.js?v=2026.12.10c"></script>
-<script src="js/thongke.js?v=2026.12.10c"></script>
-<script src="js/google.js?v=2026.12.10c"></script>
-<script src="js/anhbay.js?v=2026.12.10c"></script>
-<script src="js/goianh.js?v=2026.12.10c"></script>
-<script src="js/bangtinh.js?v=2026.12.10c"></script>
-<script src="js/hinhthua.js?v=2026.12.10c"></script>
-<script src="js/trolyhoso.js?v=2026.12.10c"></script>
+<script src="js/converter.js?v=2026.12.10d"></script>
+<script src="js/parse.js?v=2026.12.10d"></script>
+<script src="js/geo.js?v=2026.12.10d"></script>
+<script src="js/export.js?v=2026.12.10d"></script>
+<script src="js/giadat.js?v=2026.12.10d"></script>
+<script src="js/lopfile.js?v=2026.12.10d"></script>
+<script src="js/xuatdgn.js?v=2026.12.10d"></script>
+<script src="js/hinhve.js?v=2026.12.10d"></script>
+<script src="js/chupanh.js?v=2026.12.10d"></script>
+<script src="js/ocrtoado.js?v=2026.12.10d"></script>
+<script src="js/thongke.js?v=2026.12.10d"></script>
+<script src="js/google.js?v=2026.12.10d"></script>
+<script src="js/anhbay.js?v=2026.12.10d"></script>
+<script src="js/goianh.js?v=2026.12.10d"></script>
+<script src="js/bangtinh.js?v=2026.12.10d"></script>
+<script src="js/hinhthua.js?v=2026.12.10d"></script>
+<script src="js/trolyhoso.js?v=2026.12.10d"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -111,6 +112,34 @@ test("Xuất DGN V8: mã căn lề chữ, màu gần nhất trong bảng màu se
   const r2 = VN.dgnLopRaDgn(kml, 106.25, () => 0, toVn);
   eq(r2.ents.map((e) => e.t + (e.closed ? "*" : "") + ":" + e.pts.length), ["point:1", "text:1", "line*:3"], "KML: điểm + nhãn, vùng khép kín bỏ đỉnh lặp");
   eq(r2.ents[1].text + " " + r2.ents[0].mau, "Mốc A #ff0000", "nhãn KML và màu riêng");
+});
+test("Vẽ vùng, đường: KML (màu aabbggrr, khép vòng), DXF R12 VN-2000, DGN, số đo mặt phẳng", () => {
+  const toVn = (lat, lon) => VN.wgs84ToVn2000(lat, lon, 0, 106.25);
+  // 4 điểm mẫu WGS84 = 4 điểm VN-2000 mẫu (KTT 106.25)
+  const P = [[106.68535922, 16.65562529], [106.68544094, 16.65524078], [106.68506119, 16.65499794], [106.68492923, 16.65542675]];
+  const vung = { loai: "vung", ten: "Thửa A & B", mota: "<thử>", mau: "#ff3b30", day: 2, nen: "#00ff00", dam: 0.2, pts: P };
+  const duong = { loai: "duong", ten: "Đường đi", mau: "#1e66f5", day: 3, pts: P.slice(0, 3) };
+  eq(VN.hvKmlMau("#ff3b30", 0.2), "33303bff", "màu KML aabbggrr");
+  const kml = VN.hvKml([vung, duong]);
+  eq([/<name>Thửa A &amp; B<\/name>/.test(kml), /<description>&lt;thử&gt;<\/description>/.test(kml), (kml.match(/<Placemark>/g) || []).length,
+    /<PolyStyle><color>3300ff00<\/color>/.test(kml), /<width>3<\/width>/.test(kml), /<LineString>/.test(kml)], [true, true, 2, true, true, true], "KML: tên, mô tả, 2 hình, nền, độ dày");
+  const ring = /<LinearRing><coordinates>([^<]+)</.exec(kml)[1].split(" ");
+  eq([ring.length, ring[0] === ring[4]], [5, true], "vùng KML khép vòng");
+  const Q = [[546243.50, 1842173.70], [546252.31, 1842131.17], [546211.86, 1842104.21], [546197.68, 1842151.63]];
+  let s2 = 0, cv = 0; for (let i = 0; i < 4; i++) { const a = Q[i], b = Q[(i + 1) % 4]; s2 += a[0] * b[1] - b[0] * a[1]; cv += Math.hypot(b[0] - a[0], b[1] - a[1]); }
+  const d = VN.hvDo(vung, toVn);
+  eq([Math.abs(d.dienTich - Math.abs(s2) / 2) < 0.05, Math.abs(d.dai - cv) < 0.01, d.soDinh], [true, true, 4], "diện tích, chu vi trên mặt phẳng VN-2000 khớp toạ độ mẫu");
+  const dxf = VN.hvDxf([vung, duong], toVn), L = dxf.split("\r\n");
+  eq([L.filter((x) => x === "POLYLINE").length, L.filter((x) => x === "VERTEX").length, L.filter((x) => x === "TEXT").length], [2, 7, 2], "DXF: 2 polyline, 7 đỉnh, 2 tên");
+  const i = L.indexOf("VERTEX");
+  eq([L[i + 2], Math.abs(+L[i + 4] - 546243.50) < 0.01, Math.abs(+L[i + 6] - 1842173.70) < 0.01], ["VUNG", true, true], "DXF X = Đông, Y = Bắc, lớp VUNG");
+  eq([dxf.includes("Th\\U+1EED"), L[L.indexOf("POLYLINE") + 13], L[L.indexOf("POLYLINE") + 14]], [true, "70", "1"], "tiếng Việt \\U+, vùng khép kín (70 = 1)");
+  const lop = VN.dgnHinhVe([vung, duong], toVn, { lvVung: 10, lvDuong: 11, lvTen: 67, co: 2.5 });
+  eq(lop.map((x) => x.ten + ":" + x.level + ":" + x.ents.length), ["Vùng:10:1", "Đường:11:1", "Tên hình:67:2"], "DGN: vùng, đường, tên hình theo level chọn");
+  eq([lop[0].ents[0].closed, lop[0].ents[0].weight, lop[1].ents[0].weight, lop[2].ents[0].anchor, lop[2].ents[0].h, lop[0].ents[0].mau], [true, 1, 2, "center", 2.5, "#ff3b30"], "DGN: khép kín, độ dày, chữ căn giữa, màu theo hình");
+  eq([VN.hvAci("#1e66f5"), VN.hvAci("#ff3b30"), VN.hvAci("#ffff00")], [5, 1, 2], "màu AutoCAD gần nhất");
+  const c = VN.hvDiemNhan([[0, 0], [10, 0], [10, 10], [0, 10]], true), m = VN.hvDiemNhan([[0, 0], [10, 0], [10, 10]], false);
+  eq([c, m], [[5, 5], [10, 0]], "vị trí tên: trọng tâm vùng, giữa chiều dài đường");
 });
 test("Xuất DGN từ bảng Kết quả: dấu + như DXF, tên điểm, ranh thửa, chiều dài cạnh (mặt phẳng VN-2000)", () => {
   const rows = [{ name: "1", x: 1842173.70, y: 546243.50 }, { name: "2", x: 1842131.17, y: 546252.31 }, { name: "3", x: 1842104.21, y: 546211.86 }];

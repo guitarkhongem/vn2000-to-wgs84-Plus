@@ -93,6 +93,12 @@ Bảng **Kết quả** có đủ hai hệ cho mỗi điểm: Tên, X, Y, Vĩ đ�
 - **KML:** mở bằng Google Earth.
 - **DXF:** mở bằng AutoCAD / phần mềm CAD. Mỗi điểm là **dấu +** (lớp `POINTS`, đỏ) và **tên điểm**
   (lớp `TEXT`, xanh lá). Trong CAD: **X = hướng Đông, Y = hướng Bắc**.
+- **DGN:** MicroStation V8, ghi vào **bản sao file seed** (.dgn) của bạn — giữ nguyên level, font, bảng màu, đơn vị,
+  gốc toạ độ của seed. Lần đầu bấm chọn file seed (lưu trên máy, lần sau không phải chọn lại). Tuỳ chọn: dấu + (như DXF)
+  hoặc chấm đậm, tên điểm (cỡ chữ), nối ranh thửa theo thứ tự tên điểm, chiều dài cạnh (tính trên mặt phẳng VN-2000,
+  chữ xoay theo cạnh); mỗi mục chọn level riêng. Toạ độ lấy đúng như bảng. Level có dữ liệu mà seed đang tắt trong view
+  được bật lên để mở file là thấy ngay.
+- Tick **Chỉ xuất điểm trong khung bản đồ**: các nút trên chỉ xuất các điểm đang nằm trong khung bản đồ đang xem.
 
 ## 6. Thửa đất: nối điểm, cạnh, diện tích
 
@@ -300,12 +306,40 @@ Mục **Lớp từ file** trong bảng điều khiển: bấm **Thêm file KML, 
     trong của điện thoại trước, hoặc dùng gói .pmtiles (nhỏ hơn nhiều).
   - Ảnh **ECW, MrSID, JPEG 2000** trình duyệt không đọc được — đổi sang GeoTIFF trước (QGIS: *Raster → Conversion →
     Translate*, nén JPEG hoặc LZW, tick *Create overviews* nếu có).
+- **Xuất DGN**: nút **⬇ Xuất … lớp ra DGN V8 (theo file seed)** dưới danh sách lớp ghi mọi lớp KML / DWG / DXF / DGN
+  đang mở (trừ ảnh trực giao) vào bản sao file seed MicroStation V8 — chọn kinh tuyến trục và level cho từng lớp;
+  bản vẽ CAD cùng kinh tuyến trục giữ nguyên toạ độ gốc, lớp KML đổi WGS84 → VN-2000 bằng thuật toán của ứng dụng.
 - **File DWG**: lần đầu mở, ứng dụng tải bộ đọc **LibreDWG** (thư viện GNU, giấy phép GPL; bản WebAssembly
   *@mlightcad/libredwg-web 0.9.4*) từ CDN jsDelivr — khoảng 8 MB, cần mạng; trình duyệt lưu lại cho các lần sau.
   File DWG vẫn chỉ xử lý trên máy bạn. Nếu LibreDWG không đọc được một file, mở file trong AutoCAD, *Save As* kiểu
   **AutoCAD DXF**, rồi mở file .dxf tại đây.
 
-## 11. Nguồn dữ liệu
+## 11. Vẽ vùng, đường (như Google Earth Pro)
+
+Mục **Vẽ vùng, đường** trong bảng điều khiển, hoặc hai nút **⬠** (vùng) và **〰** (đường) ở góc phải bản đồ — giống
+*Add Polygon* / *Add Path* của Google Earth Pro.
+
+- **Vẽ:** bấm nút rồi chạm / bấm lên bản đồ để thêm từng đỉnh. Đỉnh **tự bắt** vào điểm kết quả và đỉnh của hình khác
+  khi chạm gần (≈ 12 px) — vẽ ranh thửa từ các điểm vừa chuyển đổi rất nhanh. Thanh dưới bản đồ hiện diện tích, chu vi
+  (vùng) hoặc chiều dài (đường) ngay khi vẽ.
+- **Kết thúc:** bấm đúp, chạm lại đỉnh đầu (vùng), bấm **✓ Xong** hoặc phím Enter. **↶ Bỏ đỉnh cuối** (hoặc phím
+  Backspace) xoá đỉnh vừa thêm; **Huỷ** hoặc Esc bỏ hình đang vẽ.
+- **Thuộc tính:** sau khi vẽ xong hiện hộp đặt **tên, mô tả, màu đường, độ dày, màu nền, độ đậm nền**, kèm số đo trên
+  **mặt phẳng VN-2000** theo kinh tuyến trục đang chọn. Mở lại bằng nút ✎ trong danh sách hoặc chuột phải vào hình.
+- **Sửa đỉnh:** trong hộp thuộc tính bấm **✎ Sửa đỉnh trên bản đồ** — kéo đỉnh để di chuyển, kéo chấm nhỏ giữa cạnh để
+  thêm đỉnh, bấm đúp vào đỉnh để xoá; **↶ Hoàn tác** từng bước, **Huỷ** trả lại hình như trước khi sửa.
+- **Danh sách:** ô tick bật / tắt hình trên bản đồ (hình tắt không được xuất), ⌖ phóng tới hình. Hình lưu trên máy này
+  (trình duyệt), không gửi đi đâu; xoá bằng **🗑 Xoá hình** trong hộp thuộc tính.
+- **Xuất các hình đang bật:**
+  - **KML** — Google Earth (WGS84), giữ tên, mô tả, màu, độ dày, nền.
+  - **DXF** — AutoCAD, toạ độ **VN-2000** theo kinh tuyến trục đang chọn: vùng là POLYLINE khép kín (lớp `VUNG`),
+    đường là POLYLINE (lớp `DUONG`), tên hình là chữ căn giữa (lớp `TEN_HINH`); màu là màu AutoCAD gần nhất.
+  - **DGN** — MicroStation V8 theo file seed (như nút DGN ở Kết quả): vùng → Shape, đường → LineString, tên hình → chữ;
+    chọn level cho vùng, đường, tên hình; màu, độ dày theo từng hình.
+  - Toạ độ VN-2000 của DXF, DGN đổi bằng thuật toán chuyển đổi của ứng dụng (như bảng Kết quả). Muốn có **DWG**: mở file
+    DXF bằng AutoCAD rồi *Save As* DWG.
+
+## 12. Nguồn dữ liệu
 
 | Dữ liệu | Nguồn | Ghi chú |
 |---|---|---|
@@ -325,13 +359,14 @@ Mục **Lớp từ file** trong bảng điều khiển: bấm **Thêm file KML, 
 
 Tên nguồn cũng hiện ở **góc dưới phải bản đồ** (nút ⓘ) và cuối bảng điều khiển (*Nguồn dữ liệu bản đồ*).
 
-## 12. Ứng dụng tự nhớ
+## 13. Ứng dụng tự nhớ
 
 Kinh tuyến trục, chiều chuyển đổi, dữ liệu nhập lần trước, nền bản đồ, các ô *Nối điểm*,
-*Chiều dài cạnh*, nút *Quy hoạch* và *Giá đất* được nhớ cho lần mở sau. Dữ liệu chỉ lưu trên máy bạn, không gửi đi đâu
-(riêng việc đếm lượt mở ứng dụng ẩn danh — xem mục 14).
+*Chiều dài cạnh*, nút *Quy hoạch* và *Giá đất*, các **hình đã vẽ** (mục 11), **file seed DGN** và tuỳ chọn level khi
+xuất DGN được nhớ cho lần mở sau. Dữ liệu chỉ lưu trên máy bạn, không gửi đi đâu
+(riêng việc đếm lượt mở ứng dụng ẩn danh — xem mục 15).
 
-## 13. Xử lý sự cố
+## 14. Xử lý sự cố
 
 | Hiện tượng | Nguyên nhân thường gặp |
 |---|---|
@@ -345,7 +380,7 @@ Kinh tuyến trục, chiều chuyển đổi, dữ liệu nhập lần trước,
 | Điện thoại: bấm *Thêm file* chọn ảnh lớn xong phải chờ lâu mới có % | Android đang chép cả file (từ USB OTG, thẻ nhớ, Drive) vào trình duyệt — thanh báo *Đang lấy file…*. Chép ảnh vào bộ nhớ trong, hoặc xuất **gói ảnh .pmtiles** (nút 📦) trên máy tính rồi mở gói trên điện thoại |
 | Không thấy nút *Google*, hoặc báo "hết hạn mức" | Chủ ứng dụng chưa cài khoá Google, hoặc ảnh Google đã dùng hết hạn mức miễn phí trong ngày — dùng *Vệ tinh* (Esri), hôm sau thử lại |
 
-## 14. Thống kê truy cập
+## 15. Thống kê truy cập
 
 Khi chủ ứng dụng đã bật (dòng ghi chú ở cuối bảng điều khiển cho biết), mỗi lần mở ứng dụng được đếm **1 lượt
 ẩn danh** qua máy chủ Cloudflare của chủ ứng dụng: chỉ ghi ngày, quốc gia, thành phố (do Cloudflare ước tính theo

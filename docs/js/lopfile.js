@@ -1215,7 +1215,7 @@
   }
 
   function onClick(ev) {
-    if (root.VN.dangGhim) return;                   // đang đặt ghim thửa mới (docs/js/thuadat.js)
+    if (root.VN.dangGhim || root.VN.dangVe) return; // đang đặt ghim thửa mới (thuadat.js) / đang vẽ hình (hinhve.js)
     const ids = [];
     for (const f of S.files) if (f.visible && f.kind !== "anh") ids.push(f.id + "-pt", f.id + "-line", f.id + "-fill");
     if (!ids.length) return;

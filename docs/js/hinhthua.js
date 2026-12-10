@@ -1042,7 +1042,7 @@
       locNhom(); setTimeout(veNhan, 50);
     });
     map.on("click", "ht-fill", (ev) => {
-      if (VN.dangGhim) return;                            // đang đặt ghim thửa mới
+      if (VN.dangGhim || VN.dangVe) return;               // đang đặt ghim thửa mới / đang vẽ hình (hinhve.js)
       // chấm thửa AppSheet và đường giá đất nằm trên → để lớp đó mở thông tin
       const tren = ["td-diem", "td-cum", "td-loc", "gd-line", "gd-line-nghi", "gd-diem"].filter((l) => map.getLayer(l));
       try { if (tren.length && map.queryRenderedFeatures(ev.point, { layers: tren }).length) return; } catch (_) { /* bỏ qua */ }

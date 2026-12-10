@@ -621,7 +621,7 @@
     }, "parcel-fill");
 
     map.on("click", "qh-fill", (e) => {
-      if (VN.dangGhim) return;                      // đang đặt ghim thửa mới (docs/js/thuadat.js)
+      if (VN.dangGhim || VN.dangVe) return;         // đang đặt ghim thửa mới (thuadat.js) / đang vẽ hình (hinhve.js)
       if (VN.hinhThuaTaiDiem && VN.hinhThuaTaiDiem(e.point)) return;   // bấm trúng hình thửa: ô thửa đã kèm quy hoạch tại điểm
 
       // Vùng lớn (đường, khu vực) có thể phủ lên thửa nhỏ → lấy thửa nhỏ nhất tại điểm bấm
@@ -919,6 +919,8 @@
       provinces: VN.LON0_BY_PROVINCE, provinceValue: () => provinceSel.value });
     // Xuất các lớp đang mở (trừ ảnh trực giao) ra DGN MicroStation V8 theo file seed của người dùng (docs/js/xuatdgn.js)
     if (VN.xuatDgnInit) VN.xuatDgnInit({ escapeHtml, fmt, toast, getLon0 });
+    // Vẽ vùng, đường như Google Earth Pro; xuất KML, DXF, DGN (docs/js/hinhve.js)
+    if (VN.hinhVeInit) VN.hinhVeInit(map, { escapeHtml, fmt, toast, getLon0, getRows: () => state.rows });
     // Thống kê truy cập — tab chỉ hiện cho chủ ứng dụng khi mở bằng ?thongke (docs/js/thongke.js)
     if (VN.thongKeInit) VN.thongKeInit(map, { escapeHtml, fmt, toast });
     // Thửa đất của tôi — chế độ ẩn, chỉ chủ ứng dụng; dữ liệu AppSheet đọc từ Google Sheets (docs/js/thuadat.js)

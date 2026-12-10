@@ -768,10 +768,10 @@
       const lh = ev.target.closest("li[data-ht]"); if (lh && VN.hinhThuaMo) VN.hinhThuaMo(Number(lh.dataset.ht));   // hình thửa
     });
     $("td-gan").addEventListener("click", (ev) => { if (ev.target.closest("[data-them]")) batDauGhim(); });
-    map.on("click", "td-loc", (ev) => { if (VN.dangGhim) return; const f = ev.features && ev.features[0]; if (f) moThua(f.properties.i, false); });
-    map.on("click", "td-diem", (ev) => { if (VN.dangGhim) return; const f = ev.features && ev.features[0]; if (f) moThua(f.properties.i, false); });
+    map.on("click", "td-loc", (ev) => { if (VN.dangGhim || VN.dangVe) return; const f = ev.features && ev.features[0]; if (f) moThua(f.properties.i, false); });
+    map.on("click", "td-diem", (ev) => { if (VN.dangGhim || VN.dangVe) return; const f = ev.features && ev.features[0]; if (f) moThua(f.properties.i, false); });
     map.on("click", "td-cum", async (ev) => {
-      if (VN.dangGhim) return;
+      if (VN.dangGhim || VN.dangVe) return;
       const f = ev.features && ev.features[0]; if (!f) return;
       try { const z = await map.getSource("td").getClusterExpansionZoom(f.properties.cluster_id); map.easeTo({ center: f.geometry.coordinates, zoom: z }); }
       catch (_) { map.easeTo({ center: f.geometry.coordinates, zoom: map.getZoom() + 2 }); }

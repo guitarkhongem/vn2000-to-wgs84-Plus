@@ -286,10 +286,10 @@
       const mauCache = new Map();
       for (const e of L.ents) {
         let o = o0;
-        if (e.level || e.mau) {                          // level gốc / màu riêng của từng đối tượng (bản vẽ DGN, KML)
+        if (e.level || e.mau || e.weight != null) {      // level gốc / màu / độ dày riêng của từng đối tượng (bản vẽ DGN, KML, hình vẽ)
           let c = o0.color;
           if (e.mau) { if (!mauCache.has(e.mau)) mauCache.set(e.mau, mauGanNhat(e.mau, bang)); c = mauCache.get(e.mau); }
-          o = { ...o0, level: e.level || o0.level, color: c };
+          o = { ...o0, level: e.level || o0.level, color: c, weight: e.weight != null ? Math.max(0, Math.min(31, e.weight | 0)) : o0.weight };
         }
         const pts = (e.pts || []).filter((p) => isFinite(p[0]) && isFinite(p[1])).map(U);
         if (!pts.length) { tk.bo++; continue; }
@@ -502,6 +502,28 @@
       `<label class="dgn-hang"><input type="checkbox" id="dgn-canh" ${k.noi && k.canh && so >= 2 ? "checked" : ""} ${so >= 2 ? "" : "disabled"}><span class="dgn-ten">Ghi chiều dài cạnh ` +
         `<small class="muted">(m, tính trên mặt phẳng VN-2000)</small></span>${sel("dgn-lv-canh", lvMd("lvCanh", /^text$|ch[uữ]|c[aạ]nh/i, 2))}</label>`;
   }
+  // chế độ "hinh" (mục Vẽ vùng, đường — hinhve.js): T.kq = { ds, lon0, ten }
+  const HINH_KHOA = "vn_dgnHinh";
+  const hinhDoc = () => { try { return JSON.parse(localStorage.getItem(HINH_KHOA) || "{}") || {}; } catch (_) { return {}; } };
+  function veHinh(lv, opt) {
+    const e = T.he.escapeHtml, k = T.kq, nho = hinhDoc(), co = new Set(lv.map((l) => l.id));
+    const tim = (re, du) => (lv.find((l) => re.test(l.ten || "")) || lv.find((l) => l.so === du) || lv[0] || { id: 0 }).id;
+    const lvMd = (khoa, re, du) => (co.has(nho[khoa]) ? nho[khoa] : tim(re, du));
+    const sel = (id, chon) => (lv.length ? `<select id="${id}" title="Level trong seed">${opt(chon)}</select>` : "");
+    const nV = k.ds.filter((h) => h.loai === "vung").length, nD = k.ds.length - nV;
+    const coChu = Number(nho.co) > 0 ? Number(nho.co) : 2;
+    $("dgn-kq").innerHTML = `<legend class="small">${k.ds.length} hình (${nV} vùng, ${nD} đường) · VN-2000 KTT ${e(String(k.lon0))}° (kinh tuyến trục đang chọn) · level trong seed</legend>` +
+      (nV ? `<label class="dgn-hang"><span class="dgn-ten">Vùng → Shape khép kín</span>${sel("dgn-lv-vung", lvMd("lvVung", /v[uù]ng|ranh|th[uử]a|polygon/i, 1))}</label>` : "") +
+      (nD ? `<label class="dgn-hang"><span class="dgn-ten">Đường → LineString</span>${sel("dgn-lv-duong", lvMd("lvDuong", /đ[uư][oờ]ng|duong|line|path/i, 2))}</label>` : "") +
+      `<label class="dgn-hang"><input type="checkbox" id="dgn-ten" ${nho.ten === false ? "" : "checked"}><span class="dgn-ten">Tên hình, chữ cao ` +
+        `<input id="dgn-co" type="number" min="0.1" max="50" step="0.1" value="${coChu}"> m <small class="muted">(giữa vùng / giữa đường)</small></span>${sel("dgn-lv-tenhinh", lvMd("lvTen", /^text$|ch[uữ]|t[eê]n/i, 3))}</label>`;
+  }
+  function chonHinh() {
+    const v = (id) => { const x = $(id); return x ? Number(x.value) : 0; };
+    const o = { ten: $("dgn-ten").checked, co: Number($("dgn-co").value) || 2, lvVung: v("dgn-lv-vung") || 1, lvDuong: v("dgn-lv-duong") || 2, lvTen: v("dgn-lv-tenhinh") || 3 };
+    const cu = hinhDoc(); try { localStorage.setItem(HINH_KHOA, JSON.stringify({ ...cu, ...o, lvVung: $("dgn-lv-vung") ? o.lvVung : cu.lvVung, lvDuong: $("dgn-lv-duong") ? o.lvDuong : cu.lvDuong })); } catch (_) { /* bỏ qua */ }
+    return o;
+  }
   function chonKq() {
     const v = (id) => { const x = $(id); return x ? Number(x.value) : 0; };
     const o = { kyHieu: $("dgn-kh").value, ten: $("dgn-ten").checked, co: Number($("dgn-co").value) || 1.5, noi: $("dgn-noi").checked,
@@ -511,17 +533,18 @@
   }
   // giu: chỉ cập nhật trạng thái nút, không vẽ lại các lựa chọn (đang / vừa xuất xong)
   function veDlg(giu) {
-    const e = T.he.escapeHtml, sd = T.seed, kq = T.che === "kq";
-    if (giu === true) { $("dgn-xuat").disabled = !sd || T.dang || (kq ? !T.kq.rows.length : !lopVe().length); return; }
+    const e = T.he.escapeHtml, sd = T.seed, kq = T.che === "kq", hinh = T.che === "hinh", rieng = kq || hinh;
+    const rong = () => (kq ? !T.kq.rows.length : hinh ? !T.kq.ds.length : !lopVe().length);
+    if (giu === true) { $("dgn-xuat").disabled = !sd || T.dang || rong(); return; }
     $("dgn-seed-tt").innerHTML = sd ? `Seed: <b>${e(sd.ten)}</b> · ${sd.uor} UOR/m · gốc ${sd.goc.map((v) => v / sd.uor).join(", ")} · ${sd.levels.length} level` +
       (sd.coDoHoa ? ` · <span class="gd-canh">seed đã có đối tượng vẽ — sẽ được giữ lại</span>` : "") +
       `<br><small class="muted">lưu trên máy này lúc ${e(new Date(sd.luc).toLocaleString("vi-VN"))}</small>` : `<span class="gd-canh">Chưa có file seed — bấm “Chọn file seed .dgn…”</span>`;
     const lv = sd ? sd.levels : [];
     const opt = (chon) => lv.map((l) => `<option value="${l.id}" ${l.id === chon ? "selected" : ""}>${l.so}${l.ten && l.ten !== "Level " + l.so ? " · " + e(l.ten) : ""}</option>`).join("");
-    for (const [id, hien] of [["dgn-mota-lop", !kq], ["dgn-ktt-o", !kq], ["dgn-lop", !kq], ["dgn-giu-o", !kq], ["dgn-mota-kq", kq], ["dgn-kq", kq]]) if ($(id)) $(id).hidden = !hien;
-    if (kq) {
-      veKq(lv, opt);
-      $("dgn-xuat").disabled = !sd || !T.kq.rows.length || T.dang;
+    for (const [id, hien] of [["dgn-mota-lop", !rieng], ["dgn-ktt-o", !rieng], ["dgn-lop", !rieng], ["dgn-giu-o", !rieng], ["dgn-mota-kq", kq], ["dgn-mota-hinh", hinh], ["dgn-kq", rieng]]) if ($(id)) $(id).hidden = !hien;
+    if (rieng) {
+      if (kq) veKq(lv, opt); else veHinh(lv, opt);
+      $("dgn-xuat").disabled = !sd || rong() || T.dang;
       return;
     }
     const ds = lopVe();
@@ -536,7 +559,7 @@
   async function moDlg(che, kq) {
     const dlg = $("dgn-dlg");
     if (T.dang) return;
-    T.che = che === "kq" ? "kq" : "lop"; T.kq = T.che === "kq" ? kq : null;
+    T.che = che === "kq" || che === "hinh" ? che : "lop"; T.kq = T.che === "lop" ? null : kq;
     if (!T.seed) { try { const r = await dbLam("readonly", (s) => s.get("seed")); if (r && r.buf) T.seed = await docSeed(r.ten, r.buf, r.luc); } catch (_) { /* chưa có seed */ } }
     if (T.che === "lop") {
       const cad = lopVe().find((f) => f.cad && f.cad.opt && f.cad.opt.crs !== "wgs84");
@@ -573,9 +596,25 @@
     } catch (err) { tt.textContent = "⚠ Không xuất được: " + ((err && err.message) || err); }
     T.dang = false; veDlg(true);
   }
+  async function xuatHinh() {
+    const o = chonHinh(), tt = $("dgn-tt"), k = T.kq, so = (n) => n.toLocaleString("vi-VN");
+    const lop = VN.dgnHinhVe ? VN.dgnHinhVe(k.ds, (lat, lon) => VN.wgs84ToVn2000(lat, lon, 0, k.lon0), o) : [];
+    if (!lop.length) { tt.textContent = "⚠ Không có gì để xuất"; return; }
+    T.dang = true; veDlg(true);
+    try {
+      tt.textContent = "Đang ghi file DGN…"; await new Promise((r) => setTimeout(r, 30));
+      const kq = await ghiDgnV8(T.seed.buf, lop, nenTrinhDuyet);
+      VN.download(k.ten, kq.u8, "application/octet-stream");
+      const dem = (ten) => (lop.find((L) => L.ten === ten) || { ents: [] }).ents.length;
+      tt.textContent = `Đã xuất ${k.ten}: ${so(dem("Vùng"))} vùng, ${so(dem("Đường"))} đường` + (dem("Tên hình") ? `, ${so(dem("Tên hình"))} tên hình` : "") +
+        ` · ${so(kq.thongKe.phanTu)} phần tử · VN-2000 KTT ${k.lon0}° · seed ${T.seed.ten}.` + ghiChuBat(kq.thongKe);
+    } catch (err) { tt.textContent = "⚠ Không xuất được: " + ((err && err.message) || err); }
+    T.dang = false; veDlg(true);
+  }
   async function xuat() {
     if (T.dang || !T.seed) return;
     if (T.che === "kq") return xuatKq();
+    if (T.che === "hinh") return xuatHinh();
     const ktt = Number($("dgn-ktt").value);
     if (!(ktt >= 100 && ktt <= 120)) { $("dgn-tt").textContent = "⚠ Kinh tuyến trục không hợp lệ"; return; }
     const chon = [...document.querySelectorAll("[data-dgn-lop]")].filter((x) => x.checked).map((x) => x.dataset.dgnLop);
@@ -618,6 +657,8 @@
     if ($("lf-dgn")) $("lf-dgn").addEventListener("click", () => moDlg("lop"));
     // khung Kết quả (app.js): kq = { rows (theo thứ tự tên điểm), ten (tên file), lon0, noi, canh }
     VN.xuatDgnKetQua = (kq) => moDlg("kq", kq);
+    // mục Vẽ vùng, đường (hinhve.js): h = { ds (hình đang bật), lon0 (KTT đang chọn), ten (tên file) }
+    VN.xuatDgnHinh = (h) => moDlg("hinh", h);
     $("dgn-seed-chon").addEventListener("click", () => $("dgn-seed-input").click());
     $("dgn-seed-input").addEventListener("change", (ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ""; if (f) chonSeed(f); });
     $("dgn-xuat").addEventListener("click", xuat);

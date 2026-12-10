@@ -7,29 +7,30 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.10c">
+<link rel="stylesheet" href="css/style.css?v=2026.12.10d">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.12.10c"></script>
-<script src="js/parse.js?v=2026.12.10c"></script>
-<script src="js/geo.js?v=2026.12.10c"></script>
-<script src="js/export.js?v=2026.12.10c"></script>
-<script src="js/giadat.js?v=2026.12.10c"></script>
-<script src="js/lopfile.js?v=2026.12.10c"></script>
-<script src="js/xuatdgn.js?v=2026.12.10c"></script>
-<script src="js/anhbay.js?v=2026.12.10c"></script>
-<script src="js/goianh.js?v=2026.12.10c"></script>
-<script src="js/thuadat-config.js?v=2026.12.10c"></script>
-<script src="js/thuadat.js?v=2026.12.10c"></script>
-<script src="js/bangtinh.js?v=2026.12.10c"></script>
-<script src="js/hinhthua.js?v=2026.12.10c"></script>
-<script src="js/trolyhoso.js?v=2026.12.10c"></script>
-<script src="js/chupanh.js?v=2026.12.10c"></script>
-<script src="js/ocrtoado.js?v=2026.12.10c"></script>
-<script src="js/thongke-config.js?v=2026.12.10c"></script>
-<script src="js/thongke.js?v=2026.12.10c"></script>
-<script src="js/google.js?v=2026.12.10c"></script>
+<script src="js/converter.js?v=2026.12.10d"></script>
+<script src="js/parse.js?v=2026.12.10d"></script>
+<script src="js/geo.js?v=2026.12.10d"></script>
+<script src="js/export.js?v=2026.12.10d"></script>
+<script src="js/giadat.js?v=2026.12.10d"></script>
+<script src="js/lopfile.js?v=2026.12.10d"></script>
+<script src="js/xuatdgn.js?v=2026.12.10d"></script>
+<script src="js/hinhve.js?v=2026.12.10d"></script>
+<script src="js/anhbay.js?v=2026.12.10d"></script>
+<script src="js/goianh.js?v=2026.12.10d"></script>
+<script src="js/thuadat-config.js?v=2026.12.10d"></script>
+<script src="js/thuadat.js?v=2026.12.10d"></script>
+<script src="js/bangtinh.js?v=2026.12.10d"></script>
+<script src="js/hinhthua.js?v=2026.12.10d"></script>
+<script src="js/trolyhoso.js?v=2026.12.10d"></script>
+<script src="js/chupanh.js?v=2026.12.10d"></script>
+<script src="js/ocrtoado.js?v=2026.12.10d"></script>
+<script src="js/thongke-config.js?v=2026.12.10d"></script>
+<script src="js/thongke.js?v=2026.12.10d"></script>
+<script src="js/google.js?v=2026.12.10d"></script>
 </head>
 <body>
 <div class="layout">
@@ -136,6 +137,22 @@
       <details class="gd-nguon"><summary>Nguồn dữ liệu giá đất</summary><ul id="gd-nguon"></ul></details>
     </section>
 
+    <section class="card" id="hv-card">
+      <h2>Vẽ vùng, đường</h2>
+      <p class="muted small">Như <i>Add Polygon / Add Path</i> của Google Earth Pro: bấm nút (hoặc nút trên bản đồ) rồi chạm lên bản đồ để thêm đỉnh — tự bắt vào điểm kết quả và đỉnh hình khác; bấm đúp hoặc <b>✓ Xong</b> để kết thúc. Đặt tên, màu, sửa đỉnh bằng nút ✎ (hoặc chuột phải vào hình). Hình lưu trên máy này, không gửi đi đâu. Xuất <b>KML</b> (Google Earth, WGS84), <b>DXF</b> (AutoCAD) hoặc <b>DGN</b> (MicroStation) — DXF, DGN theo VN-2000, kinh tuyến trục đang chọn ở trên.</p>
+      <div class="row wrap hv-them">
+        <button type="button" id="hv-vung" class="btn" data-hv-ve="vung" aria-pressed="false">⬠ Vẽ vùng</button>
+        <button type="button" id="hv-duong" class="btn" data-hv-ve="duong" aria-pressed="false">〰 Vẽ đường</button>
+      </div>
+      <ul id="hv-ds" class="hv-ds" hidden></ul>
+      <div id="hv-xuat" class="row wrap hv-xuat" hidden>
+        <span class="small muted grow">Xuất các hình đang bật <b id="hv-xuat-so"></b></span>
+        <button type="button" id="hv-kml" class="btn small" title="Google Earth — toạ độ WGS84, giữ màu, độ dày, tên, mô tả">KML</button>
+        <button type="button" id="hv-dxf" class="btn small" title="AutoCAD — toạ độ VN-2000 (kinh tuyến trục đang chọn), lớp VUNG / DUONG / TEN_HINH">DXF</button>
+        <button type="button" id="hv-dgn" class="btn small" title="MicroStation V8 theo file seed — toạ độ VN-2000 (kinh tuyến trục đang chọn)">DGN</button>
+      </div>
+    </section>
+
     <section class="card" id="lf-card">
       <h2>Lớp từ file</h2>
       <p class="muted small">Mở file <b>KML, KMZ</b> (Google Earth), <b>DWG, DXF</b> (AutoCAD), <b>DGN</b> (MicroStation V7, V8) hoặc <b>ảnh bay / ảnh trực giao</b> (<b>GeoTIFF</b> .tif; ảnh .tif/.jpg/.png kèm file world .tfw/.jgw/.pgw, overview .ovr — chọn cùng lúc; hoặc <b>gói ảnh .pmtiles</b> xuất bằng nút 📦 — nhẹ, mở nhanh trên điện thoại) để chồng lên bản đồ — bấm nút hoặc kéo thả file vào bản đồ. Toạ độ VN-2000: chọn kinh tuyến trục khi mở. File chỉ đọc trên máy bạn, không tải lên đâu cả.</p>
@@ -236,6 +253,7 @@
     <dialog id="dgn-dlg" class="lf-dlg dgn-dlg" aria-labelledby="dgn-tieude">
       <h3 id="dgn-tieude">⬇ Xuất DGN MicroStation V8 theo file seed</h3>
       <p class="muted small" id="dgn-mota-kq" hidden>Ghi các điểm ở bảng <b>Kết quả</b> (theo tuỳ chọn “Chỉ xuất điểm trong khung bản đồ”) vào <b>bản sao của file seed V8</b>: giữ nguyên bảng level, font, bảng màu, đơn vị và gốc toạ độ của seed. Toạ độ VN-2000 lấy đúng như bảng (X Bắc, Y Đông), không tính lại. File tạo ngay trên máy này, không gửi đi đâu.</p>
+      <p class="muted small" id="dgn-mota-hinh" hidden>Ghi các hình đang bật ở mục <b>Vẽ vùng, đường</b> vào <b>bản sao của file seed V8</b>: giữ nguyên bảng level, font, bảng màu, đơn vị và gốc toạ độ của seed. Vùng → Shape, đường → LineString, tên hình → chữ căn giữa; màu, độ dày theo từng hình. Toạ độ VN-2000 đổi bằng thuật toán của ứng dụng với kinh tuyến trục đang chọn. File tạo ngay trên máy này, không gửi đi đâu.</p>
       <p class="muted small" id="dgn-mota-lop">Ghi các lớp đang mở (KML, KMZ, DWG, DXF, DGN — không gồm ảnh trực giao) vào <b>bản sao của file seed V8</b>: giữ nguyên bảng level, font, bảng màu, đơn vị và gốc toạ độ của seed. Toạ độ VN-2000; bản vẽ cùng kinh tuyến trục lấy thẳng toạ độ gốc, lớp KML/WGS84 đổi bằng thuật toán của ứng dụng. File tạo ngay trên máy này, không gửi đi đâu.</p>
       <div class="row dgn-seed"><span id="dgn-seed-tt" class="grow small"></span><button type="button" id="dgn-seed-chon" class="btn small ghost">Chọn file seed .dgn…</button></div>
       <input type="file" id="dgn-seed-input" accept=".dgn" hidden>
@@ -247,6 +265,24 @@
       <div class="row lf-dlg-nut">
         <button type="button" id="dgn-huy" class="btn ghost">Đóng</button>
         <button type="button" id="dgn-xuat" class="btn primary">Xuất file DGN</button>
+      </div>
+    </dialog>
+
+    <dialog id="hv-dlg" class="lf-dlg hv-dlg" aria-labelledby="hv-tieude">
+      <h3 id="hv-tieude">Thuộc tính hình</h3>
+      <label class="field"><span>Tên</span><input id="hv-ten" type="text" maxlength="120" autocomplete="off"></label>
+      <label class="field"><span>Mô tả</span><textarea id="hv-mota" rows="2" maxlength="2000"></textarea></label>
+      <div class="row wrap hv-kieu">
+        <label class="hv-o"><span>Màu đường</span><input id="hv-mau" type="color"></label>
+        <label class="hv-o"><span>Độ dày (px)</span><input id="hv-day" type="number" min="1" max="12" step="1"></label>
+        <label class="hv-o hv-nen-o"><span>Màu nền</span><input id="hv-nen" type="color"></label>
+        <label class="hv-o hv-nen-o grow"><span>Độ đậm nền <b id="hv-dam-gt"></b></span><input id="hv-dam" type="range" min="0" max="100" step="5"></label>
+      </div>
+      <p id="hv-do" class="small hv-do"></p>
+      <div class="row lf-dlg-nut hv-dlg-nut">
+        <button type="button" id="hv-xoa" class="btn ghost hv-xoa">🗑 Xoá hình</button>
+        <button type="button" id="hv-suadinh" class="btn ghost">✎ Sửa đỉnh trên bản đồ</button>
+        <button type="button" id="hv-dong" class="btn primary">Xong</button>
       </div>
     </dialog>
 
@@ -349,6 +385,16 @@
       <summary>Chú giải quy hoạch</summary>
       <ul></ul>
     </details>
+    <div id="hv-thanh" class="hv-thanh" role="dialog" aria-label="Vẽ hình trên bản đồ" hidden>
+      <div class="hv-thanh-dau"><strong id="hv-thanh-tieu"></strong><small id="hv-thanh-goi"></small></div>
+      <div id="hv-thanh-do" class="hv-thanh-do"></div>
+      <div class="hv-thanh-nut">
+        <button type="button" id="hv-bo" class="btn small ghost">↶ Bỏ đỉnh cuối</button>
+        <span class="hv-gian"></span>
+        <button type="button" id="hv-huy" class="btn small ghost">Huỷ</button>
+        <button type="button" id="hv-xong" class="btn small primary">✓ Xong</button>
+      </div>
+    </div>
     <div id="td-ghim" class="td-ghim" role="dialog" aria-label="Đặt vị trí thửa mới" hidden>
       <div class="td-ghim-dau"><strong>📍 Đặt vị trí thửa mới</strong><small>Kéo ghim vàng hoặc chạm vào bản đồ</small></div>
       <div id="td-ghim-td" class="td-ghim-td"></div>
@@ -402,6 +448,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.10c"></script>
+<script src="js/app.js?v=2026.12.10d"></script>
 </body>
 </html>
