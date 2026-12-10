@@ -909,6 +909,10 @@
     window.addEventListener("resize", ap);
   })();
 
+  // Cột trái: ô thông tin khi bấm trên bản đồ, Vị trí của tôi, Lớp bản đồ nằm ở cột trái; nút ẩn / hiện cột trái;
+  // thu gọn phần đầu (docs/js/khungtrai.js)
+  if (VN.khungTraiInit) VN.khungTraiInit(map, { store, toast });
+
   whenStyleReady(() => {
     setBase(base); addPlanningLayer(); loadBasemap();
     // Lớp giá đất 2026 (docs/js/giadat.js)

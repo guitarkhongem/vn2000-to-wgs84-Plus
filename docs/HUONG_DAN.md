@@ -11,6 +11,19 @@ không cần cài đặt.
   bản đồ.
 - **Cỡ chữ:** nút **A−** / **A+** dưới tiêu đề (90 % – 175 %) phóng to chữ trong bảng điều khiển, ô thông
   tin, chú giải và nhãn trên bản đồ. Lựa chọn được nhớ cho lần sau.
+- **Bản đồ không bị che:** mọi thông tin đều nằm ở **bảng điều khiển** (cột trái; điện thoại dọc: dưới bản đồ), trên bản
+  đồ chỉ còn các nút nhỏ:
+  - **📌 Thông tin** — bấm vào thửa đất, điểm, đoạn đường giá đất, vùng quy hoạch, đối tượng của lớp từ file, ảnh 📷…
+    thì ô thông tin hiện ở **đầu bảng điều khiển** (máy tính: luôn dính ở trên dù đang cuộn xuống dưới); trên bản đồ
+    chỉ có **vòng đỏ nhấp nháy** đánh dấu chỗ đang xem. **⌖** đưa bản đồ về chỗ đó, **✕** đóng; bấm chỗ trống trên bản đồ
+    cũng đóng.
+  - **📍 Vị trí của tôi** và khung **🗺 Lớp bản đồ** (Bản đồ / Vệ tinh, Quy hoạch, Giá đất, Thửa đất, độ đậm, chú giải)
+    cũng nằm trong bảng điều khiển; bấm đầu khung *Lớp bản đồ* để thu gọn / mở.
+- **Ẩn / hiện bảng điều khiển:** nút **◀ Ẩn bảng** ở góc trên trái bản đồ (điện thoại dọc: nút **⤢**) giấu hẳn bảng điều
+  khiển cho bản đồ rộng hết màn hình; bấm **☰ Bảng điều khiển** để kéo ra lại. Bảng đang giấu mà bấm vào một thửa / điểm
+  thì bảng **tự kéo ra** và hiện thông tin. Vẫn kéo thanh chia để nới / thu như trên. Ứng dụng nhớ lựa chọn.
+- **Thu gọn phần đầu:** nút **⌃** cạnh *Hướng dẫn* thu phần tên ứng dụng, cỡ chữ còn một dòng (**⌄** để mở lại). Trên
+  điện thoại phần đầu mặc định thu gọn.
 
 Lần đầu mở trang, ứng dụng tự chạy một **ví dụ** (4 góc một thửa đất ở Hướng Hóa) để bạn thấy ngay kết quả.
 
@@ -114,7 +127,7 @@ Bảng **Kết quả** có đủ hai hệ cho mỗi điểm: Tên, X, Y, Vĩ đ�
 
 ## 7. Bản đồ
 
-- **Bản đồ / Vệ tinh / Google** (góc trên trái): đổi nền. *Vệ tinh* là ảnh **Esri**; **Google** là ảnh vệ tinh
+- **Bản đồ / Vệ tinh / Google** (khung *Lớp bản đồ* trong bảng điều khiển): đổi nền. *Vệ tinh* là ảnh **Esri**; **Google** là ảnh vệ tinh
   **Google** (lấy chính thức qua Google Maps Platform — Map Tiles API, ảnh như trên Google Maps; ở nhiều nơi mới và nét
   hơn Esri). Khi dùng Google, góc dưới trái bản đồ ghi **Google Maps** và nguồn ảnh của vùng đang xem (vd *Ảnh ©2026
   Airbus, Maxar Technologies*) — bấm vào để xem đủ. Chỗ Google chưa có ảnh vẫn thấy ảnh Esri bên dưới. Ảnh Google có
@@ -140,8 +153,8 @@ Bảng **Kết quả** có đủ hai hệ cho mỗi điểm: Tên, X, Y, Vĩ đ�
   12/2025/NQ-HĐND ngày 11/12/2025 của HĐND tỉnh Quảng Trị. Trong ô, bấm dòng 🛣 để xem đoạn đường và VT2–VT4; nội dung
   *Sao chép* / *Chia sẻ* cũng kèm các dòng này. Đường gần nhất chưa chắc là đường thửa đất tiếp giáp; vị trí VT1–VT4 của
   thửa do cơ quan có thẩm quyền xác định — **chỉ để tham khảo**.
-- **☰ Lớp bản đồ / Thu gọn** (góc trên bên trái bản đồ): bấm để ẩn / hiện cả nhóm tuỳ chọn *Bản đồ – Vệ tinh*,
-  *Quy hoạch*, *Giá đất*, *Độ đậm lớp phủ* cho đỡ che bản đồ. Ứng dụng nhớ lựa chọn; trên điện thoại mặc định thu gọn.
+- **🗺 Lớp bản đồ** (khung trong bảng điều khiển): bấm đầu khung để thu gọn / mở cả nhóm *Bản đồ – Vệ tinh*,
+  *Quy hoạch*, *Giá đất*, *Thửa đất*, *Độ đậm lớp phủ* và chú giải. Ứng dụng nhớ lựa chọn; trên điện thoại mặc định thu gọn.
 - **Độ đậm lớp phủ** (thanh trượt dưới nút *Giá đất*): giảm độ đậm của lớp **quy hoạch** và **giá đất** để
   nhìn thấy ảnh vệ tinh / bản đồ bên dưới (0 % = trong suốt, 100 % = mặc định). Khi bật *Vệ tinh* mà chỉ thấy
   màu quy hoạch, hãy kéo thanh này xuống khoảng 30–50 % hoặc tắt nút *Quy hoạch*.
@@ -156,7 +169,7 @@ Bảng **Kết quả** có đủ hai hệ cho mỗi điểm: Tên, X, Y, Vĩ đ�
   mới)**, và tỉnh đó được tô hồng trên nền hành chính. Ranh tỉnh lấy từ bản đồ tỷ lệ 1:1.000.000 nên điểm
   **sát ranh tỉnh** (trong vài trăm mét) có thể bị xếp nhầm tỉnh. **Kinh tuyến trục vẫn chọn theo tỉnh cũ**
   (mục 2) — tỉnh mới có thể gồm nhiều tỉnh cũ khác kinh tuyến trục.
-- **Bấm vào dấu + của điểm:** hiện toạ độ hai hệ.
+- **Bấm vào dấu + của điểm:** hiện toạ độ hai hệ (ở ô *📌 Thông tin* đầu bảng điều khiển).
 - **Vòng tròn bán kính:** trong ô thông tin của điểm (bấm dấu + hoặc dòng trong bảng kết quả), gõ bán kính
   (mét, nhận cả dấu phẩy như `25,5`) vào ô **Vòng tròn bán kính** rồi bấm **Vẽ**.
   - Bản đồ vẽ vòng tròn nét đứt màu hồng, **tâm tại điểm đó**, ghi `R = … m` ở mép trên, và tự phóng /
@@ -363,7 +376,7 @@ Tên nguồn cũng hiện ở **góc dưới phải bản đồ** (nút ⓘ) và
 
 Kinh tuyến trục, chiều chuyển đổi, dữ liệu nhập lần trước, nền bản đồ, các ô *Nối điểm*,
 *Chiều dài cạnh*, nút *Quy hoạch* và *Giá đất*, các **hình đã vẽ** (mục 11), **file seed DGN** và tuỳ chọn level khi
-xuất DGN được nhớ cho lần mở sau. Dữ liệu chỉ lưu trên máy bạn, không gửi đi đâu
+xuất DGN, bảng điều khiển **ẩn / hiện**, phần đầu **thu gọn** được nhớ cho lần mở sau. Dữ liệu chỉ lưu trên máy bạn, không gửi đi đâu
 (riêng việc đếm lượt mở ứng dụng ẩn danh — xem mục 15).
 
 ## 14. Xử lý sự cố

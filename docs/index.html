@@ -7,41 +7,43 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.10d">
+<link rel="stylesheet" href="css/style.css?v=2026.12.10e">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.12.10d"></script>
-<script src="js/parse.js?v=2026.12.10d"></script>
-<script src="js/geo.js?v=2026.12.10d"></script>
-<script src="js/export.js?v=2026.12.10d"></script>
-<script src="js/giadat.js?v=2026.12.10d"></script>
-<script src="js/lopfile.js?v=2026.12.10d"></script>
-<script src="js/xuatdgn.js?v=2026.12.10d"></script>
-<script src="js/hinhve.js?v=2026.12.10d"></script>
-<script src="js/anhbay.js?v=2026.12.10d"></script>
-<script src="js/goianh.js?v=2026.12.10d"></script>
-<script src="js/thuadat-config.js?v=2026.12.10d"></script>
-<script src="js/thuadat.js?v=2026.12.10d"></script>
-<script src="js/bangtinh.js?v=2026.12.10d"></script>
-<script src="js/hinhthua.js?v=2026.12.10d"></script>
-<script src="js/trolyhoso.js?v=2026.12.10d"></script>
-<script src="js/chupanh.js?v=2026.12.10d"></script>
-<script src="js/ocrtoado.js?v=2026.12.10d"></script>
-<script src="js/thongke-config.js?v=2026.12.10d"></script>
-<script src="js/thongke.js?v=2026.12.10d"></script>
-<script src="js/google.js?v=2026.12.10d"></script>
+<script src="js/converter.js?v=2026.12.10e"></script>
+<script src="js/parse.js?v=2026.12.10e"></script>
+<script src="js/geo.js?v=2026.12.10e"></script>
+<script src="js/export.js?v=2026.12.10e"></script>
+<script src="js/giadat.js?v=2026.12.10e"></script>
+<script src="js/lopfile.js?v=2026.12.10e"></script>
+<script src="js/xuatdgn.js?v=2026.12.10e"></script>
+<script src="js/hinhve.js?v=2026.12.10e"></script>
+<script src="js/khungtrai.js?v=2026.12.10e"></script>
+<script src="js/anhbay.js?v=2026.12.10e"></script>
+<script src="js/goianh.js?v=2026.12.10e"></script>
+<script src="js/thuadat-config.js?v=2026.12.10e"></script>
+<script src="js/thuadat.js?v=2026.12.10e"></script>
+<script src="js/bangtinh.js?v=2026.12.10e"></script>
+<script src="js/hinhthua.js?v=2026.12.10e"></script>
+<script src="js/trolyhoso.js?v=2026.12.10e"></script>
+<script src="js/chupanh.js?v=2026.12.10e"></script>
+<script src="js/ocrtoado.js?v=2026.12.10e"></script>
+<script src="js/thongke-config.js?v=2026.12.10e"></script>
+<script src="js/thongke.js?v=2026.12.10e"></script>
+<script src="js/google.js?v=2026.12.10e"></script>
 </head>
 <body>
 <div class="layout">
-  <aside class="panel" aria-label="Bảng điều khiển">
+  <aside class="panel" id="panel" aria-label="Bảng điều khiển">
     <header class="brand">
       <img src="assets/logo.jpg" alt="" width="44" height="44">
       <div class="grow">
         <h1>VN2000 ⇄ WGS84</h1>
         <p>Bất động sản huyện Hướng Hóa</p>
       </div>
-      <a class="btn small help" href="huong-dan.html" title="Hướng dẫn sử dụng">? Hướng dẫn</a>
+      <a class="btn small help" href="huong-dan.html" title="Hướng dẫn sử dụng">?<span class="help-chu"> Hướng dẫn</span></a>
+      <button type="button" id="dau-nut" class="btn small dau-nut" aria-expanded="true" title="Thu gọn phần đầu (tên ứng dụng, cỡ chữ)" aria-label="Thu gọn phần đầu">⌃</button>
     </header>
     <div class="fs-ctl" role="group" aria-label="Cỡ chữ">
       <span>Cỡ chữ</span>
@@ -50,10 +52,88 @@
       <button type="button" class="btn small" id="fs-up" title="Chữ to hơn">A+</button>
     </div>
 
+    <!-- Thông tin khi bấm trên bản đồ, Vị trí của tôi: hiện ở cột trái (docs/js/khungtrai.js) -->
+    <div id="tt-vung" class="tt-vung">
+    <section class="card tt-the" id="tt-the" hidden aria-live="polite">
+      <div class="tt-dau"><h2>📌 Thông tin</h2>
+        <button type="button" id="tt-toi" class="btn small" title="Đưa bản đồ tới vị trí đang xem" aria-label="Tới vị trí trên bản đồ">⌖</button>
+        <button type="button" id="tt-dong" class="btn small" title="Đóng" aria-label="Đóng thông tin">✕</button></div>
+      <div id="tt-noi" class="tt-noi"></div>
+    </section>
+    <div id="geo-info" class="card geo-info" role="status" hidden>
+      <div class="geo-head"><strong>📍 Vị trí của tôi</strong>
+        <button type="button" id="geo-chup" title="Chụp ảnh có in toạ độ">📷 Chụp ảnh</button>
+        <button type="button" id="geo-share" title="Chia sẻ vị trí (Zalo, tin nhắn…) — người nhận bấm là Google Maps chỉ đường">🔗 Chia sẻ</button>
+        <button type="button" id="geo-copy" title="Sao chép toạ độ">Sao chép</button>
+        <button type="button" id="geo-close" class="geo-x" title="Đóng" aria-label="Đóng">×</button></div>
+      <div id="geo-body"></div>
+    </div>
+    </div>
+
     <section class="card td-kq-the" id="td-kq-the" hidden aria-live="polite">
       <div class="td-kq-the-dau"><h2>🔎 Kết quả tìm thửa</h2><button type="button" id="td-kq-dong" class="btn small" title="Xoá ô tìm và bộ lọc tờ / thửa, hiện lại mọi thửa">✕ Bỏ tìm</button></div>
       <div id="ht-lt-kq" class="ht-lt-kq" hidden></div>
       <div id="td-kq" class="td-kq" hidden></div>
+    </section>
+
+    <section id="map-ctl" class="card map-ctl" aria-label="Lớp bản đồ">
+    <button type="button" id="ctl-toggle" class="ctl-toggle" aria-expanded="true" aria-controls="ctl-body"
+            title="Thu gọn / mở các tuỳ chọn bản đồ"><span class="ctl-ico" aria-hidden="true">🗺</span><span class="ctl-ten">Lớp bản đồ</span><span class="ctl-chev" aria-hidden="true">▾</span></button>
+    <div id="ctl-body" class="ctl-body">
+    <div class="basemap" role="group" aria-label="Nền bản đồ">
+      <button type="button" data-base="osm" aria-pressed="true">Bản đồ</button>
+      <button type="button" data-base="sat" aria-pressed="false" title="Ảnh vệ tinh Esri World Imagery">Vệ tinh</button>
+      <button type="button" data-base="gsat" aria-pressed="false" hidden title="Ảnh vệ tinh Google (Google Maps Platform)">Google</button>
+    </div>
+    <button type="button" id="qh-toggle" class="overlay-toggle" aria-pressed="true" hidden>
+      <span class="swatch" aria-hidden="true"></span>Quy hoạch
+    </button>
+    <button type="button" id="gd-toggle" class="overlay-toggle gd" aria-pressed="true" hidden>
+      <span class="swatch gd" aria-hidden="true"></span>Giá đất
+    </button>
+    <button type="button" id="td-toggle" class="overlay-toggle td" aria-pressed="false" hidden title="Thửa đất (dữ liệu riêng)">
+      <span class="swatch td" aria-hidden="true"></span>Thửa đất
+    </button>
+    <div id="td-hop" class="td-hop" hidden>
+      <div class="td-dong"><span id="td-tt" class="td-tt"></span><button type="button" id="td-an" class="td-nut" aria-pressed="false" aria-label="Ẩn / hiện thửa từ Google Sheets" hidden>👁</button><button type="button" id="td-capnhat" class="td-nut" title="Cập nhật từ Google Sheets" aria-label="Cập nhật">⟳</button></div>
+      <div class="td-dong"><span id="ht-tt" class="td-tt"></span><button type="button" id="ht-nap" class="td-nut" title="Nạp hình thửa (.json.gz tạo từ Shapefile VBDLIS) — chọn 1 hoặc nhiều file xã, hoặc file đã gộp nhiều xã; chỉ lưu trên máy này, không gửi đi đâu" aria-label="Nạp file hình thửa">📂</button></div>
+      <input type="file" id="ht-input" accept=".gz,.json,application/gzip,application/json" multiple hidden>
+      <div id="ht-xa" class="ht-xa" hidden></div>
+      <div id="ht-lt" class="ht-lt" hidden>
+        <div class="ht-lt-dong">
+          <label title="Số tờ bản đồ — nhiều tờ cách nhau dấu phẩy, khoảng dùng gạch ngang: 28, 30-32">Tờ <input type="text" id="ht-lt-to" inputmode="numeric" autocomplete="off" placeholder="vd 28"></label>
+          <label title="Số thửa — nhiều thửa cách nhau dấu phẩy, khoảng dùng gạch ngang: 377, 400-420">Thửa <input type="text" id="ht-lt-th" inputmode="numeric" autocomplete="off" placeholder="377 / 10-20"></label>
+          <button type="button" id="ht-lt-xoa" class="ht-lt-xoa" title="Bỏ lọc tờ / thửa" aria-label="Bỏ lọc tờ / thửa" hidden>✕</button>
+        </div>
+        <div id="ht-lt-tom" class="td-kq-tom" hidden></div>
+      </div>
+      <div class="td-dong"><span id="hb-tt" class="td-tt"></span><button type="button" id="hb-nap" class="td-nut" title="Nhập bảng Excel (.xlsx/.csv) — chọn 1 hoặc nhiều tệp (ứng dụng tự gộp), tự nhận cột Tờ/Thửa làm khoá và cột Nhóm để tô màu, chọn xã trước khi nhập. Chỉ lưu trên máy này" aria-label="Nhập bảng Excel">📑</button></div>
+      <input type="file" id="hb-input" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" multiple hidden>
+      <details id="hb-ct" class="hb-ct" hidden></details>
+      <div class="td-dong"><span id="tl-tt" class="td-tt"></span><button type="button" id="tl-capnhat" class="td-nut" title="Đọc lại Trợ lý hồ sơ — Trợ lý đang chạy trên máy này (localhost:8765), không chạy thì đọc file QuanLyHoSo.xlsx đã liên kết" aria-label="Đọc lại Trợ lý hồ sơ">⟳</button><button type="button" id="tl-tep" class="td-nut" title="Liên kết file QuanLyHoSo.xlsx của Trợ lý hồ sơ (dùng khi Trợ lý không chạy) — chỉ lưu đường liên kết tới file trên máy này, không lưu tên" aria-label="Liên kết file QuanLyHoSo.xlsx">📂</button></div>
+      <input type="file" id="tl-input" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      <div id="ht-nhom" class="ht-nhom" hidden></div>
+      <button type="button" id="td-them" class="td-them">＋ Thêm thửa mới</button>
+      <input id="td-tim" type="search" placeholder="Tìm tên, tờ, thửa…" autocomplete="off" aria-label="Tìm thửa đất">
+      <div id="td-kq-tom" class="td-kq-tom" hidden></div>
+      <button type="button" id="td-xoa" class="td-xoa">Xoá dữ liệu khỏi máy này</button>
+      <button type="button" id="ht-xoa" class="td-xoa" hidden>Xoá hình thửa khỏi máy này</button>
+      <button type="button" id="hb-xoa" class="td-xoa" hidden>Xoá bảng Excel khỏi máy này</button>
+      <button type="button" id="tl-xoa" class="td-xoa" hidden>Gỡ liên kết Trợ lý hồ sơ</button>
+    </div>
+    <label class="opacity-ctl" title="Độ đậm của lớp quy hoạch và giá đất trên nền bản đồ / ảnh vệ tinh">
+      <span>Độ đậm lớp phủ <b id="overlay-opacity-val">100%</b></span>
+      <input id="overlay-opacity" type="range" min="0" max="100" step="5" value="100">
+    </label>
+      <details id="gd-legend" class="legend gd-legend" hidden>
+        <summary>Giá đất ở VT1 (đ/m²)</summary>
+        <ul></ul>
+      </details>
+      <details id="legend" class="legend" hidden>
+        <summary>Chú giải quy hoạch</summary>
+        <ul></ul>
+      </details>
+    </div>
     </section>
 
     <section class="card">
@@ -326,65 +406,7 @@
 
   <main class="map-wrap">
     <div id="map" aria-label="Bản đồ"></div>
-    <div id="map-ctl" class="map-ctl">
-    <button type="button" id="ctl-toggle" class="ctl-toggle" aria-expanded="true" aria-controls="ctl-body"
-            title="Ẩn / hiện các tuỳ chọn bản đồ"><span class="ctl-ico" aria-hidden="true">☰</span><span class="ctl-mo">Lớp bản đồ</span><span class="ctl-dong">Thu gọn</span></button>
-    <div id="ctl-body" class="ctl-body">
-    <div class="basemap" role="group" aria-label="Nền bản đồ">
-      <button type="button" data-base="osm" aria-pressed="true">Bản đồ</button>
-      <button type="button" data-base="sat" aria-pressed="false" title="Ảnh vệ tinh Esri World Imagery">Vệ tinh</button>
-      <button type="button" data-base="gsat" aria-pressed="false" hidden title="Ảnh vệ tinh Google (Google Maps Platform)">Google</button>
-    </div>
-    <button type="button" id="qh-toggle" class="overlay-toggle" aria-pressed="true" hidden>
-      <span class="swatch" aria-hidden="true"></span>Quy hoạch
-    </button>
-    <button type="button" id="gd-toggle" class="overlay-toggle gd" aria-pressed="true" hidden>
-      <span class="swatch gd" aria-hidden="true"></span>Giá đất
-    </button>
-    <button type="button" id="td-toggle" class="overlay-toggle td" aria-pressed="false" hidden title="Thửa đất (dữ liệu riêng)">
-      <span class="swatch td" aria-hidden="true"></span>Thửa đất
-    </button>
-    <div id="td-hop" class="td-hop" hidden>
-      <div class="td-dong"><span id="td-tt" class="td-tt"></span><button type="button" id="td-an" class="td-nut" aria-pressed="false" aria-label="Ẩn / hiện thửa từ Google Sheets" hidden>👁</button><button type="button" id="td-capnhat" class="td-nut" title="Cập nhật từ Google Sheets" aria-label="Cập nhật">⟳</button></div>
-      <div class="td-dong"><span id="ht-tt" class="td-tt"></span><button type="button" id="ht-nap" class="td-nut" title="Nạp hình thửa (.json.gz tạo từ Shapefile VBDLIS) — chọn 1 hoặc nhiều file xã, hoặc file đã gộp nhiều xã; chỉ lưu trên máy này, không gửi đi đâu" aria-label="Nạp file hình thửa">📂</button></div>
-      <input type="file" id="ht-input" accept=".gz,.json,application/gzip,application/json" multiple hidden>
-      <div id="ht-xa" class="ht-xa" hidden></div>
-      <div id="ht-lt" class="ht-lt" hidden>
-        <div class="ht-lt-dong">
-          <label title="Số tờ bản đồ — nhiều tờ cách nhau dấu phẩy, khoảng dùng gạch ngang: 28, 30-32">Tờ <input type="text" id="ht-lt-to" inputmode="numeric" autocomplete="off" placeholder="vd 28"></label>
-          <label title="Số thửa — nhiều thửa cách nhau dấu phẩy, khoảng dùng gạch ngang: 377, 400-420">Thửa <input type="text" id="ht-lt-th" inputmode="numeric" autocomplete="off" placeholder="377 / 10-20"></label>
-          <button type="button" id="ht-lt-xoa" class="ht-lt-xoa" title="Bỏ lọc tờ / thửa" aria-label="Bỏ lọc tờ / thửa" hidden>✕</button>
-        </div>
-        <div id="ht-lt-tom" class="td-kq-tom" hidden></div>
-      </div>
-      <div class="td-dong"><span id="hb-tt" class="td-tt"></span><button type="button" id="hb-nap" class="td-nut" title="Nhập bảng Excel (.xlsx/.csv) — chọn 1 hoặc nhiều tệp (ứng dụng tự gộp), tự nhận cột Tờ/Thửa làm khoá và cột Nhóm để tô màu, chọn xã trước khi nhập. Chỉ lưu trên máy này" aria-label="Nhập bảng Excel">📑</button></div>
-      <input type="file" id="hb-input" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" multiple hidden>
-      <details id="hb-ct" class="hb-ct" hidden></details>
-      <div class="td-dong"><span id="tl-tt" class="td-tt"></span><button type="button" id="tl-capnhat" class="td-nut" title="Đọc lại Trợ lý hồ sơ — Trợ lý đang chạy trên máy này (localhost:8765), không chạy thì đọc file QuanLyHoSo.xlsx đã liên kết" aria-label="Đọc lại Trợ lý hồ sơ">⟳</button><button type="button" id="tl-tep" class="td-nut" title="Liên kết file QuanLyHoSo.xlsx của Trợ lý hồ sơ (dùng khi Trợ lý không chạy) — chỉ lưu đường liên kết tới file trên máy này, không lưu tên" aria-label="Liên kết file QuanLyHoSo.xlsx">📂</button></div>
-      <input type="file" id="tl-input" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
-      <div id="ht-nhom" class="ht-nhom" hidden></div>
-      <button type="button" id="td-them" class="td-them">＋ Thêm thửa mới</button>
-      <input id="td-tim" type="search" placeholder="Tìm tên, tờ, thửa…" autocomplete="off" aria-label="Tìm thửa đất">
-      <div id="td-kq-tom" class="td-kq-tom" hidden></div>
-      <button type="button" id="td-xoa" class="td-xoa">Xoá dữ liệu khỏi máy này</button>
-      <button type="button" id="ht-xoa" class="td-xoa" hidden>Xoá hình thửa khỏi máy này</button>
-      <button type="button" id="hb-xoa" class="td-xoa" hidden>Xoá bảng Excel khỏi máy này</button>
-      <button type="button" id="tl-xoa" class="td-xoa" hidden>Gỡ liên kết Trợ lý hồ sơ</button>
-    </div>
-    <label class="opacity-ctl" title="Độ đậm của lớp quy hoạch và giá đất trên nền bản đồ / ảnh vệ tinh">
-      <span>Độ đậm lớp phủ <b id="overlay-opacity-val">100%</b></span>
-      <input id="overlay-opacity" type="range" min="0" max="100" step="5" value="100">
-    </label>
-    </div>
-    </div>
-    <details id="gd-legend" class="legend gd-legend" hidden>
-      <summary>Giá đất ở VT1 (đ/m²)</summary>
-      <ul></ul>
-    </details>
-    <details id="legend" class="legend" hidden>
-      <summary>Chú giải quy hoạch</summary>
-      <ul></ul>
-    </details>
+    <button type="button" id="cot-nut" class="cot-nut" aria-controls="panel" aria-expanded="true" title="Ẩn bảng điều khiển — bản đồ rộng hết màn hình"><span class="cot-ico" aria-hidden="true">◀</span><span class="cot-chu">Ẩn bảng</span></button>
     <div id="hv-thanh" class="hv-thanh" role="dialog" aria-label="Vẽ hình trên bản đồ" hidden>
       <div class="hv-thanh-dau"><strong id="hv-thanh-tieu"></strong><small id="hv-thanh-goi"></small></div>
       <div id="hv-thanh-do" class="hv-thanh-do"></div>
@@ -404,14 +426,6 @@
         <button type="button" id="td-ghim-huy" class="btn small ghost">Huỷ</button>
         <button type="button" id="td-ghim-chot" class="btn small primary">Chốt vị trí</button>
       </div>
-    </div>
-    <div id="geo-info" class="geo-info" role="status" hidden>
-      <div class="geo-head"><strong>📍 Vị trí của tôi</strong>
-        <button type="button" id="geo-chup" title="Chụp ảnh có in toạ độ">📷 Chụp ảnh</button>
-        <button type="button" id="geo-share" title="Chia sẻ vị trí (Zalo, tin nhắn…) — người nhận bấm là Google Maps chỉ đường">🔗 Chia sẻ</button>
-        <button type="button" id="geo-copy" title="Sao chép toạ độ">Sao chép</button>
-        <button type="button" id="geo-close" class="geo-x" title="Đóng" aria-label="Đóng">×</button></div>
-      <div id="geo-body"></div>
     </div>
     <dialog id="ocr-dlg" class="ca-dlg ocr-dlg">
       <h3>Nhận dạng toạ độ từ ảnh</h3>
@@ -448,6 +462,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.10d"></script>
+<script src="js/app.js?v=2026.12.10e"></script>
 </body>
 </html>
