@@ -151,16 +151,17 @@
     return state.rows.slice().sort((a, b) => VN.comparePointNames(a.name, b.name));
   }
 
-  function textOut() {
+  function textOut(rows = state.rows) {
     return state.dir === "vn2wgs"
-      ? state.rows.map((r) => `${r.name} ${r.lat} ${r.lon} ${r.hw}`).join("\n")
-      : state.rows.map((r) => `${r.name} ${r.x} ${r.y} ${r.h}`).join("\n");
+      ? rows.map((r) => `${r.name} ${r.lat} ${r.lon} ${r.hw}`).join("\n")
+      : rows.map((r) => `${r.name} ${r.x} ${r.y} ${r.h}`).join("\n");
   }
 
   function renderTable() {
     const card = $("results-card");
     card.hidden = state.rows.length === 0;
     $("count").textContent = state.rows.length ? `(${state.rows.length} điểm)` : "";
+    capNhatKhung();
     const vn = state.dir === "vn2wgs";
     $("table").querySelector("tbody").innerHTML = state.rows.map((r, i) => `
       <tr data-i="${i}">
@@ -179,13 +180,39 @@
     popupFor(r).addTo(map);
   });
 
+  // ---- Xuất tất cả, hoặc chỉ các điểm đang nằm trong khung bản đồ (phóng / kéo bản đồ tới vùng cần xuất, như khung đang xem)
+  const khungBox = $("xuat-khung");
+  function trongKhung() {
+    let b;
+    try { b = map.getBounds(); } catch (_) { return state.rows; }      // bản đồ chưa dựng xong
+    return state.rows.filter((r) => b.contains([r.lon, r.lat]));
+  }
+  function rowsXuat() {
+    const rs = khungBox.checked ? trongKhung() : state.rows;
+    if (!rs.length) toast("Không có điểm nào trong khung bản đồ — phóng / kéo bản đồ tới vùng cần xuất");
+    return rs;
+  }
+  function capNhatKhung() {
+    $("xuat-khung-so").textContent = khungBox.checked && state.rows.length ? `${trongKhung().length}/${state.rows.length} điểm` : "";
+  }
+  // tên file: points.csv; xuất theo khung → points_Pt1249-Pt1262.csv (tên điểm đầu – cuối)
+  function tenFile(goc, duoi, rs) {
+    if (!khungBox.checked) return goc + duoi;
+    const ds = rs.map((r) => String(r.name)).sort(VN.comparePointNames);
+    const sach = (s) => s.replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 40);
+    return `${goc}_${sach(ds[0])}${ds.length > 1 ? "-" + sach(ds[ds.length - 1]) : ""}${duoi}`;
+  }
+  khungBox.checked = store.get("xuatKhung", "0") === "1";
+  khungBox.addEventListener("change", () => { store.set("xuatKhung", khungBox.checked ? "1" : "0"); capNhatKhung(); });
+
   $("copy").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(textOut()); toast("Đã sao chép kết quả"); }
+    const rs = rowsXuat(); if (!rs.length) return;
+    try { await navigator.clipboard.writeText(textOut(rs)); toast(`Đã sao chép ${rs.length} điểm`); }
     catch (_) { toast("Trình duyệt chặn sao chép"); }
   });
-  $("dl-csv").addEventListener("click", () => VN.download("points.csv", VN.toCsv(state.rows), "text/csv;charset=utf-8"));
-  $("dl-kml").addEventListener("click", () => VN.download("points.kml", VN.toKml(state.rows), "application/vnd.google-earth.kml+xml"));
-  $("dl-dxf").addEventListener("click", () => VN.download("toado_vn2000.dxf", VN.toDxf(state.rows), "application/dxf"));
+  $("dl-csv").addEventListener("click", () => { const rs = rowsXuat(); if (rs.length) VN.download(tenFile("points", ".csv", rs), VN.toCsv(rs), "text/csv;charset=utf-8"); });
+  $("dl-kml").addEventListener("click", () => { const rs = rowsXuat(); if (rs.length) VN.download(tenFile("points", ".kml", rs), VN.toKml(rs), "application/vnd.google-earth.kml+xml"); });
+  $("dl-dxf").addEventListener("click", () => { const rs = rowsXuat(); if (rs.length) VN.download(tenFile("toado_vn2000", ".dxf", rs), VN.toDxf(rs), "application/dxf"); });
 
   // ---------------- Thửa đất: nối điểm, cạnh, diện tích ----------------
   const joinBox = $("join"), lengthsBox = $("lengths");
@@ -284,6 +311,7 @@
   VN.map = map;   // để gỡ lỗi từ console
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
+  map.on("moveend", capNhatKhung);                         // số điểm trong khung (Xuất: chỉ điểm trong khung bản đồ)
   // Ảnh vệ tinh Google chính thức (Map Tiles API) — docs/js/google.js; lỗi / hết hạn mức thì về ảnh Esri
   if (VN.googleInit) VN.googleInit(map, { toast, veEsri: () => setBase("sat") });
 

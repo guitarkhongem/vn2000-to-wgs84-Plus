@@ -211,6 +211,9 @@ tbody tr:hover { background: var(--accent-soft); }
 .vn-lbl.bien small { display: block; font-size: 10px; font-weight: 600; letter-spacing: 0; }
 .vn-lbl.nuoc { font: 600 12px Georgia, serif; color: #b71c1c; letter-spacing: .15em; text-shadow: none; }
 .tinh-moi { margin: 6px 0 8px; font-size: 13px; }
+/* Kết quả: chỉ xuất các điểm trong khung bản đồ */
+.xuat-khung { display: flex; align-items: center; gap: 6px; margin: 4px 0 2px; font-size: 13px; color: var(--muted, #666); cursor: pointer; }
+.xuat-khung b { color: var(--fg, #16181d); font-weight: 600; }
 .tinh-moi small { color: var(--muted, #666); }
 .credits .sources summary { cursor: pointer; font-weight: 600; }
 .credits .sources ul { margin: 4px 0; padding-left: 18px; }
