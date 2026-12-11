@@ -411,7 +411,39 @@ gắn ảnh vào điểm.
 - **Xoá mốc:** nút **🗑 Xoá mốc** trong hộp sửa (xoá cả ảnh của mốc). Sổ mốc nằm trong trình duyệt của máy này: xoá dữ liệu
   trang web là mất — nên **xuất KMZ kèm ảnh** định kỳ để sao lưu.
 
-## 13. Nguồn dữ liệu
+## 13. Ghi lộ trình (tracklog)
+
+Mục **Ghi lộ trình** trong bảng điều khiển, hoặc nút **●** (đường chấm có chấm đỏ) ở cột nút bên phải bản đồ: ghi đường
+đi bằng **GPS của điện thoại** — đi bộ quanh thửa để ước diện tích, hoặc theo một tuyến đường.
+
+- **Trước khi ghi** chọn *Ghi điểm khi đi được* (1 / 2 / 5 / 10 m, mặc định 2 m) và *Bỏ điểm GPS sai số trên* (10 / 20 /
+  30 / 50 m, mặc định 30 m). Điểm GPS sai số lớn hơn ngưỡng, hay "nhảy" bất thường (> 60 m/giây) không được ghi.
+- **Bấm ● Bắt đầu ghi lộ trình** (trình duyệt hỏi quyền vị trí lần đầu → *Cho phép*). Thanh ở **đầu bản đồ** hiện đồng
+  hồ, số điểm, chiều dài, **diện tích tạm tính** và sai số GPS; bản đồ tự đi theo vị trí (kéo bản đồ thì thôi, bấm
+  **⌖ Theo tôi** để theo lại). Nút **⏸ Tạm dừng / ▶ Tiếp tục** — đoạn đi trong lúc tạm dừng không tính vào chiều dài;
+  **Huỷ** bỏ lộ trình đang ghi; **⏹ Kết thúc** để xong.
+- **Giữ màn hình mở khi ghi**: ứng dụng xin giữ màn hình sáng; tắt màn hình hay chuyển sang ứng dụng khác thì trình
+  duyệt ngừng nhận GPS (đoạn đó thành đường thẳng). Lộ trình đang ghi được lưu dần trên máy — lỡ tải lại trang / đóng
+  trình duyệt thì mở lại ứng dụng, thanh hiện *Đang tạm dừng*, bấm **▶ Tiếp tục** hoặc **⏹ Kết thúc**.
+- **Kết thúc** → lộ trình được lưu trong danh sách của mục, và khung **📌 Thông tin** ở **đầu cột trái** (điện thoại:
+  dưới bản đồ) hiện thời gian, chiều dài, số điểm, sai số GPS trung bình và **diện tích** (m², ha) — tính khi **nối điểm
+  cuối về điểm đầu**, trên **mặt phẳng VN-2000 theo kinh tuyến trục đang chọn** (đổi bằng thuật toán của ứng dụng), kèm
+  diện tích trên elipxoit WGS84 và chu vi. Điểm cuối cách điểm đầu trên 10 m thì có cảnh báo. Ngay dưới là **2 lựa chọn**:
+  - **💾 Lưu vào máy** — chọn định dạng rồi bấm *Lưu file*: **KML** (Google Earth: đường đi + vùng có ghi diện tích),
+    **GPX** (ứng dụng GPS, Garmin, OsmAnd…), **CSV** (Excel: từng điểm, giờ, vĩ độ, kinh độ, sai số, X, Y VN-2000),
+    **Ảnh sơ đồ PNG** (đường đi, vùng, diện tích, thước tỉ lệ, hướng Bắc). File vào thư mục *Tải về / Downloads*.
+  - **📤 Gửi — ✉ Gmail / 💬 Zalo**:
+    - **điện thoại**: mở **bảng chia sẻ của máy** kèm ảnh sơ đồ, file CSV (và KML nếu máy cho) cùng nội dung tóm tắt —
+      chạm **Gmail** hoặc **Zalo** trong bảng. (Trình duyệt không tự mở thẳng Gmail / Zalo kèm file được; Chrome trên
+      Android không cho chia sẻ file .kml — cần KML thì dùng *Lưu vào máy* rồi gửi file.)
+    - **máy tính**: *Gmail* mở thư mới trên Gmail có sẵn tiêu đề và nội dung, đồng thời tải file KML về để kéo vào thư;
+      *Zalo* chép **ảnh sơ đồ** vào bộ nhớ tạm — mở Zalo, dán (Ctrl+V) — và tải file KML để gửi kèm.
+- **Danh sách**: bấm tên để mở lại khung thông tin (lưu, gửi lại, **đổi tên** ngay ô tên, xoá); ô tick bật / tắt trên bản
+  đồ; bấm đường tím trên bản đồ cũng mở khung. Đổi kinh tuyến trục ở trên thì diện tích VN-2000 tính lại.
+- **Lưu ý độ chính xác:** GPS điện thoại sai vài mét (dưới tán cây, sát nhà cao còn hơn); diện tích chỉ để **tham khảo**,
+  không thay số liệu đo đạc địa chính. Đi chậm, đứng vài giây ở mỗi góc thửa cho kết quả tốt hơn.
+
+## 14. Nguồn dữ liệu
 
 | Dữ liệu | Nguồn | Ghi chú |
 |---|---|---|
@@ -426,20 +458,21 @@ gắn ảnh vào điểm.
 | Ảnh bay / ảnh trực giao | **File của chính người dùng** (mục *Lớp từ file*) — chỉ đọc trên máy, không tải lên mạng; bộ đọc TIFF / GeoTIFF do ứng dụng tự viết (không thư viện ngoài) | Tên file ghi ở góc bản đồ khi bật. Mục 10 |
 | Định dạng gói ảnh .pmtiles | **Đặc tả PMTiles phiên bản 3** của Protomaps — github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md (mã ô theo đường Hilbert, thư mục ô, giá trị thử); bộ ghi / đọc do ứng dụng tự viết theo đặc tả | Ảnh trong gói là ảnh của người dùng, vẽ bằng thuật toán của ứng dụng. Mục 10 |
 | Bộ đọc DWG | **LibreDWG** (GNU, GPL-3.0) bản WebAssembly *@mlightcad/libredwg-web 0.9.4* (GPL-2.0), tải từ jsDelivr khi mở file .dwg | Không nằm trong mã nguồn ứng dụng. Mục 10 |
-| Vị trí lượt truy cập (tab Thống kê, chỉ chủ ứng dụng thấy) | **Cloudflare** — quốc gia, thành phố ước tính theo địa chỉ mạng (`request.cf` của Cloudflare Workers) | Mức thành phố, có thể lệch; không lưu IP. Mục 16 |
+| Vị trí lượt truy cập (tab Thống kê, chỉ chủ ứng dụng thấy) | **Cloudflare** — quốc gia, thành phố ước tính theo địa chỉ mạng (`request.cf` của Cloudflare Workers) | Mức thành phố, có thể lệch; không lưu IP. Mục 17 |
 | Mốc trong *Quản lý mốc* | **Người dùng nhập** (gõ tay, file, bảng Kết quả), **GPS của thiết bị** hoặc **chọn trên bản đồ** — nguồn toạ độ ghi theo từng mốc (ô *Nguồn toạ độ*); cách tổ chức tham khảo trang *Mốc đo* của **App ĐĐBĐ** (TS. Nguyễn Tuấn Anh; tài liệu hội thảo App ĐĐBĐ đăng trên makeinvietnam.mic.gov.vn) | Chỉ lưu trên máy người dùng. Biểu tượng tam giác trong file KML là biểu tượng *shapes/triangle* có sẵn của Google Earth (maps.google.com/mapfiles/kml). Mục 12 |
+| Lộ trình trong *Ghi lộ trình* | **GPS của thiết bị** người dùng (Geolocation API của trình duyệt, độ chính xác cao) | Chỉ lưu trên máy người dùng; chỉ ra ngoài khi người dùng bấm Gửi (qua Gmail / Zalo họ chọn). Mục 13 |
 | Công thức chuyển đổi | Trần Trung Anh, Quách Mạnh Tuấn — *Công tác tính chuyển toạ độ trong công nghệ máy bay không người lái có định vị tâm chụp chính xác*, Hội nghị KH Quốc gia về Công nghệ Địa không gian | |
 
 Tên nguồn cũng hiện ở **góc dưới phải bản đồ** (nút ⓘ) và cuối bảng điều khiển (*Nguồn dữ liệu bản đồ*).
 
-## 14. Ứng dụng tự nhớ
+## 15. Ứng dụng tự nhớ
 
 Kinh tuyến trục, chiều chuyển đổi, dữ liệu nhập lần trước, nền bản đồ, các ô *Nối điểm*,
-*Chiều dài cạnh*, nút *Quy hoạch* và *Giá đất*, các **hình đã vẽ** (mục 11), **sổ mốc và ảnh mốc** (mục 12), **file seed DGN** và tuỳ chọn level khi
+*Chiều dài cạnh*, nút *Quy hoạch* và *Giá đất*, các **hình đã vẽ** (mục 11), **sổ mốc và ảnh mốc** (mục 12), **các lộ trình đã ghi** và lộ trình đang ghi dở (mục 13), **file seed DGN** và tuỳ chọn level khi
 xuất DGN, bảng điều khiển **ẩn / hiện**, phần đầu **thu gọn** được nhớ cho lần mở sau. Dữ liệu chỉ lưu trên máy bạn, không gửi đi đâu
-(riêng việc đếm lượt mở ứng dụng ẩn danh — xem mục 16).
+(riêng việc đếm lượt mở ứng dụng ẩn danh — xem mục 17).
 
-## 15. Xử lý sự cố
+## 16. Xử lý sự cố
 
 | Hiện tượng | Nguyên nhân thường gặp |
 |---|---|
@@ -451,9 +484,12 @@ xuất DGN, bảng điều khiển **ẩn / hiện**, phần đầu **thu gọn*
 | Lớp quy hoạch không hiện | Zoom quá xa — phóng to tới mức 10 trở lên (ranh thửa từ mức 12) |
 | Điện thoại báo "Chỉ mở được file .kml, .kmz, .dxf, .dgn, .dwg" khi mở file .pmtiles | Trang trên điện thoại còn là bản cũ — kéo trang xuống để tải lại (hoặc đóng tab, mở lại). Bản mới có dòng "…hoặc gói ảnh .pmtiles…" trong mục *Lớp từ file* |
 | Điện thoại: bấm *Thêm file* chọn ảnh lớn xong phải chờ lâu mới có % | Android đang chép cả file (từ USB OTG, thẻ nhớ, Drive) vào trình duyệt — thanh báo *Đang lấy file…*. Chép ảnh vào bộ nhớ trong, hoặc xuất **gói ảnh .pmtiles** (nút 📦) trên máy tính rồi mở gói trên điện thoại |
+| Lộ trình có đoạn thẳng dài / mất một quãng | Màn hình tắt hoặc chuyển sang ứng dụng khác khi đang ghi — trình duyệt ngừng nhận GPS. Giữ màn hình mở, không chuyển ứng dụng |
+| Thanh ghi lộ trình báo "GPS yếu … chưa ghi" | Sai số GPS lớn hơn ngưỡng đã chọn — ra chỗ thoáng, chờ vài giây, hoặc nới ngưỡng *Bỏ điểm GPS sai số trên* |
+| Bấm *Gửi Gmail / Zalo* trên điện thoại không thấy file KML | Chrome Android không cho chia sẻ file .kml — gửi kèm ảnh sơ đồ + CSV; cần KML thì *Lưu vào máy* rồi gửi file từ thư mục Tải về |
 | Không thấy nút *Google*, hoặc báo "hết hạn mức" | Chủ ứng dụng chưa cài khoá Google, hoặc ảnh Google đã dùng hết hạn mức miễn phí trong ngày — dùng *Vệ tinh* (Esri), hôm sau thử lại |
 
-## 16. Thống kê truy cập
+## 17. Thống kê truy cập
 
 Khi chủ ứng dụng đã bật (dòng ghi chú ở cuối bảng điều khiển cho biết), mỗi lần mở ứng dụng được đếm **1 lượt
 ẩn danh** qua máy chủ Cloudflare của chủ ứng dụng: chỉ ghi ngày, quốc gia, thành phố (do Cloudflare ước tính theo

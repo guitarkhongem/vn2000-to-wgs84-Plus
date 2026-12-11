@@ -790,3 +790,52 @@ tbody tr:hover { background: var(--accent-soft); }
 .mc-tam-chu { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; pointer-events: none; width: 60px; height: 60px; }
 .mc-tam-chu[hidden] { display: none; }
 .mc-tam-chu svg { display: block; filter: drop-shadow(0 0 2px rgba(0,0,0,.45)); }
+
+/* ===== Ghi lộ trình (lotrinh.js) ===== */
+.lt-tuy { margin: 6px 0 8px; gap: 8px 12px; }
+.lt-tuy select { width: auto; }
+.lt-batdau { width: 100%; }
+.lt-ds { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 4px; max-height: 40vh; overflow-y: auto; }
+.lt-ds[hidden] { display: none; }
+.lt-hang { display: flex; align-items: center; gap: 6px; padding: 2px 6px; border-radius: 8px; background: var(--bg); }
+.lt-hang.lt-dang-mo { outline: 2px solid #7048e8; outline-offset: -2px; }
+.lt-hang.lt-tat { opacity: .6; }
+.lt-hang input[type=checkbox] { accent-color: #7048e8; margin: 0; flex: none; }
+.lt-hang-chinh { flex: 1; min-width: 0; display: flex; flex-direction: column; font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 5px 2px; cursor: pointer; line-height: 1.3; }
+.lt-hang-chinh b { font-weight: 600; overflow-wrap: anywhere; }
+.lt-hang-chinh small { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.lt-hang-chinh small b { color: var(--text); }
+/* thanh đang ghi: đầu bản đồ (không đè thanh chọn mốc / vẽ hình ở đáy) */
+.lt-thanh { top: 10px; bottom: auto; width: min(460px, calc(100% - 120px)); border-left: 4px solid #e03131; }
+.lt-thanh.lt-thanh-dung { border-left-color: #f08c00; }
+.lt-thanh #lt-thanh-tieu { color: #e03131; }
+.lt-thanh.lt-thanh-dung #lt-thanh-tieu { color: #d9480f; }
+.lt-gio { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--text) !important; font-size: 13px; }
+.lt-canh { color: #b45309; }
+@media (max-width: 600px) { .lt-thanh { top: 8px; bottom: auto; width: calc(100% - 112px); } .lt-thanh .hv-thanh-dau small.lt-gio { display: inline; } }
+.lt-ctl button { display: flex; align-items: center; justify-content: center; color: #333; }
+.lt-ctl button.lt-dang-ghi { background: #ffe3e3; animation: lt-nhip 1.4s ease-in-out infinite; }
+@keyframes lt-nhip { 50% { background: #ffc9c9; } }
+/* ô thông tin lộ trình (nền trắng như mọi ô thông tin) */
+.lt-pop { display: flex; flex-direction: column; gap: 5px; min-width: 230px; }
+.lt-pop-dau { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+.lt-ten { flex: 1; min-width: 0; font: 600 14px/1.3 system-ui, sans-serif; color: #16181d; background: #fff; border: 1px solid transparent; border-radius: 6px; padding: 3px 6px; }
+.lt-ten:hover, .lt-ten:focus { border-color: #c9ced6; }
+.lt-bang { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.lt-bang th { text-align: left; color: #5d6470; font-weight: 600; padding: 1px 10px 1px 0; white-space: nowrap; vertical-align: top; }
+.lt-bang td { padding: 1px 0; }
+.lt-bang .muted { color: #5d6470; }
+.lt-dt { margin-top: 2px; padding: 8px 10px; border-radius: 8px; background: #fff0f0; color: #c92a2a; font-size: 14px; font-variant-numeric: tabular-nums; }
+.lt-dt b { font-size: 20px; }
+.lt-dt span { color: #5d6470; margin-left: 4px; }
+.lt-dong { color: #5d6470; font-size: 11.5px; }
+.lt-canh { font-size: 12px; }
+.lt-chon { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+.lt-chon-o { border: 1px solid #e2e5ea; border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.lt-chon-nut { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.lt-chon-nut select { width: 100%; padding: 4px 6px; font-size: 12px; background: #fff; color: #16181d; border-color: #c9ced6; }
+.lt-pop .btn { background: #fff; color: #16181d; border-color: #c9ced6; }
+.lt-pop .btn.primary { background: #b30000; color: #fff; border-color: #b30000; }
+.lt-pop .lt-gmail { color: #c5221f; } .lt-pop .lt-zalo { color: #0068ff; }
+.lt-pop-phu { font-size: 11.5px; color: #5d6470; }
+@media (max-width: 420px) { .lt-chon { grid-template-columns: 1fr; } }

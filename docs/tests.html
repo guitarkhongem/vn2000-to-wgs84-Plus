@@ -10,24 +10,25 @@
   #summary { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.12.11a"></script>
-<script src="js/parse.js?v=2026.12.11a"></script>
-<script src="js/geo.js?v=2026.12.11a"></script>
-<script src="js/export.js?v=2026.12.11a"></script>
-<script src="js/giadat.js?v=2026.12.11a"></script>
-<script src="js/lopfile.js?v=2026.12.11a"></script>
-<script src="js/xuatdgn.js?v=2026.12.11a"></script>
-<script src="js/hinhve.js?v=2026.12.11a"></script>
-<script src="js/chupanh.js?v=2026.12.11a"></script>
-<script src="js/ocrtoado.js?v=2026.12.11a"></script>
-<script src="js/thongke.js?v=2026.12.11a"></script>
-<script src="js/google.js?v=2026.12.11a"></script>
-<script src="js/anhbay.js?v=2026.12.11a"></script>
-<script src="js/goianh.js?v=2026.12.11a"></script>
-<script src="js/bangtinh.js?v=2026.12.11a"></script>
-<script src="js/hinhthua.js?v=2026.12.11a"></script>
-<script src="js/trolyhoso.js?v=2026.12.11a"></script>
-<script src="js/mocdo.js?v=2026.12.11a"></script>
+<script src="js/converter.js?v=2026.12.11b"></script>
+<script src="js/parse.js?v=2026.12.11b"></script>
+<script src="js/geo.js?v=2026.12.11b"></script>
+<script src="js/export.js?v=2026.12.11b"></script>
+<script src="js/giadat.js?v=2026.12.11b"></script>
+<script src="js/lopfile.js?v=2026.12.11b"></script>
+<script src="js/xuatdgn.js?v=2026.12.11b"></script>
+<script src="js/hinhve.js?v=2026.12.11b"></script>
+<script src="js/chupanh.js?v=2026.12.11b"></script>
+<script src="js/ocrtoado.js?v=2026.12.11b"></script>
+<script src="js/thongke.js?v=2026.12.11b"></script>
+<script src="js/google.js?v=2026.12.11b"></script>
+<script src="js/anhbay.js?v=2026.12.11b"></script>
+<script src="js/goianh.js?v=2026.12.11b"></script>
+<script src="js/bangtinh.js?v=2026.12.11b"></script>
+<script src="js/hinhthua.js?v=2026.12.11b"></script>
+<script src="js/trolyhoso.js?v=2026.12.11b"></script>
+<script src="js/mocdo.js?v=2026.12.11b"></script>
+<script src="js/lotrinh.js?v=2026.12.11b"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -667,6 +668,38 @@ testAsync("Quản lý mốc: ZIP (KMZ) ghi không nén, đọc lại cả mục 
   new DataView(z2.buffer).setUint16(8, 8, true);                                   // đầu mục: kiểu nén 8
   const cd = z2.length - 22 - 46 - 7; new DataView(z2.buffer).setUint16(cd + 10, 8, true);   // mục lục: kiểu nén 8
   eq(new TextDecoder().decode((await VN.mocZipDoc(z2)).get("doc.kml")), "<kml>nén</kml>", "giải nén deflate");
+});
+
+test("Ghi lộ trình: lọc điểm GPS, chiều dài, diện tích (VN-2000 + elipxoit), GPX / KML / CSV", () => {
+  const k = 106.25, t0 = Date.UTC(2026, 11, 11, 8, 0, 0);
+  const goc = [[1839000, 551000], [1839050, 551000], [1839050, 551050], [1839000, 551050]];
+  const pts = goc.map(([x, y], i) => { const [lat, lon] = VN.vn2000ToWgs84(x, y, 0, k); return [lon, lat, 20, 3 + i, t0 + i * 60000, 0]; });
+  const tk = VN.ltThongKe(pts, k);
+  near(tk.dt, 2500, 0.05, "diện tích hình vuông 50 m (mặt phẳng VN-2000)"); near(tk.dtW, 2500, 3, "diện tích elipxoit gần bằng");
+  near(tk.chuVi, 200, 0.01, "chu vi khép kín"); near(tk.dai, 150, 0.2, "chiều dài đường đi (không khép)"); near(tk.hoKin, 50, 0.01, "điểm cuối cách điểm đầu");
+  near(tk.accTB, 4.5, 1e-9, "sai số GPS trung bình"); eq(tk.soDiem, 4, "số điểm");
+  // đoạn sau tạm dừng: không tính đoạn nối vào chiều dài, diện tích vẫn tính đủ điểm
+  const ngat = pts.map((p, i) => (i === 2 ? [...p.slice(0, 5), 1] : p)), tk2 = VN.ltThongKe(ngat, k);
+  near(tk2.dai, 100, 0.2, "bỏ đoạn nối qua chỗ tạm dừng"); near(tk2.dt, 2500, 0.05, "diện tích không đổi"); eq(VN.ltDoan(ngat).length, 2, "2 đoạn");
+  // lọc điểm
+  const N = VN.ltNhanDiem, a = pts[0];
+  eq(N(null, { lon: a[0], lat: a[1], acc: 5, t: t0 }, { acc: 30 }).nhan, true, "điểm đầu nhận");
+  eq(N(null, { lon: a[0], lat: a[1], acc: 45, t: t0 }, { acc: 30 }).ly, "sai", "sai số > ngưỡng bỏ");
+  eq(N(a, { lon: a[0] + 0.000005, lat: a[1], acc: 5, t: t0 + 5000 }, { cach: 2 }).ly, "gan", "đi < 2 m chưa ghi");
+  eq(N(a, { lon: a[0] + 0.00003, lat: a[1], acc: 5, t: t0 + 5000 }, { cach: 2 }).nhan, true, "đi ≈ 3 m thì ghi");
+  eq(N(a, { lon: a[0] + 0.01, lat: a[1], acc: 5, t: t0 + 1000 }, {}).ly, "nhay", "nhảy ~1 km trong 1 giây bỏ");
+  eq(VN.ltDongHo(3723000), "01:02:03", "đồng hồ");
+  const lt = { id: "x", ten: "Thửa <A> & B", bd: t0, kt: t0 + 180000, tg: 175000, pts: ngat, bo: 2 };
+  const gpx = new DOMParser().parseFromString(VN.ltGpx(lt), "application/xml");
+  eq(gpx.getElementsByTagName("parsererror").length, 0, "GPX hợp lệ"); eq(gpx.getElementsByTagName("trkseg").length, 2, "GPX 2 đoạn"); eq(gpx.getElementsByTagName("trkpt").length, 4, "GPX 4 điểm");
+  eq(gpx.getElementsByTagName("time")[1].textContent, "2026-12-11T08:00:00Z", "GPX giờ UTC");
+  const kml = new DOMParser().parseFromString(VN.ltKml(lt, k), "application/xml");
+  eq(kml.getElementsByTagName("parsererror").length, 0, "KML hợp lệ"); eq(kml.getElementsByTagName("LineString").length, 2, "KML 2 đoạn đường");
+  eq(kml.getElementsByTagName("Polygon").length, 1, "KML vùng diện tích"); eq(/Diện tích 2\.500,0 m²/.test(kml.getElementsByTagName("name")[2].textContent), true, "KML tên vùng có diện tích");
+  const csv = VN.ltCsv(lt, k).replace(/^﻿/, "").trim().split("\r\n");
+  eq(csv.length, 5, "CSV tiêu đề + 4 điểm"); eq(csv[1].split(",").slice(6, 8), ["1839000.000", "551000.000"], "CSV X, Y VN-2000 đúng điểm gốc");
+  const tt = VN.ltTomTat(lt, k);
+  eq(/Diện tích: 2\.500,0 m² \(0,2500 ha\)/.test(tt) && /cách nhau 50,0 m/.test(tt) && /google\.com\/maps\?q=/.test(tt), true, "nội dung gửi: diện tích, khoảng hở, liên kết");
 });
 
 Promise.all(choTest).then(() => {

@@ -7,32 +7,33 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.11a">
+<link rel="stylesheet" href="css/style.css?v=2026.12.11b">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.12.11a"></script>
-<script src="js/parse.js?v=2026.12.11a"></script>
-<script src="js/geo.js?v=2026.12.11a"></script>
-<script src="js/export.js?v=2026.12.11a"></script>
-<script src="js/giadat.js?v=2026.12.11a"></script>
-<script src="js/lopfile.js?v=2026.12.11a"></script>
-<script src="js/xuatdgn.js?v=2026.12.11a"></script>
-<script src="js/hinhve.js?v=2026.12.11a"></script>
-<script src="js/mocdo.js?v=2026.12.11a"></script>
-<script src="js/khungtrai.js?v=2026.12.11a"></script>
-<script src="js/anhbay.js?v=2026.12.11a"></script>
-<script src="js/goianh.js?v=2026.12.11a"></script>
-<script src="js/thuadat-config.js?v=2026.12.11a"></script>
-<script src="js/thuadat.js?v=2026.12.11a"></script>
-<script src="js/bangtinh.js?v=2026.12.11a"></script>
-<script src="js/hinhthua.js?v=2026.12.11a"></script>
-<script src="js/trolyhoso.js?v=2026.12.11a"></script>
-<script src="js/chupanh.js?v=2026.12.11a"></script>
-<script src="js/ocrtoado.js?v=2026.12.11a"></script>
-<script src="js/thongke-config.js?v=2026.12.11a"></script>
-<script src="js/thongke.js?v=2026.12.11a"></script>
-<script src="js/google.js?v=2026.12.11a"></script>
+<script src="js/converter.js?v=2026.12.11b"></script>
+<script src="js/parse.js?v=2026.12.11b"></script>
+<script src="js/geo.js?v=2026.12.11b"></script>
+<script src="js/export.js?v=2026.12.11b"></script>
+<script src="js/giadat.js?v=2026.12.11b"></script>
+<script src="js/lopfile.js?v=2026.12.11b"></script>
+<script src="js/xuatdgn.js?v=2026.12.11b"></script>
+<script src="js/hinhve.js?v=2026.12.11b"></script>
+<script src="js/mocdo.js?v=2026.12.11b"></script>
+<script src="js/lotrinh.js?v=2026.12.11b"></script>
+<script src="js/khungtrai.js?v=2026.12.11b"></script>
+<script src="js/anhbay.js?v=2026.12.11b"></script>
+<script src="js/goianh.js?v=2026.12.11b"></script>
+<script src="js/thuadat-config.js?v=2026.12.11b"></script>
+<script src="js/thuadat.js?v=2026.12.11b"></script>
+<script src="js/bangtinh.js?v=2026.12.11b"></script>
+<script src="js/hinhthua.js?v=2026.12.11b"></script>
+<script src="js/trolyhoso.js?v=2026.12.11b"></script>
+<script src="js/chupanh.js?v=2026.12.11b"></script>
+<script src="js/ocrtoado.js?v=2026.12.11b"></script>
+<script src="js/thongke-config.js?v=2026.12.11b"></script>
+<script src="js/thongke.js?v=2026.12.11b"></script>
+<script src="js/google.js?v=2026.12.11b"></script>
 </head>
 <body>
 <div class="layout">
@@ -245,6 +246,17 @@
         <span class="small muted grow">Xuất <b id="mc-xuat-so"></b> mốc đang lọc</span>
         <button type="button" id="mc-xuat-nut" class="btn small">Xuất TXT, CSV, KML, KMZ, DXF, DGN…</button>
       </div>
+    </section>
+
+    <section class="card" id="lt-card">
+      <h2>Ghi lộ trình <span id="lt-dem" class="muted"></span></h2>
+      <p class="muted small">Đi quanh thửa / theo tuyến, ứng dụng ghi đường đi bằng <b>GPS của điện thoại</b> (hoặc bấm nút <b>●</b> trên bản đồ). Xong hiện chiều dài, <b>diện tích</b> ở khung Thông tin đầu cột trái, rồi chọn <b>lưu file vào máy</b> (KML, GPX, CSV, ảnh sơ đồ) hoặc <b>gửi Gmail, Zalo</b>. Giữ màn hình mở khi ghi — tắt màn hình / chuyển sang ứng dụng khác thì trình duyệt ngừng nhận GPS. Lộ trình lưu trên máy này, chỉ gửi đi khi bạn bấm Gửi.</p>
+      <div class="row wrap lt-tuy">
+        <label class="field"><span>Ghi điểm khi đi được</span><select id="lt-cach"><option value="1">1 m</option><option value="2">2 m</option><option value="5">5 m</option><option value="10">10 m</option></select></label>
+        <label class="field"><span>Bỏ điểm GPS sai số trên</span><select id="lt-acc"><option value="10">10 m</option><option value="20">20 m</option><option value="30">30 m</option><option value="50">50 m</option></select></label>
+      </div>
+      <button type="button" id="lt-batdau" class="btn primary lt-batdau">● Bắt đầu ghi lộ trình</button>
+      <ul id="lt-ds" class="lt-ds" hidden></ul>
     </section>
 
     <section class="card" id="hv-card">
@@ -546,6 +558,17 @@
   <main class="map-wrap">
     <div id="map" aria-label="Bản đồ"></div>
     <button type="button" id="cot-nut" class="cot-nut" aria-controls="panel" aria-expanded="true" title="Ẩn bảng điều khiển — bản đồ rộng hết màn hình"><span class="cot-ico" aria-hidden="true">◀</span><span class="cot-chu">Ẩn bảng</span></button>
+    <div id="lt-thanh" class="hv-thanh lt-thanh" role="status" aria-label="Đang ghi lộ trình" hidden>
+      <div class="hv-thanh-dau"><strong id="lt-thanh-tieu">● Đang ghi lộ trình</strong><small id="lt-thanh-gio" class="lt-gio">00:00:00</small></div>
+      <div id="lt-thanh-do" class="hv-thanh-do"></div>
+      <div class="hv-thanh-nut">
+        <button type="button" id="lt-dung" class="btn small ghost">⏸ Tạm dừng</button>
+        <button type="button" id="lt-theo" class="btn small ghost" title="Bản đồ đi theo vị trí của tôi" hidden>⌖ Theo tôi</button>
+        <span class="hv-gian"></span>
+        <button type="button" id="lt-huy" class="btn small ghost">Huỷ</button>
+        <button type="button" id="lt-xong" class="btn small primary">⏹ Kết thúc</button>
+      </div>
+    </div>
     <div id="mc-tam-chu" class="mc-tam-chu" aria-hidden="true" hidden>
       <svg viewBox="0 0 60 60" width="60" height="60"><g fill="none" stroke-linecap="round"><path d="M30 4v18M30 38v18M4 30h18M38 30h18" stroke="#fff" stroke-width="5"/>
         <path d="M30 4v18M30 38v18M4 30h18M38 30h18" stroke="#e03131" stroke-width="2.2"/><circle cx="30" cy="30" r="3.2" fill="#e03131" stroke="#fff" stroke-width="1.6"/></g></svg>
@@ -615,6 +638,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.11a"></script>
+<script src="js/app.js?v=2026.12.11b"></script>
 </body>
 </html>
