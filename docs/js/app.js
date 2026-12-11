@@ -143,6 +143,7 @@
       });
     }
     state.lon0 = lon0;          // KTT của toạ độ VN-2000 trong bảng (nút xuất DGN ghi kèm)
+    state.dirKq = state.dir;    // chiều đã chuyển của bảng Kết quả (Quản lý mốc: toạ độ gốc là VN-2000 hay WGS84)
     if (!state.rows.length) toast("Không có toạ độ hợp lệ");
     render(true);
   });
@@ -434,6 +435,7 @@
         ${mine.length ? `<ul class="circle-mine">${mine.map((c) =>
           `<li>R = ${fmt(c.r, c.r % 1 ? 2 : 0)} m <button type="button" class="link" data-del="${c.id}">Xoá</button></li>`).join("")}</ul>` : ""}
         <button type="button" class="btn small pt-share" data-share>🔗 Chia sẻ vị trí điểm này</button>
+        ${VN.mocThemTuDiem ? `<button type="button" class="btn small pt-moc" data-moc>△ Lưu thành mốc (Quản lý mốc)</button>` : ""}
         ${VN.thuaDatCo && VN.thuaDatCo() ? `<button type="button" class="btn small td-them-pt" data-td-them>＋ Thêm thông tin thửa đất tại điểm này</button>` : ""}`;
       el.querySelector("form").addEventListener("submit", (e) => {
         e.preventDefault();
@@ -445,6 +447,8 @@
       });
       // chế độ ẩn Thửa đất (docs/js/thuadat.js): thêm dòng thửa mới vào Google Sheets, toạ độ lấy theo điểm này
       el.querySelector("[data-share]").addEventListener("click", () => chiaSeViTri(`Điểm ${r.name}`, r.lat, r.lon));
+      const moc = el.querySelector("[data-moc]");
+      if (moc) moc.addEventListener("click", () => VN.mocThemTuDiem(r, state.lon0, state.dirKq || state.dir));
       const them = el.querySelector("[data-td-them]");
       if (them) them.addEventListener("click", () => { popup.remove(); VN.thuaDatThem([r.lat, r.lon]); });
       el.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
@@ -925,6 +929,9 @@
     if (VN.xuatDgnInit) VN.xuatDgnInit({ escapeHtml, fmt, toast, getLon0 });
     // Vẽ vùng, đường như Google Earth Pro; xuất KML, DXF, DGN (docs/js/hinhve.js)
     if (VN.hinhVeInit) VN.hinhVeInit(map, { escapeHtml, fmt, toast, getLon0, getRows: () => state.rows });
+    // Quản lý mốc: sổ mốc trên máy, ảnh hiện trạng, nhập / xuất theo kinh tuyến trục (docs/js/mocdo.js)
+    if (VN.mocDoInit) VN.mocDoInit(map, { escapeHtml, fmt, toast, getLon0, store, viTri: () => geoPos,
+      getKq: () => ({ rows: state.rows, lon0: state.lon0, dir: state.dirKq || state.dir }) });
     // Thống kê truy cập — tab chỉ hiện cho chủ ứng dụng khi mở bằng ?thongke (docs/js/thongke.js)
     if (VN.thongKeInit) VN.thongKeInit(map, { escapeHtml, fmt, toast });
     // Thửa đất của tôi — chế độ ẩn, chỉ chủ ứng dụng; dữ liệu AppSheet đọc từ Google Sheets (docs/js/thuadat.js)

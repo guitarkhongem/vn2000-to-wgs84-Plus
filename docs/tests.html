@@ -10,23 +10,24 @@
   #summary { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.12.10f"></script>
-<script src="js/parse.js?v=2026.12.10f"></script>
-<script src="js/geo.js?v=2026.12.10f"></script>
-<script src="js/export.js?v=2026.12.10f"></script>
-<script src="js/giadat.js?v=2026.12.10f"></script>
-<script src="js/lopfile.js?v=2026.12.10f"></script>
-<script src="js/xuatdgn.js?v=2026.12.10f"></script>
-<script src="js/hinhve.js?v=2026.12.10f"></script>
-<script src="js/chupanh.js?v=2026.12.10f"></script>
-<script src="js/ocrtoado.js?v=2026.12.10f"></script>
-<script src="js/thongke.js?v=2026.12.10f"></script>
-<script src="js/google.js?v=2026.12.10f"></script>
-<script src="js/anhbay.js?v=2026.12.10f"></script>
-<script src="js/goianh.js?v=2026.12.10f"></script>
-<script src="js/bangtinh.js?v=2026.12.10f"></script>
-<script src="js/hinhthua.js?v=2026.12.10f"></script>
-<script src="js/trolyhoso.js?v=2026.12.10f"></script>
+<script src="js/converter.js?v=2026.12.11a"></script>
+<script src="js/parse.js?v=2026.12.11a"></script>
+<script src="js/geo.js?v=2026.12.11a"></script>
+<script src="js/export.js?v=2026.12.11a"></script>
+<script src="js/giadat.js?v=2026.12.11a"></script>
+<script src="js/lopfile.js?v=2026.12.11a"></script>
+<script src="js/xuatdgn.js?v=2026.12.11a"></script>
+<script src="js/hinhve.js?v=2026.12.11a"></script>
+<script src="js/chupanh.js?v=2026.12.11a"></script>
+<script src="js/ocrtoado.js?v=2026.12.11a"></script>
+<script src="js/thongke.js?v=2026.12.11a"></script>
+<script src="js/google.js?v=2026.12.11a"></script>
+<script src="js/anhbay.js?v=2026.12.11a"></script>
+<script src="js/goianh.js?v=2026.12.11a"></script>
+<script src="js/bangtinh.js?v=2026.12.11a"></script>
+<script src="js/hinhthua.js?v=2026.12.11a"></script>
+<script src="js/trolyhoso.js?v=2026.12.11a"></script>
+<script src="js/mocdo.js?v=2026.12.11a"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -575,6 +576,97 @@ test("Gói ảnh .pmtiles: mã ô Hilbert theo đặc tả PMTiles v3, ghi / đ�
   const d = G._docDau(G._taoDau({ gocOff: 127, gocLen: 20, metaOff: 147, metaLen: 5, laOff: 152, laLen: 0, dataOff: 152, dataLen: 100, soO: 3, tt: 4, minZ: 14, maxZ: 21, bb: [107.1, 16.7, 107.2, 16.8], cz: 17, c: [107.15, 16.75] }));
   eq([d.gocLen, d.dataOff, d.soO, d.tt, d.minZ, d.maxZ, d.ic, d.tc], [20, 152, 3, 4, 14, 21, 2, 1], "127 byte đầu file");
   near(d.bb[3], 16.8, 1e-7, "phạm vi (×10⁷)");
+});
+
+test("Quản lý mốc: X, Y theo kinh tuyến trục (đúng số gốc khi cùng KTT, đổi bằng converter khi khác), số kiểu Việt Nam, độ-phút-giây", () => {
+  const g = { he: "vn2000", x: 1839936.234, y: 551986.195, h: 12.345, lon0: 106.25 }, w = VN.mocWgs(g), m = { goc: g, lat: w.lat, lon: w.lon };
+  eq(VN.mocVn(m, 106.25), [1839936.234, 551986.195, 12.345], "cùng KTT: đúng số gốc");
+  const [lat, lon, hw] = VN.vn2000ToWgs84(g.x, g.y, g.h, 106.25), mong = VN.wgs84ToVn2000(lat, lon, hw, 107.75), [x2, y2, H2] = VN.mocVn(m, 107.75);
+  near(x2, mong[0], 1e-9, "X khác KTT = converter"); near(y2, mong[1], 1e-9, "Y khác KTT = converter"); near(H2, 12.345, 1e-12, "H giữ nguyên");
+  const [x3, y3] = VN.mocVn({ goc: { he: "vn2000", x: x2, y: y2, h: 12.345, lon0: 107.75 } }, 106.25);
+  near(x3, g.x, 0.003, "đổi đi rồi đổi về (X)"); near(y3, g.y, 0.003, "đổi đi rồi đổi về (Y)");
+  const gw = { he: "wgs84", lat: 16.7, lon: 107.1, h: null }, r = VN.wgs84ToVn2000(16.7, 107.1, 0, 106.25), v = VN.mocVn({ goc: gw }, 106.25);
+  eq([v[0], v[1]], [r[0], r[1]], "WGS84 → VN-2000 bằng converter"); eq(isNaN(v[2]), true, "chưa có độ cao → H trống");
+  eq(VN.mocDocSo("1839936,234"), 1839936.234, "dấu phẩy thập phân"); eq(VN.mocDocSo("1.839.936,234"), 1839936.234, "kiểu vi-VN");
+  eq(VN.mocDocSo("16.635"), 16.635, "16.635 không bị hiểu là 16635"); eq(isNaN(VN.mocDocSo("12abc")), true, "chữ → NaN");
+  near(VN.mocDocDo(`16°38'06.8"N`), 16 + 38 / 60 + 6.8 / 3600, 1e-12, "độ-phút-giây"); near(VN.mocDocDo("106 44 20.5"), 106 + 44 / 60 + 20.5 / 3600, 1e-12, "cách nhau dấu cách");
+  near(VN.mocDocDo(`8°30'S`), -8.5, 1e-12, "Nam âm");
+  eq(VN.mocKttChu(106.25), "106°15'", "KTT 106°15'"); eq(VN.mocKttChu(105), "105°", "KTT 105°");
+  const d = VN.mocDoHuong([1000, 1000], [1100, 1100]); near(d.d, Math.SQRT2 * 100, 1e-9, "khoảng cách"); near(d.az, 45, 1e-9, "phương vị 45°");
+  near(VN.mocDoHuong([0, 0], [-10, -10]).az, 225, 1e-9, "phương vị 225°"); eq(VN.mocGocDms(45.5042), `45°30'15"`, "phương vị độ-phút-giây");
+  eq(VN.mocTenTiep([{ ten: "GPS-07", tao: 2 }, { ten: "A1", tao: 1 }]), "GPS-08", "tên kế tiếp"); eq(VN.mocTenTiep([]), "M1", "mốc đầu");
+  eq(VN.mocTenTiep([{ ten: "M9", tao: 1 }, { ten: "M10", tao: 0 }]), "M11", "bỏ tên đã có");
+});
+
+test("Quản lý mốc: xuất TXT, CSV rồi đọc lại (dòng tiêu đề, toạ độ gốc, ghi chú nhiều dòng), DXF", () => {
+  const mk = (ten, goc, x) => { const w = VN.mocWgs(goc); return { id: ten, ten, goc, lat: w.lat, lon: w.lon, loai: "Mốc toạ độ địa chính", cap: "II", tt: "hong", gc: "", nguon: "Đo RTK", anh: ["a1"], tao: Date.UTC(2026, 11, 11), ...x }; };
+  const ds = [mk("ĐC-01", { he: "vn2000", x: 1839936.234, y: 551986.195, h: 12.3, lon0: 106.25 }, { gc: 'Cạnh cột điện, "phía Bắc"\ncách 2,5 m' }),
+    mk("GPS 2", { he: "wgs84", lat: 16.70000001, lon: 107.1, h: null }, { tt: "tot" }),
+    mk("K3", { he: "vn2000", x: 1850000.5, y: 450000.25, h: null, lon0: 105.5 }, { tt: "mat" })];
+  const txt = VN.mocTxt(ds, 106.25).trim().split("\r\n");
+  eq(txt[0], "ĐC-01 1839936.234 551986.195 12.300", "TXT dòng 1"); eq(txt[1].split(" ")[0], "GPS_2", "TXT: dấu cách trong tên → _");
+  const lai = VN.parseCoordinates(txt.join("\n")); eq(lai.points.length, 3, "ô nhập toạ độ đọc lại TXT");
+  const csv = VN.mocCsv(ds, 106.25);
+  eq(csv.charCodeAt(0), 0xfeff, "BOM cho Excel");
+  const doc = VN.mocChuDoc(csv, { lon0: 104 });
+  eq(doc.tieuDe, true, "nhận dòng tiêu đề"); eq(doc.ds.length, 3, "3 mốc"); eq(doc.loi.length, 0, "không lỗi");
+  eq(doc.ds[0].goc, ds[0].goc, "toạ độ gốc VN-2000 khôi phục đúng"); eq(doc.ds[1].goc, { he: "wgs84", lat: 16.70000001, lon: 107.1, h: null }, "toạ độ gốc WGS84 khôi phục đúng");
+  eq(doc.ds[2].goc.lon0, 105.5, "giữ KTT gốc 105°30'");
+  eq([doc.ds[0].ten, doc.ds[0].loai, doc.ds[0].cap, doc.ds[0].tt, doc.ds[0].gc, doc.ds[0].nguon], ["ĐC-01", "Mốc toạ độ địa chính", "II", "hong", 'Cạnh cột điện, "phía Bắc"\ncách 2,5 m', "Đo RTK"], "thuộc tính");
+  eq(doc.ds[2].tt, "mat", "tình trạng Mất");
+  // CSV của người khác: không có cột Toạ độ gốc / KTT → lấy KTT chọn khi nhập; X, Y đảo cột tự sửa
+  const ngoai = VN.mocChuDoc("Số hiệu;Y;X;Ghi chú\nM5;551986,195;1839936,234;ven đường\nM6;abc;1;\n", { lon0: 106.25, loai: "Khác", nguon: "File a.csv" });
+  eq(ngoai.ds.length, 1, "1 mốc đọc được"); eq(ngoai.loi.length, 1, "1 dòng lỗi");
+  eq(ngoai.ds[0].goc, { he: "vn2000", x: 1839936.234, y: 551986.195, h: null, lon0: 106.25 }, "tiêu đề Y trước X, dấu ; và phẩy thập phân");
+  eq([ngoai.ds[0].gc, ngoai.ds[0].loai, ngoai.ds[0].nguon, ngoai.ds[0].tt], ["ven đường", "Khác", "File a.csv", "chua"], "ghi chú, loại, nguồn mặc định");
+  // không tiêu đề: như ô nhập toạ độ; tự nhận VN-2000 / WGS84
+  const t1 = VN.mocChuDoc("M1 1839936.234 551986.195 10\nM2 1840000 552000 11\n", { lon0: 107 });
+  eq([t1.he, t1.ds.length, t1.ds[1].goc.lon0, t1.ds[0].goc.h], ["vn2000", 2, 107, 10], "TXT VN-2000");
+  const t2 = VN.mocChuDoc("A 16.635 106.739\nB 16°43'18.2\"N 106°46'00.1\"E\n", { lon0: 106.25 });
+  eq([t2.he, t2.ds.length, t2.ds[1].ten], ["wgs84", 2, "B"], "TXT WGS84 (cả độ-phút-giây kèm tên)"); near(t2.ds[1].goc.lon, 106 + 46 / 60 + 0.1 / 3600, 1e-9, "kinh độ DMS");
+  // Kết quả CSV của chính ứng dụng (export.js)
+  const kq = VN.mocChuDoc(VN.toCsv([{ name: "P1", x: 1839936.234, y: 551986.195, h: 5, lat: 16.6, lon: 106.7, hw: 0 }]), { lon0: 106.25 });
+  eq([kq.ds[0].ten, kq.ds[0].goc.he, kq.ds[0].goc.x, kq.ds[0].goc.h], ["P1", "vn2000", 1839936.234, 5], "CSV Kết quả");
+  // Excel (bảng đã đọc bằng bangtinh.js): tiêu đề ở dòng 3
+  const bang = VN.mocBangDoc([["SỔ MỐC XÃ A"], [], ["STT", "Tên mốc", "X (m)", "Y (m)", "Vĩ độ", "Kinh độ"], ["1", "Q1", "", "", "16.71", "107.11"]], { lon0: 106.25 });
+  eq([bang.ds.length, bang.ds[0].goc.he, bang.ds[0].goc.lat], [1, "wgs84", 16.71], "Excel: tiêu đề dòng 3, thiếu X, Y → lấy vĩ độ, kinh độ");
+  eq(VN.mocBangDoc([["a", "b"], ["1", "2"]], {}), null, "không có tiêu đề → null");
+  const dxf = VN.mocDxf(ds, 106.25);
+  eq(dxf.includes("\nTEN_MOC\r\n") && dxf.includes("\\U+0110C-01"), true, "DXF: lớp tên mốc, tiếng Việt \\U+");
+  eq((dxf.match(/\r\nPOLYLINE\r\n/g) || []).length, 3, "DXF: 3 tam giác");
+  eq(dxf.includes("551986.1950\r\n 20\r\n1839936.2340") || dxf.includes("551986.1950\r\n20\r\n1839936.2340"), true, "DXF: X = Đông, Y = Bắc");
+});
+
+test("Quản lý mốc: KML ghi rồi đọc lại (ExtendedData giữ toạ độ gốc, ảnh), KML Google Earth thường", () => {
+  const g = { he: "vn2000", x: 1839936.234, y: 551986.195, h: 12.3, lon0: 106.25 }, w = VN.mocWgs(g);
+  const ds = [{ id: "a", ten: "M<1>&", loai: "Mốc độ cao (thuỷ chuẩn)", cap: "III", tt: "tot", gc: "dòng 1\ndòng ]]> 2", nguon: "Sở NN&MT", goc: g, lat: w.lat, lon: w.lon, anh: ["x"] }];
+  const kml = VN.mocKml(ds, { lon0: 107, anh: () => ["files/M_1.jpg"] });
+  eq(new DOMParser().parseFromString(kml, "application/xml").getElementsByTagName("parsererror").length, 0, "XML hợp lệ");
+  eq(kml.includes("<styleUrl>#tt-tot</styleUrl>") && kml.includes('<img src="files/M_1.jpg"'), true, "kiểu theo tình trạng, ảnh trong mô tả");
+  const lai = VN.mocKmlDoc(kml, { nguon: "File x.kml" }).ds[0];
+  eq([lai.ten, lai.loai, lai.cap, lai.tt, lai.gc, lai.nguon], ["M<1>&", "Mốc độ cao (thuỷ chuẩn)", "III", "tot", "dòng 1\ndòng ]]> 2", "Sở NN&MT"], "thuộc tính đọc lại");
+  eq(lai.goc, g, "toạ độ gốc VN-2000 đúng số"); eq(lai.anhRef, ["files/M_1.jpg"], "đường dẫn ảnh");
+  const ge = `<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><Folder><Placemark><name>Cột mốc A</name>
+    <description><![CDATA[Gần <b>cầu</b><br>bờ Tây]]></description><Point><coordinates>107.12,16.75,0</coordinates></Point></Placemark>
+    <Placemark><name>Vùng</name><Polygon/></Placemark></Folder></Document></kml>`;
+  const r = VN.mocKmlDoc(ge, { nguon: "File g.kml", loai: "Khác" });
+  eq(r.ds.length, 1, "chỉ lấy Placemark điểm"); eq(r.ds[0].goc, { he: "wgs84", lat: 16.75, lon: 107.12, h: null }, "toạ độ WGS84");
+  eq([r.ds[0].gc, r.ds[0].nguon, r.ds[0].loai, r.ds[0].tt], ["Gần cầu\nbờ Tây", "File g.kml", "Khác", "chua"], "mô tả HTML → ghi chú chữ thường");
+});
+
+testAsync("Quản lý mốc: ZIP (KMZ) ghi không nén, đọc lại cả mục nén deflate; CRC-32", async () => {
+  eq(VN.mocCrc32(new TextEncoder().encode("123456789")), 0xcbf43926, "CRC-32 chuẩn");
+  const anh = new Uint8Array(3000).map((_, i) => (i * 7) & 255);
+  const z = VN.mocZipGhi([{ ten: "doc.kml", du: new TextEncoder().encode("<kml/>") }, { ten: "files/Mốc_1.jpg", du: anh }], new Date(2026, 11, 11, 9, 30, 0));
+  const m = await VN.mocZipDoc(z);
+  eq([...m.keys()], ["doc.kml", "files/Mốc_1.jpg"], "tên mục (UTF-8)");
+  eq(new TextDecoder().decode(m.get("doc.kml")), "<kml/>", "nội dung kml"); eq(Array.from(m.get("files/Mốc_1.jpg")), Array.from(anh), "nội dung ảnh");
+  // mục nén deflate (KMZ của Google Earth)
+  const nen = new Uint8Array(await new Response(new Blob([new TextEncoder().encode("<kml>nén</kml>")]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+  const z2 = VN.mocZipGhi([{ ten: "doc.kml", du: nen }]);
+  new DataView(z2.buffer).setUint16(8, 8, true);                                   // đầu mục: kiểu nén 8
+  const cd = z2.length - 22 - 46 - 7; new DataView(z2.buffer).setUint16(cd + 10, 8, true);   // mục lục: kiểu nén 8
+  eq(new TextDecoder().decode((await VN.mocZipDoc(z2)).get("doc.kml")), "<kml>nén</kml>", "giải nén deflate");
 });
 
 Promise.all(choTest).then(() => {

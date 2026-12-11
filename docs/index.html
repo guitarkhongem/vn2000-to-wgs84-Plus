@@ -7,31 +7,32 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.10f">
+<link rel="stylesheet" href="css/style.css?v=2026.12.11a">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.12.10f"></script>
-<script src="js/parse.js?v=2026.12.10f"></script>
-<script src="js/geo.js?v=2026.12.10f"></script>
-<script src="js/export.js?v=2026.12.10f"></script>
-<script src="js/giadat.js?v=2026.12.10f"></script>
-<script src="js/lopfile.js?v=2026.12.10f"></script>
-<script src="js/xuatdgn.js?v=2026.12.10f"></script>
-<script src="js/hinhve.js?v=2026.12.10f"></script>
-<script src="js/khungtrai.js?v=2026.12.10f"></script>
-<script src="js/anhbay.js?v=2026.12.10f"></script>
-<script src="js/goianh.js?v=2026.12.10f"></script>
-<script src="js/thuadat-config.js?v=2026.12.10f"></script>
-<script src="js/thuadat.js?v=2026.12.10f"></script>
-<script src="js/bangtinh.js?v=2026.12.10f"></script>
-<script src="js/hinhthua.js?v=2026.12.10f"></script>
-<script src="js/trolyhoso.js?v=2026.12.10f"></script>
-<script src="js/chupanh.js?v=2026.12.10f"></script>
-<script src="js/ocrtoado.js?v=2026.12.10f"></script>
-<script src="js/thongke-config.js?v=2026.12.10f"></script>
-<script src="js/thongke.js?v=2026.12.10f"></script>
-<script src="js/google.js?v=2026.12.10f"></script>
+<script src="js/converter.js?v=2026.12.11a"></script>
+<script src="js/parse.js?v=2026.12.11a"></script>
+<script src="js/geo.js?v=2026.12.11a"></script>
+<script src="js/export.js?v=2026.12.11a"></script>
+<script src="js/giadat.js?v=2026.12.11a"></script>
+<script src="js/lopfile.js?v=2026.12.11a"></script>
+<script src="js/xuatdgn.js?v=2026.12.11a"></script>
+<script src="js/hinhve.js?v=2026.12.11a"></script>
+<script src="js/mocdo.js?v=2026.12.11a"></script>
+<script src="js/khungtrai.js?v=2026.12.11a"></script>
+<script src="js/anhbay.js?v=2026.12.11a"></script>
+<script src="js/goianh.js?v=2026.12.11a"></script>
+<script src="js/thuadat-config.js?v=2026.12.11a"></script>
+<script src="js/thuadat.js?v=2026.12.11a"></script>
+<script src="js/bangtinh.js?v=2026.12.11a"></script>
+<script src="js/hinhthua.js?v=2026.12.11a"></script>
+<script src="js/trolyhoso.js?v=2026.12.11a"></script>
+<script src="js/chupanh.js?v=2026.12.11a"></script>
+<script src="js/ocrtoado.js?v=2026.12.11a"></script>
+<script src="js/thongke-config.js?v=2026.12.11a"></script>
+<script src="js/thongke.js?v=2026.12.11a"></script>
+<script src="js/google.js?v=2026.12.11a"></script>
 </head>
 <body>
 <div class="layout">
@@ -217,6 +218,35 @@
       <details class="gd-nguon"><summary>Nguồn dữ liệu giá đất</summary><ul id="gd-nguon"></ul></details>
     </section>
 
+    <section class="card" id="mc-card">
+      <div class="row between">
+        <h2>Quản lý mốc <span id="mc-dem" class="muted"></span></h2>
+        <div class="row tight">
+          <button type="button" id="mc-phong" class="btn small ghost" title="Phóng bản đồ tới các mốc đang lọc" aria-label="Phóng tới các mốc">⤢</button>
+          <button type="button" id="mc-hien" class="btn small mc-hien" aria-pressed="true" title="Bật / tắt lớp mốc trên bản đồ">△ Hiện</button>
+        </div>
+      </div>
+      <p class="muted small">Sổ mốc trên máy này: thêm mốc bằng <b>GPS</b>, <b>tâm chữ thập</b> trên bản đồ hoặc nhập toạ độ <b>VN-2000 theo kinh tuyến trục bất kỳ</b> / WGS84; gắn <b>ảnh hiện trạng mốc</b>; nhập, xuất <b>TXT, CSV, Excel, KML, KMZ</b> (kèm ảnh), <b>DXF, DGN</b> theo kinh tuyến trục chọn — đổi toạ độ bằng thuật toán của ứng dụng. Dữ liệu không gửi đi đâu.</p>
+      <div class="row wrap mc-them">
+        <button type="button" id="mc-them" class="btn primary">＋ Thêm mốc</button>
+        <button type="button" id="mc-chon-bd" class="btn" title="Kéo bản đồ cho tâm chữ thập vào đúng vị trí mốc rồi chốt">⌖ Chọn trên bản đồ</button>
+        <button type="button" id="mc-nhap" class="btn ghost">Nhập file…</button>
+      </div>
+      <div id="mc-loc" class="mc-loc" hidden>
+        <input id="mc-tim" type="search" placeholder="Tìm tên, loại, ghi chú…" autocomplete="off" aria-label="Tìm mốc">
+        <select id="mc-sap" aria-label="Sắp xếp"><option value="ten">Theo tên</option><option value="gan">Gần nhất</option><option value="moi">Mới thêm</option></select>
+        <select id="mc-bk" aria-label="Lọc theo bán kính" title="Lọc mốc trong bán kính quanh vị trí của tôi (chưa bật định vị: quanh tâm bản đồ)">
+          <option value="0">Mọi khoảng cách</option><option value="200">≤ 200 m</option><option value="500">≤ 500 m</option><option value="1000">≤ 1 km</option>
+          <option value="2000">≤ 2 km</option><option value="5000">≤ 5 km</option><option value="10000">≤ 10 km</option></select>
+      </div>
+      <p id="mc-loc-tt" class="small muted mc-loc-tt"></p>
+      <ul id="mc-ds" class="mc-ds" hidden></ul>
+      <div id="mc-xuat" class="row wrap hv-xuat" hidden>
+        <span class="small muted grow">Xuất <b id="mc-xuat-so"></b> mốc đang lọc</span>
+        <button type="button" id="mc-xuat-nut" class="btn small">Xuất TXT, CSV, KML, KMZ, DXF, DGN…</button>
+      </div>
+    </section>
+
     <section class="card" id="hv-card">
       <h2>Vẽ vùng, đường</h2>
       <p class="muted small">Như <i>Add Polygon / Add Path</i> của Google Earth Pro: bấm nút (hoặc nút trên bản đồ) rồi chạm lên bản đồ để thêm đỉnh — tự bắt vào điểm kết quả và đỉnh hình khác; bấm đúp hoặc <b>✓ Xong</b> để kết thúc. Đặt tên, màu, sửa đỉnh bằng nút ✎ (hoặc chuột phải vào hình). Hình lưu trên máy này, không gửi đi đâu. Xuất <b>KML</b> (Google Earth, WGS84), <b>DXF</b> (AutoCAD) hoặc <b>DGN</b> (MicroStation) — DXF, DGN theo VN-2000, kinh tuyến trục đang chọn ở trên.</p>
@@ -333,6 +363,7 @@
     <dialog id="dgn-dlg" class="lf-dlg dgn-dlg" aria-labelledby="dgn-tieude">
       <h3 id="dgn-tieude">⬇ Xuất DGN MicroStation V8 theo file seed</h3>
       <p class="muted small" id="dgn-mota-kq" hidden>Ghi các điểm ở bảng <b>Kết quả</b> (theo tuỳ chọn “Chỉ xuất điểm trong khung bản đồ”) vào <b>bản sao của file seed V8</b>: giữ nguyên bảng level, font, bảng màu, đơn vị và gốc toạ độ của seed. Toạ độ VN-2000 lấy đúng như bảng (X Bắc, Y Đông), không tính lại. File tạo ngay trên máy này, không gửi đi đâu.</p>
+      <p class="muted small" id="dgn-mota-moc" hidden>Ghi các mốc đang lọc ở mục <b>Quản lý mốc</b> vào <b>bản sao của file seed V8</b>: giữ nguyên bảng level, font, bảng màu, đơn vị và gốc toạ độ của seed. Toạ độ VN-2000 theo kinh tuyến trục chọn khi xuất (mốc khác kinh tuyến trục đổi bằng thuật toán của ứng dụng). File tạo ngay trên máy này, không gửi đi đâu.</p>
       <p class="muted small" id="dgn-mota-hinh" hidden>Ghi các hình đang bật ở mục <b>Vẽ vùng, đường</b> vào <b>bản sao của file seed V8</b>: giữ nguyên bảng level, font, bảng màu, đơn vị và gốc toạ độ của seed. Vùng → Shape, đường → LineString, tên hình → chữ căn giữa; màu, độ dày theo từng hình. Toạ độ VN-2000 đổi bằng thuật toán của ứng dụng với kinh tuyến trục đang chọn. File tạo ngay trên máy này, không gửi đi đâu.</p>
       <p class="muted small" id="dgn-mota-lop">Ghi các lớp đang mở (KML, KMZ, DWG, DXF, DGN — không gồm ảnh trực giao) vào <b>bản sao của file seed V8</b>: giữ nguyên bảng level, font, bảng màu, đơn vị và gốc toạ độ của seed. Toạ độ VN-2000; bản vẽ cùng kinh tuyến trục lấy thẳng toạ độ gốc, lớp KML/WGS84 đổi bằng thuật toán của ứng dụng. File tạo ngay trên máy này, không gửi đi đâu.</p>
       <div class="row dgn-seed"><span id="dgn-seed-tt" class="grow small"></span><button type="button" id="dgn-seed-chon" class="btn small ghost">Chọn file seed .dgn…</button></div>
@@ -364,6 +395,114 @@
         <button type="button" id="hv-suadinh" class="btn ghost">✎ Sửa đỉnh trên bản đồ</button>
         <button type="button" id="hv-dong" class="btn primary">Xong</button>
       </div>
+    </dialog>
+
+    <dialog id="mc-dlg" class="lf-dlg mc-dlg" aria-labelledby="mc-tieude">
+      <h3 id="mc-tieude">Thêm mốc</h3>
+      <div class="row wrap mc-hang2">
+        <label class="field grow"><span>Tên / số hiệu mốc *</span><input id="mc-ten" type="text" maxlength="60" autocomplete="off"></label>
+        <label class="field"><span>Tình trạng</span><select id="mc-tt"></select></label>
+      </div>
+      <div class="row wrap mc-hang2">
+        <label class="field grow"><span>Loại mốc</span><input id="mc-loai" type="text" list="mc-loai-ds" maxlength="60" autocomplete="off" placeholder="chọn hoặc gõ"></label>
+        <label class="field mc-cap-o"><span>Cấp / hạng</span><input id="mc-cap" type="text" maxlength="30" autocomplete="off"></label>
+      </div>
+      <datalist id="mc-loai-ds"></datalist>
+      <fieldset class="mc-toado">
+        <legend class="small">Toạ độ</legend>
+        <div class="segmented" role="tablist" aria-label="Hệ toạ độ nhập">
+          <button type="button" role="tab" data-mc-he="vn2000" aria-selected="true">VN-2000 (X, Y)</button>
+          <button type="button" role="tab" data-mc-he="wgs84" aria-selected="false">WGS84 (vĩ độ, kinh độ)</button>
+        </div>
+        <div id="mc-o-vn" class="row wrap mc-o">
+          <label class="field grow"><span>X — Bắc (m)</span><input id="mc-x" type="text" inputmode="decimal" autocomplete="off"></label>
+          <label class="field grow"><span>Y — Đông (m)</span><input id="mc-y" type="text" inputmode="decimal" autocomplete="off"></label>
+          <label class="field mc-nho"><span>H (m)</span><input id="mc-h" type="text" inputmode="decimal" autocomplete="off"></label>
+          <label class="field mc-nho"><span>KTT (°)</span><input id="mc-ktt" type="number" min="102" max="110" step="0.25" inputmode="decimal"></label>
+        </div>
+        <div id="mc-o-wgs" class="row wrap mc-o" hidden>
+          <label class="field grow"><span>Vĩ độ</span><input id="mc-lat" type="text" inputmode="decimal" autocomplete="off" placeholder="16.6352856 hoặc 16°38'07&quot;N"></label>
+          <label class="field grow"><span>Kinh độ</span><input id="mc-lon" type="text" inputmode="decimal" autocomplete="off"></label>
+          <label class="field mc-nho"><span>h (m)</span><input id="mc-hw" type="text" inputmode="decimal" autocomplete="off"></label>
+        </div>
+        <div class="row wrap mc-lay">
+          <button type="button" id="mc-lay-gps" class="btn small">📡 Vị trí của tôi (GPS)</button>
+          <button type="button" id="mc-lay-tam" class="btn small">⌖ Chọn trên bản đồ</button>
+        </div>
+        <p id="mc-doi" class="small mc-doi" aria-live="polite"></p>
+      </fieldset>
+      <label class="field"><span>Nguồn toạ độ</span><input id="mc-nguon" type="text" maxlength="200" autocomplete="off" placeholder="vd: đo RTK ngày…, hồ sơ mốc do … cung cấp"></label>
+      <label class="field"><span>Ghi chú (vị trí, đường đi tới mốc…)</span><textarea id="mc-gc" rows="3" maxlength="4000"></textarea></label>
+      <div class="mc-anh-khung">
+        <div class="row between"><span class="small"><b>Ảnh hiện trạng mốc</b> <span id="mc-anh-dem" class="muted"></span></span>
+          <label class="small mc-inanh"><input type="checkbox" id="mc-inanh"> In tên mốc, toạ độ lên ảnh</label></div>
+        <div id="mc-anh-ds" class="mc-anh-ds"></div>
+        <div class="row wrap"><button type="button" id="mc-chup" class="btn small">📷 Chụp ảnh</button><button type="button" id="mc-chonanh" class="btn small">🖼 Chọn ảnh</button></div>
+      </div>
+      <p id="mc-loi" class="small gd-canh" hidden></p>
+      <div class="row lf-dlg-nut hv-dlg-nut">
+        <button type="button" id="mc-xoa" class="btn ghost hv-xoa">🗑 Xoá mốc</button>
+        <button type="button" id="mc-huy" class="btn ghost">Huỷ</button>
+        <button type="button" id="mc-luu" class="btn primary">Lưu</button>
+      </div>
+    </dialog>
+    <input type="file" id="mc-in-chup" accept="image/*" capture="environment" hidden>
+    <input type="file" id="mc-in-anh" accept="image/*" multiple hidden>
+
+    <dialog id="mc-xem-dlg" class="lf-dlg mc-xem-dlg" aria-labelledby="mc-xem-ten">
+      <div class="mc-xem-dau"><b id="mc-xem-ten"></b><span id="mc-xem-so" class="muted small"></span>
+        <button type="button" id="mc-xem-dong" class="btn small" aria-label="Đóng">✕</button></div>
+      <div class="mc-xem-khung">
+        <button type="button" id="mc-xem-truoc" class="mc-xem-mui" aria-label="Ảnh trước">‹</button>
+        <img id="mc-xem-img" alt="Ảnh hiện trạng mốc">
+        <button type="button" id="mc-xem-sau" class="mc-xem-mui" aria-label="Ảnh sau">›</button>
+      </div>
+      <p id="mc-xem-tt" class="small muted mc-xem-tt"></p>
+      <div class="row lf-dlg-nut">
+        <button type="button" id="mc-xem-xoa" class="btn ghost hv-xoa">🗑 Xoá ảnh này</button>
+        <a id="mc-xem-tai" class="btn" href="#" download>⬇ Tải ảnh</a>
+      </div>
+    </dialog>
+
+    <dialog id="mc-nhap-dlg" class="lf-dlg mc-nhap-dlg" aria-labelledby="mc-nhap-tieude">
+      <h3 id="mc-nhap-tieude">Nhập mốc</h3>
+      <p class="muted small"><b>TXT, CSV, DAT</b> “Tên X Y H” (như ô nhập toạ độ, file máy đo); <b>CSV / Excel .xlsx</b> có dòng tiêu đề (Tên, X, Y, H, KTT, Loại, Cấp hạng, Tình trạng, Ghi chú, Nguồn — như file CSV ứng dụng xuất); <b>KML, KMZ</b> (Google Earth — KMZ ứng dụng xuất mang theo cả ảnh). File chỉ đọc trên máy này.</p>
+      <div class="row wrap">
+        <button type="button" id="mc-nhap-file" class="btn">Chọn file…</button>
+        <button type="button" id="mc-nhap-kq" class="btn ghost">Lấy từ bảng Kết quả <span id="mc-nhap-kq-so"></span></button>
+      </div>
+      <input type="file" id="mc-nhap-in" accept=".txt,.csv,.dat,.xlsx,.kml,.kmz,text/plain,text/csv" hidden>
+      <div class="row wrap mc-nhap-tuy">
+        <label class="field"><span>Toạ độ trong file</span><select id="mc-nhap-he"><option value="tu">Tự nhận</option><option value="vn2000">VN-2000 (X Bắc, Y Đông)</option><option value="wgs84">WGS84 (vĩ độ, kinh độ)</option></select></label>
+        <label class="field grow"><span>Kinh tuyến trục của file (VN-2000)</span><span class="row tight"><select id="mc-nhap-tinh" aria-label="Tỉnh"></select><input id="mc-nhap-ktt" type="number" min="102" max="110" step="0.25" inputmode="decimal" class="mc-ktt-o" aria-label="Kinh tuyến trục"></span></label>
+      </div>
+      <div class="row wrap mc-nhap-tuy">
+        <label class="field grow"><span>Loại mốc (khi file không ghi)</span><input id="mc-nhap-loai" type="text" list="mc-loai-ds" maxlength="60" autocomplete="off"></label>
+        <label class="field"><span>Mốc trùng tên mốc đã có</span><select id="mc-nhap-trung"><option value="bo">Bỏ qua</option><option value="cap">Cập nhật mốc đã có</option><option value="moi">Thêm mới (giữ cả hai)</option></select></label>
+      </div>
+      <div id="mc-nhap-xem" class="mc-nhap-xem small" aria-live="polite"></div>
+      <div class="row lf-dlg-nut">
+        <button type="button" id="mc-nhap-huy" class="btn ghost">Huỷ</button>
+        <button type="button" id="mc-nhap-ok" class="btn primary" disabled>Nhập</button>
+      </div>
+    </dialog>
+
+    <dialog id="mc-xuat-dlg" class="lf-dlg mc-xuat-dlg" aria-labelledby="mc-xuat-tieude">
+      <h3 id="mc-xuat-tieude">Xuất mốc — <span id="mc-xuat-dem"></span></h3>
+      <p class="muted small">Các mốc đang lọc trong danh sách (ô tìm, bán kính).</p>
+      <label class="field"><span>Toạ độ VN-2000 theo kinh tuyến trục</span><span class="row tight"><select id="mc-xuat-tinh" aria-label="Tỉnh"></select><input id="mc-xuat-ktt" type="number" min="102" max="110" step="0.25" inputmode="decimal" class="mc-ktt-o" aria-label="Kinh tuyến trục"></span></label>
+      <p class="muted small">Mốc nhập theo kinh tuyến trục này giữ đúng số gốc; mốc khác kinh tuyến trục / nhập WGS84 được đổi bằng thuật toán của ứng dụng (VN-2000 → WGS84 → VN-2000, sai khác cỡ mm).</p>
+      <div class="mc-xuat-nut">
+        <button type="button" class="btn" data-mc-xuat="txt">TXT<small>Tên X Y H — máy đo, ô nhập</small></button>
+        <button type="button" class="btn" data-mc-xuat="csv">CSV<small>Excel, đủ thông tin</small></button>
+        <button type="button" class="btn" data-mc-xuat="kml">KML<small>Google Earth (WGS84)</small></button>
+        <button type="button" class="btn" data-mc-xuat="kmz">KMZ kèm ảnh<small>Google Earth; nhập lại được</small></button>
+        <button type="button" class="btn" data-mc-xuat="dxf">DXF<small>AutoCAD</small></button>
+        <button type="button" class="btn" data-mc-xuat="dgn">DGN<small>MicroStation V8 (file seed)</small></button>
+        <button type="button" class="btn" data-mc-xuat="chep">Sao chép<small>dán Zalo, tin nhắn</small></button>
+      </div>
+      <p id="mc-xuat-tt" class="small mc-xuat-tt" aria-live="polite"></p>
+      <div class="row lf-dlg-nut"><button type="button" id="mc-xuat-dong" class="btn primary">Đóng</button></div>
     </dialog>
 
     <dialog id="ga-dlg" class="lf-dlg ga-dlg" aria-labelledby="ga-tieude">
@@ -407,6 +546,20 @@
   <main class="map-wrap">
     <div id="map" aria-label="Bản đồ"></div>
     <button type="button" id="cot-nut" class="cot-nut" aria-controls="panel" aria-expanded="true" title="Ẩn bảng điều khiển — bản đồ rộng hết màn hình"><span class="cot-ico" aria-hidden="true">◀</span><span class="cot-chu">Ẩn bảng</span></button>
+    <div id="mc-tam-chu" class="mc-tam-chu" aria-hidden="true" hidden>
+      <svg viewBox="0 0 60 60" width="60" height="60"><g fill="none" stroke-linecap="round"><path d="M30 4v18M30 38v18M4 30h18M38 30h18" stroke="#fff" stroke-width="5"/>
+        <path d="M30 4v18M30 38v18M4 30h18M38 30h18" stroke="#e03131" stroke-width="2.2"/><circle cx="30" cy="30" r="3.2" fill="#e03131" stroke="#fff" stroke-width="1.6"/></g></svg>
+    </div>
+    <div id="mc-thanh" class="hv-thanh mc-thanh" role="dialog" aria-label="Chọn vị trí mốc trên bản đồ" hidden>
+      <div class="hv-thanh-dau"><strong>⌖ Chọn vị trí mốc</strong><small>Kéo bản đồ cho tâm chữ thập vào đúng vị trí mốc rồi chốt</small></div>
+      <div id="mc-thanh-td" class="hv-thanh-do"></div>
+      <div class="hv-thanh-nut">
+        <button type="button" id="mc-tam-gps" class="btn small ghost" title="Đưa tâm chữ thập về vị trí GPS của máy">◎ Vị trí của tôi</button>
+        <span class="hv-gian"></span>
+        <button type="button" id="mc-tam-huy" class="btn small ghost">Huỷ</button>
+        <button type="button" id="mc-tam-ok" class="btn small primary">✓ Chốt</button>
+      </div>
+    </div>
     <div id="hv-thanh" class="hv-thanh" role="dialog" aria-label="Vẽ hình trên bản đồ" hidden>
       <div class="hv-thanh-dau"><strong id="hv-thanh-tieu"></strong><small id="hv-thanh-goi"></small></div>
       <div id="hv-thanh-do" class="hv-thanh-do"></div>
@@ -462,6 +615,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.10f"></script>
+<script src="js/app.js?v=2026.12.11a"></script>
 </body>
 </html>

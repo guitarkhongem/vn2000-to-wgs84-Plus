@@ -499,8 +499,8 @@
     const sel = (id, chon) => (lv.length ? `<select id="${id}" title="Level trong seed">${opt(chon)}</select>` : "");
     const so = k.rows.length, kh = nho.kyHieu === "diem" ? "diem" : "cong";
     const coChu = Number(nho.co) > 0 ? Number(nho.co) : 1.5;
-    $("dgn-kq").innerHTML = `<legend class="small">${so.toLocaleString("vi-VN")} điểm · toạ độ VN-2000 đúng như bảng Kết quả` +
-      (k.lon0 != null ? ` (KTT ${e(String(k.lon0))}°)` : "") + ` · level trong seed</legend>` +
+    $("dgn-kq").innerHTML = `<legend class="small">` + (k.moTa ? e(k.moTa) : `${so.toLocaleString("vi-VN")} điểm · toạ độ VN-2000 đúng như bảng Kết quả` +
+      (k.lon0 != null ? ` (KTT ${e(String(k.lon0))}°)` : "")) + ` · level trong seed</legend>` +
       `<label class="dgn-hang"><span class="dgn-ten">Ký hiệu điểm <select id="dgn-kh"><option value="cong" ${kh === "cong" ? "selected" : ""}>Dấu + (như file DXF)</option>` +
         `<option value="diem" ${kh === "diem" ? "selected" : ""}>Điểm (chấm đậm)</option></select></span>${sel("dgn-lv-diem", lvMd("lvDiem", /^points?$|đi[eể]m|m[oố]c/i, 1))}</label>` +
       `<label class="dgn-hang"><input type="checkbox" id="dgn-ten" ${nho.ten === false ? "" : "checked"}><span class="dgn-ten">Tên điểm, chữ cao ` +
@@ -549,7 +549,8 @@
       `<br><small class="muted">lưu trên máy này lúc ${e(new Date(sd.luc).toLocaleString("vi-VN"))}</small>` : `<span class="gd-canh">Chưa có file seed — bấm “Chọn file seed .dgn…”</span>`;
     const lv = sd ? sd.levels : [];
     const opt = (chon) => lv.map((l) => `<option value="${l.id}" ${l.id === chon ? "selected" : ""}>${l.so}${l.ten && l.ten !== "Level " + l.so ? " · " + e(l.ten) : ""}</option>`).join("");
-    for (const [id, hien] of [["dgn-mota-lop", !rieng], ["dgn-ktt-o", !rieng], ["dgn-lop", !rieng], ["dgn-giu-o", !rieng], ["dgn-mota-kq", kq], ["dgn-mota-hinh", hinh], ["dgn-kq", rieng]]) if ($(id)) $(id).hidden = !hien;
+    const moc = kq && !!T.kq.moTa;                      // Quản lý mốc (mocdo.js) dùng chung chế độ Kết quả
+    for (const [id, hien] of [["dgn-mota-lop", !rieng], ["dgn-ktt-o", !rieng], ["dgn-lop", !rieng], ["dgn-giu-o", !rieng], ["dgn-mota-kq", kq && !moc], ["dgn-mota-moc", moc], ["dgn-mota-hinh", hinh], ["dgn-kq", rieng]]) if ($(id)) $(id).hidden = !hien;
     if (rieng) {
       if (kq) veKq(lv, opt); else veHinh(lv, opt);
       $("dgn-xuat").disabled = !sd || rong() || T.dang;
@@ -600,7 +601,7 @@
       const dem = (ten) => (lop.find((L) => L.ten === ten) || { ents: [] }).ents.length;
       tt.textContent = `Đã xuất ${T.kq.ten}: ${so(T.kq.rows.length)} điểm` + (dem("Tên điểm") ? `, ${so(dem("Tên điểm"))} tên điểm` : "") +
         (dem("Ranh thửa") ? ", ranh thửa" : "") + (dem("Chiều dài cạnh") ? `, ${so(dem("Chiều dài cạnh"))} chiều dài cạnh` : "") +
-        ` · ${so(kq.thongKe.phanTu)} phần tử · toạ độ VN-2000 như bảng` + (T.kq.lon0 != null ? ` (KTT ${T.kq.lon0}°)` : "") + ` · seed ${T.seed.ten}.` + ghiChuBat(kq.thongKe);
+        ` · ${so(kq.thongKe.phanTu)} phần tử · toạ độ VN-2000 ${T.kq.moTa ? "theo" : "như bảng"}` + (T.kq.lon0 != null ? ` (KTT ${T.kq.lon0}°)` : "") + ` · seed ${T.seed.ten}.` + ghiChuBat(kq.thongKe);
     } catch (err) { tt.textContent = "⚠ Không xuất được: " + ((err && err.message) || err); }
     T.dang = false; veDlg(true);
   }
@@ -664,6 +665,7 @@
     if (!$("dgn-dlg")) return;
     if ($("lf-dgn")) $("lf-dgn").addEventListener("click", () => moDlg("lop"));
     // khung Kết quả (app.js): kq = { rows (theo thứ tự tên điểm), ten (tên file), lon0, noi, canh }
+    // — Quản lý mốc (mocdo.js) cũng gọi, kèm moTa (dòng mô tả thay cho "đúng như bảng Kết quả")
     VN.xuatDgnKetQua = (kq) => moDlg("kq", kq);
     // mục Vẽ vùng, đường (hinhve.js): h = { ds (hình đang bật), lon0 (KTT đang chọn), ten (tên file) }
     VN.xuatDgnHinh = (h) => moDlg("hinh", h);

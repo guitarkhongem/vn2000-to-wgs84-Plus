@@ -352,7 +352,66 @@ Mục **Vẽ vùng, đường** trong bảng điều khiển, hoặc hai nút **
   - Toạ độ VN-2000 của DXF, DGN đổi bằng thuật toán chuyển đổi của ứng dụng (như bảng Kết quả). Muốn có **DWG**: mở file
     DXF bằng AutoCAD rồi *Save As* DWG.
 
-## 12. Nguồn dữ liệu
+## 12. Quản lý mốc
+
+Mục **Quản lý mốc** trong bảng điều khiển là sổ mốc đo đạc lưu ngay trên máy (trình duyệt) — không gửi đi đâu. Cách làm
+tham khảo trang *Mốc đo* của **App ĐĐBĐ** (TS. Nguyễn Tuấn Anh): quản lý mốc, nhập / xuất toạ độ theo kinh tuyến trục,
+gắn ảnh vào điểm.
+
+- **Thêm mốc:** bấm **＋ Thêm mốc** rồi nhập tên / số hiệu (ứng dụng gợi ý tên kế tiếp, vd *GPS-07* → *GPS-08*), loại mốc
+  (chọn hoặc gõ: mốc toạ độ quốc gia, mốc địa chính, mốc độ cao, điểm khống chế ảnh GCP, mốc ranh giới…), cấp / hạng,
+  tình trạng (**Còn tốt / Hư hỏng / Mất / Chưa kiểm tra**), ghi chú nhiều dòng (vị trí, đường đi tới mốc…). Toạ độ lấy
+  bằng một trong các cách:
+  - gõ **VN-2000** (X Bắc, Y Đông, H) **theo kinh tuyến trục bất kỳ** — ô *KTT* mặc định là kinh tuyến trục đang chọn ở
+    trên; chấp nhận dấu phẩy thập phân, kiểu `1.839.936,234`; X, Y gõ ngược tự đảo;
+  - gõ **WGS84** (vĩ độ, kinh độ — số thập phân hoặc độ-phút-giây `16°38'06.8"N`, dán cả cặp vào ô vĩ độ cũng được);
+  - **📡 Vị trí của tôi (GPS)** — toạ độ GPS của điện thoại, ghi kèm sai số; GPS điện thoại sai vài mét, mốc chính xác
+    nên đo RTK rồi gõ vào;
+  - **⌖ Chọn trên bản đồ** (cả nút cùng tên trong mục) — **tâm chữ thập** giữa bản đồ: kéo bản đồ cho tâm vào đúng chỗ,
+    thanh dưới bản đồ hiện X, Y đang chỉ, bấm **✓ Chốt** (Enter) hoặc **Huỷ** (Esc);
+  - **△ Lưu thành mốc** trong ô thông tin của một điểm ở bảng Kết quả.
+
+  Dòng dưới ô toạ độ hiện ngay toạ độ đổi sang hệ kia. Ô **Nguồn toạ độ** tự ghi (*Nhập tay*, *GPS thiết bị ±4 m …*,
+  *Chọn trên bản đồ …*, *File …*, *Bảng Kết quả …*) — sửa lại cho đúng nguồn thật (vd *Đo RTK ngày …*, *hồ sơ mốc do …
+  cung cấp*).
+- **Toạ độ gốc được giữ nguyên:** mốc lưu đúng toạ độ đã nhập (hệ, kinh tuyến trục). Xem / xuất theo kinh tuyến trục
+  khác thì ứng dụng đổi bằng **thuật toán chuyển đổi của ứng dụng** (VN-2000 → WGS84 → VN-2000, sai khác cỡ mm); cùng
+  kinh tuyến trục gốc thì ra đúng số gốc. Sửa mốc mà không đụng vào ô toạ độ thì toạ độ gốc không đổi.
+- **Ảnh hiện trạng mốc:** trong hộp mốc hoặc ô thông tin bấm **📷 Chụp ảnh** (mở máy ảnh) / **🖼 Chọn ảnh** (chọn
+  nhiều ảnh). Ảnh thu về cạnh dài 2048 px; tick **In tên mốc, toạ độ lên ảnh** để in tên, loại mốc, X, Y, WGS84, giờ
+  chụp ở đáy ảnh; GPS và giờ trong ảnh gốc được giữ. Bấm ảnh nhỏ để **xem lớn** (‹ ›, phím ← →), **⬇ Tải ảnh**, **🗑 Xoá
+  ảnh này** (xem rõ ảnh rồi mới xoá).
+- **Trên bản đồ:** mốc là tam giác — đỏ *Còn tốt*, cam *Hư hỏng*, xanh *Chưa kiểm tra*, viền xám đứt *Mất*; phóng to thấy
+  tên mốc. Bấm mốc (hoặc tên trong danh sách) → ô thông tin ở đầu bảng điều khiển: X, Y, H theo kinh tuyến trục đang
+  chọn, WGS84, ghi chú, nguồn, ảnh; **📡 Khoảng cách, phương vị từ chỗ tôi đứng** tới mốc (mặt phẳng VN-2000, để tìm mốc
+  ngoài thực địa); **📋 Sao chép** / **🔗 Chia sẻ** thông tin mốc (kèm liên kết Google Maps) để dán Zalo, tin nhắn.
+  Nút **△ Hiện** bật / tắt lớp mốc, **⤢** phóng tới các mốc đang lọc.
+- **Danh sách, lọc:** ô tìm (tên, loại, ghi chú, nguồn); sắp **theo tên / gần nhất / mới thêm**; lọc **bán kính 200 m –
+  10 km** quanh vị trí của tôi (vòng tròn xanh trên bản đồ; chưa bật định vị thì ứng dụng xin vị trí, tạm tính từ tâm bản
+  đồ — **↻** để lấy lại). Bản đồ và nút xuất theo đúng danh sách đang lọc.
+- **Nhập file:** **Nhập file…** →
+  - **TXT, CSV, DAT** “Tên X Y H” (như ô nhập toạ độ, file máy đo) — chọn **kinh tuyến trục của file**; tự nhận VN-2000
+    hay WGS84 (hoặc chọn hẳn);
+  - **CSV, Excel .xlsx có dòng tiêu đề** — nhận các cột *Tên / Số hiệu, X, Y, H, KTT, Vĩ độ, Kinh độ, Loại, Cấp hạng,
+    Tình trạng, Ghi chú, Nguồn* (tiêu đề có thể ở vài dòng dưới tên bảng); file CSV do ứng dụng xuất nhập lại đúng toạ độ gốc;
+  - **KML, KMZ** (Google Earth); **KMZ do ứng dụng xuất** mang theo đủ thông tin và **ảnh** — dùng để chuyển sổ mốc sang
+    máy khác hoặc sao lưu;
+  - **Lấy từ bảng Kết quả** — các điểm vừa chuyển đổi.
+
+  Hộp nhập hiện trước vài mốc (toạ độ gốc và X, Y theo kinh tuyến trục đang chọn), số dòng bỏ qua và lý do; chọn cách xử lý
+  **mốc trùng tên** (bỏ qua / cập nhật / thêm mới) rồi bấm **Nhập**.
+- **Xuất các mốc đang lọc:** chọn **kinh tuyến trục** (tỉnh hoặc gõ số), rồi:
+  - **TXT** “Tên X Y H” (cách nhau dấu cách) — nạp máy toàn đạc / RTK, dán lại ô nhập toạ độ;
+  - **CSV** (Excel) — X, Y, H, KTT, vĩ độ, kinh độ, loại, cấp hạng, tình trạng, ghi chú, nguồn toạ độ, toạ độ gốc, số ảnh;
+  - **KML** (Google Earth, WGS84, tam giác màu theo tình trạng) và **KMZ kèm ảnh** (bấm mốc trong Google Earth thấy
+    bảng thông tin và ảnh);
+  - **DXF** (AutoCAD): tam giác cạnh 1,5 m + điểm tâm (lớp `MOC`), tên mốc (lớp `TEN_MOC`);
+  - **DGN** (MicroStation V8 theo file seed, như nút DGN ở Kết quả);
+  - **Sao chép** thông tin tất cả mốc đang lọc.
+- **Xoá mốc:** nút **🗑 Xoá mốc** trong hộp sửa (xoá cả ảnh của mốc). Sổ mốc nằm trong trình duyệt của máy này: xoá dữ liệu
+  trang web là mất — nên **xuất KMZ kèm ảnh** định kỳ để sao lưu.
+
+## 13. Nguồn dữ liệu
 
 | Dữ liệu | Nguồn | Ghi chú |
 |---|---|---|
@@ -367,19 +426,20 @@ Mục **Vẽ vùng, đường** trong bảng điều khiển, hoặc hai nút **
 | Ảnh bay / ảnh trực giao | **File của chính người dùng** (mục *Lớp từ file*) — chỉ đọc trên máy, không tải lên mạng; bộ đọc TIFF / GeoTIFF do ứng dụng tự viết (không thư viện ngoài) | Tên file ghi ở góc bản đồ khi bật. Mục 10 |
 | Định dạng gói ảnh .pmtiles | **Đặc tả PMTiles phiên bản 3** của Protomaps — github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md (mã ô theo đường Hilbert, thư mục ô, giá trị thử); bộ ghi / đọc do ứng dụng tự viết theo đặc tả | Ảnh trong gói là ảnh của người dùng, vẽ bằng thuật toán của ứng dụng. Mục 10 |
 | Bộ đọc DWG | **LibreDWG** (GNU, GPL-3.0) bản WebAssembly *@mlightcad/libredwg-web 0.9.4* (GPL-2.0), tải từ jsDelivr khi mở file .dwg | Không nằm trong mã nguồn ứng dụng. Mục 10 |
-| Vị trí lượt truy cập (tab Thống kê, chỉ chủ ứng dụng thấy) | **Cloudflare** — quốc gia, thành phố ước tính theo địa chỉ mạng (`request.cf` của Cloudflare Workers) | Mức thành phố, có thể lệch; không lưu IP. Mục 14 |
+| Vị trí lượt truy cập (tab Thống kê, chỉ chủ ứng dụng thấy) | **Cloudflare** — quốc gia, thành phố ước tính theo địa chỉ mạng (`request.cf` của Cloudflare Workers) | Mức thành phố, có thể lệch; không lưu IP. Mục 16 |
+| Mốc trong *Quản lý mốc* | **Người dùng nhập** (gõ tay, file, bảng Kết quả), **GPS của thiết bị** hoặc **chọn trên bản đồ** — nguồn toạ độ ghi theo từng mốc (ô *Nguồn toạ độ*); cách tổ chức tham khảo trang *Mốc đo* của **App ĐĐBĐ** (TS. Nguyễn Tuấn Anh; tài liệu hội thảo App ĐĐBĐ đăng trên makeinvietnam.mic.gov.vn) | Chỉ lưu trên máy người dùng. Biểu tượng tam giác trong file KML là biểu tượng *shapes/triangle* có sẵn của Google Earth (maps.google.com/mapfiles/kml). Mục 12 |
 | Công thức chuyển đổi | Trần Trung Anh, Quách Mạnh Tuấn — *Công tác tính chuyển toạ độ trong công nghệ máy bay không người lái có định vị tâm chụp chính xác*, Hội nghị KH Quốc gia về Công nghệ Địa không gian | |
 
 Tên nguồn cũng hiện ở **góc dưới phải bản đồ** (nút ⓘ) và cuối bảng điều khiển (*Nguồn dữ liệu bản đồ*).
 
-## 13. Ứng dụng tự nhớ
+## 14. Ứng dụng tự nhớ
 
 Kinh tuyến trục, chiều chuyển đổi, dữ liệu nhập lần trước, nền bản đồ, các ô *Nối điểm*,
-*Chiều dài cạnh*, nút *Quy hoạch* và *Giá đất*, các **hình đã vẽ** (mục 11), **file seed DGN** và tuỳ chọn level khi
+*Chiều dài cạnh*, nút *Quy hoạch* và *Giá đất*, các **hình đã vẽ** (mục 11), **sổ mốc và ảnh mốc** (mục 12), **file seed DGN** và tuỳ chọn level khi
 xuất DGN, bảng điều khiển **ẩn / hiện**, phần đầu **thu gọn** được nhớ cho lần mở sau. Dữ liệu chỉ lưu trên máy bạn, không gửi đi đâu
-(riêng việc đếm lượt mở ứng dụng ẩn danh — xem mục 15).
+(riêng việc đếm lượt mở ứng dụng ẩn danh — xem mục 16).
 
-## 14. Xử lý sự cố
+## 15. Xử lý sự cố
 
 | Hiện tượng | Nguyên nhân thường gặp |
 |---|---|
@@ -393,7 +453,7 @@ xuất DGN, bảng điều khiển **ẩn / hiện**, phần đầu **thu gọn*
 | Điện thoại: bấm *Thêm file* chọn ảnh lớn xong phải chờ lâu mới có % | Android đang chép cả file (từ USB OTG, thẻ nhớ, Drive) vào trình duyệt — thanh báo *Đang lấy file…*. Chép ảnh vào bộ nhớ trong, hoặc xuất **gói ảnh .pmtiles** (nút 📦) trên máy tính rồi mở gói trên điện thoại |
 | Không thấy nút *Google*, hoặc báo "hết hạn mức" | Chủ ứng dụng chưa cài khoá Google, hoặc ảnh Google đã dùng hết hạn mức miễn phí trong ngày — dùng *Vệ tinh* (Esri), hôm sau thử lại |
 
-## 15. Thống kê truy cập
+## 16. Thống kê truy cập
 
 Khi chủ ứng dụng đã bật (dòng ghi chú ở cuối bảng điều khiển cho biết), mỗi lần mở ứng dụng được đếm **1 lượt
 ẩn danh** qua máy chủ Cloudflare của chủ ứng dụng: chỉ ghi ngày, quốc gia, thành phố (do Cloudflare ước tính theo
