@@ -111,6 +111,16 @@ Bảng **Kết quả** có đủ hai hệ cho mỗi điểm: Tên, X, Y, Vĩ đ�
   hoặc chấm đậm, tên điểm (cỡ chữ), nối ranh thửa theo thứ tự tên điểm, chiều dài cạnh (tính trên mặt phẳng VN-2000,
   chữ xoay theo cạnh); mỗi mục chọn level riêng. Toạ độ lấy đúng như bảng. Level có dữ liệu mà seed đang tắt trong view
   được bật lên để mở file là thấy ngay.
+- **My Maps:** đưa điểm và ranh thửa lên **Google My Maps** để có **đường liên kết** gửi Zalo / email (người nhận mở
+  bằng Google Maps, bấm điểm thấy X, Y, H VN-2000, vĩ độ, kinh độ; bấm ranh thấy diện tích, chu vi). Google không có API
+  cho My Maps nên ứng dụng không tự tạo bản đồ được — hộp *Đưa lên Google My Maps* làm 3 bước:
+  1. đặt tên, tick *Kèm ranh thửa* (nối theo thứ tự tên điểm, như trên bản đồ), bấm **⬇ Tải file KML cho My Maps**;
+  2. bấm **↗ Mở Google My Maps** (thẻ mới, cần đăng nhập Google);
+  3. trong My Maps: **＋ Tạo bản đồ mới** → ở lớp đầu tiên bấm **Nhập** → chọn file vừa tải → đặt tên bản đồ → **Chia sẻ**
+     → bật *Bất kỳ ai có đường liên kết đều có thể xem* → **Sao chép đường liên kết**.
+
+  Dán liên kết vào ô cuối hộp để **Sao chép / Chia sẻ / Mở** lại ngay trong ứng dụng (nhớ liên kết gần nhất trên máy).
+  Google không cho tạo bản đồ My Maps trên điện thoại: trên điện thoại vẫn tải được file KML, làm bước 2–3 trên máy tính.
 - Tick **Chỉ xuất điểm trong khung bản đồ**: các nút trên chỉ xuất các điểm đang nằm trong khung bản đồ đang xem.
 
 ## 6. Thửa đất: nối điểm, cạnh, diện tích

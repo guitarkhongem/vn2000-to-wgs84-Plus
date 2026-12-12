@@ -10,25 +10,26 @@
   #summary { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.12.11b"></script>
-<script src="js/parse.js?v=2026.12.11b"></script>
-<script src="js/geo.js?v=2026.12.11b"></script>
-<script src="js/export.js?v=2026.12.11b"></script>
-<script src="js/giadat.js?v=2026.12.11b"></script>
-<script src="js/lopfile.js?v=2026.12.11b"></script>
-<script src="js/xuatdgn.js?v=2026.12.11b"></script>
-<script src="js/hinhve.js?v=2026.12.11b"></script>
-<script src="js/chupanh.js?v=2026.12.11b"></script>
-<script src="js/ocrtoado.js?v=2026.12.11b"></script>
-<script src="js/thongke.js?v=2026.12.11b"></script>
-<script src="js/google.js?v=2026.12.11b"></script>
-<script src="js/anhbay.js?v=2026.12.11b"></script>
-<script src="js/goianh.js?v=2026.12.11b"></script>
-<script src="js/bangtinh.js?v=2026.12.11b"></script>
-<script src="js/hinhthua.js?v=2026.12.11b"></script>
-<script src="js/trolyhoso.js?v=2026.12.11b"></script>
-<script src="js/mocdo.js?v=2026.12.11b"></script>
-<script src="js/lotrinh.js?v=2026.12.11b"></script>
+<script src="js/converter.js?v=2026.12.12a"></script>
+<script src="js/parse.js?v=2026.12.12a"></script>
+<script src="js/geo.js?v=2026.12.12a"></script>
+<script src="js/export.js?v=2026.12.12a"></script>
+<script src="js/giadat.js?v=2026.12.12a"></script>
+<script src="js/lopfile.js?v=2026.12.12a"></script>
+<script src="js/xuatdgn.js?v=2026.12.12a"></script>
+<script src="js/hinhve.js?v=2026.12.12a"></script>
+<script src="js/chupanh.js?v=2026.12.12a"></script>
+<script src="js/ocrtoado.js?v=2026.12.12a"></script>
+<script src="js/thongke.js?v=2026.12.12a"></script>
+<script src="js/google.js?v=2026.12.12a"></script>
+<script src="js/anhbay.js?v=2026.12.12a"></script>
+<script src="js/goianh.js?v=2026.12.12a"></script>
+<script src="js/bangtinh.js?v=2026.12.12a"></script>
+<script src="js/hinhthua.js?v=2026.12.12a"></script>
+<script src="js/trolyhoso.js?v=2026.12.12a"></script>
+<script src="js/mocdo.js?v=2026.12.12a"></script>
+<script src="js/lotrinh.js?v=2026.12.12a"></script>
+<script src="js/mymaps.js?v=2026.12.12a"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -700,6 +701,28 @@ test("Ghi lộ trình: lọc điểm GPS, chiều dài, diện tích (VN-2000 + 
   eq(csv.length, 5, "CSV tiêu đề + 4 điểm"); eq(csv[1].split(",").slice(6, 8), ["1839000.000", "551000.000"], "CSV X, Y VN-2000 đúng điểm gốc");
   const tt = VN.ltTomTat(lt, k);
   eq(/Diện tích: 2\.500,0 m² \(0,2500 ha\)/.test(tt) && /cách nhau 50,0 m/.test(tt) && /google\.com\/maps\?q=/.test(tt), true, "nội dung gửi: diện tích, khoảng hở, liên kết");
+});
+
+test("My Maps: KML soạn cho My Maps (điểm có X, Y, H, vĩ độ, kinh độ; ranh thửa có diện tích như khung Diện tích), nhận liên kết", () => {
+  const k = 106.25, goc = [["1", 1842173.70, 546243.50], ["2", 1842131.17, 546252.31], ["3", 1842104.21, 546211.86], ["4", 1842151.63, 546197.68]];
+  const rows = goc.map(([name, x, y]) => { const [lat, lon] = VN.vn2000ToWgs84(x, y, 10, k); return { name, x, y, h: 10, lat, lon }; });
+  const kml = VN.mmKml(rows, { ten: "Thửa <A> & B", lon0: k, ranh: true });
+  const d = new DOMParser().parseFromString(kml, "application/xml");
+  eq(d.getElementsByTagName("parsererror").length, 0, "XML hợp lệ");
+  eq(d.getElementsByTagName("Placemark").length, 5, "4 điểm + 1 ranh thửa"); eq(d.getElementsByTagName("Polygon").length, 1, "có vùng");
+  eq(d.getElementsByTagName("name")[0].textContent, "Thửa <A> & B", "tên bản đồ (escape)");
+  const a1 = VN.shoelaceArea(rows.map((r) => [r.x, r.y])), dt = VN.mmDienTich(rows);
+  near(dt.a1, a1, 1e-9, "diện tích = khung Diện tích của ứng dụng");
+  const du = (pm) => Object.fromEntries([...pm.getElementsByTagName("Data")].map((x) => [x.getAttribute("name"), x.textContent.trim()]));
+  const ranh = du(d.getElementsByTagName("Placemark")[0]), p1 = du(d.getElementsByTagName("Placemark")[1]);
+  eq(ranh["Diện tích VN-2000 (m²)"], a1.toFixed(1), "ranh: diện tích"); eq(ranh["Thứ tự đỉnh"], "1 → 2 → 3 → 4", "ranh: thứ tự đỉnh");
+  eq([p1["X (m)"], p1["Y (m)"], p1["H (m)"], p1["Hệ toạ độ"]], ["1842173.700", "546243.500", "10.000", "VN-2000, KTT 106°15', múi 3°"], "điểm 1: X, Y, H, hệ toạ độ");
+  eq(d.getElementsByTagName("coordinates")[0].textContent.trim().split(" ").length, 5, "vòng ranh khép kín (5 toạ độ)");
+  eq(new DOMParser().parseFromString(VN.mmKml(rows, { ranh: false }), "application/xml").getElementsByTagName("Polygon").length, 0, "bỏ ranh thửa");
+  eq(new DOMParser().parseFromString(VN.mmKml(rows.slice(0, 2), {}), "application/xml").getElementsByTagName("Polygon").length, 0, "< 3 điểm: không có ranh");
+  eq(VN.mmLaLink("https://www.google.com/maps/d/edit?mid=1AbC-xyz_9&usp=sharing"), true, "liên kết edit");
+  eq(VN.mmLaLink("https://www.google.com/maps/d/u/0/viewer?mid=1AbC"), true, "liên kết viewer");
+  eq(VN.mmLaLink("https://maps.app.goo.gl/abc"), false, "không phải My Maps");
 });
 
 Promise.all(choTest).then(() => {

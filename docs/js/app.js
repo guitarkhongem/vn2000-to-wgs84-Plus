@@ -229,6 +229,8 @@
   lengthsBox.checked = store.get("lengths", "0") === "1";
   joinBox.addEventListener("change", () => { store.set("join", joinBox.checked ? "1" : "0"); render(); });
   lengthsBox.addEventListener("change", () => { store.set("lengths", lengthsBox.checked ? "1" : "0"); render(); });
+  // Đưa lên Google My Maps: tải KML soạn cho My Maps + mở My Maps + hướng dẫn lấy đường liên kết (docs/js/mymaps.js)
+  if (VN.myMapsInit) VN.myMapsInit({ toast, store, getRows: rowsXuat, getLon0: () => state.lon0, getJoin: () => joinBox.checked, khung: () => khungBox.checked });
 
   function renderArea(rows) {
     const box = $("area");

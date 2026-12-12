@@ -839,3 +839,15 @@ tbody tr:hover { background: var(--accent-soft); }
 .lt-pop .lt-gmail { color: #c5221f; } .lt-pop .lt-zalo { color: #0068ff; }
 .lt-pop-phu { font-size: 11.5px; color: #5d6470; }
 @media (max-width: 420px) { .lt-chon { grid-template-columns: 1fr; } }
+
+/* ===== Đưa lên Google My Maps (mymaps.js) ===== */
+.mm-dlg { width: min(580px, calc(100vw - 24px)); }
+.mm-dlg input[type=text], .mm-dlg input[type=url] { width: 100%; box-sizing: border-box; font: inherit; color: var(--text); background: var(--input); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.mm-tuy { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; }
+.mm-tuy input { accent-color: var(--accent); margin: 0; }
+.mm-buoc { margin: 10px 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.mm-buoc li { line-height: 1.45; }
+.mm-buoc li small { display: block; color: var(--muted); margin-top: 2px; }
+.mm-buoc .btn.mm-xong::after { content: " ✓"; }
+#mm-link-tt:empty { display: none; }
+.mm-dlg .lf-dlg-nut { flex-wrap: wrap; justify-content: flex-end; }

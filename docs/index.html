@@ -7,33 +7,34 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.11b">
+<link rel="stylesheet" href="css/style.css?v=2026.12.12a">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.12.11b"></script>
-<script src="js/parse.js?v=2026.12.11b"></script>
-<script src="js/geo.js?v=2026.12.11b"></script>
-<script src="js/export.js?v=2026.12.11b"></script>
-<script src="js/giadat.js?v=2026.12.11b"></script>
-<script src="js/lopfile.js?v=2026.12.11b"></script>
-<script src="js/xuatdgn.js?v=2026.12.11b"></script>
-<script src="js/hinhve.js?v=2026.12.11b"></script>
-<script src="js/mocdo.js?v=2026.12.11b"></script>
-<script src="js/lotrinh.js?v=2026.12.11b"></script>
-<script src="js/khungtrai.js?v=2026.12.11b"></script>
-<script src="js/anhbay.js?v=2026.12.11b"></script>
-<script src="js/goianh.js?v=2026.12.11b"></script>
-<script src="js/thuadat-config.js?v=2026.12.11b"></script>
-<script src="js/thuadat.js?v=2026.12.11b"></script>
-<script src="js/bangtinh.js?v=2026.12.11b"></script>
-<script src="js/hinhthua.js?v=2026.12.11b"></script>
-<script src="js/trolyhoso.js?v=2026.12.11b"></script>
-<script src="js/chupanh.js?v=2026.12.11b"></script>
-<script src="js/ocrtoado.js?v=2026.12.11b"></script>
-<script src="js/thongke-config.js?v=2026.12.11b"></script>
-<script src="js/thongke.js?v=2026.12.11b"></script>
-<script src="js/google.js?v=2026.12.11b"></script>
+<script src="js/converter.js?v=2026.12.12a"></script>
+<script src="js/parse.js?v=2026.12.12a"></script>
+<script src="js/geo.js?v=2026.12.12a"></script>
+<script src="js/export.js?v=2026.12.12a"></script>
+<script src="js/giadat.js?v=2026.12.12a"></script>
+<script src="js/lopfile.js?v=2026.12.12a"></script>
+<script src="js/xuatdgn.js?v=2026.12.12a"></script>
+<script src="js/hinhve.js?v=2026.12.12a"></script>
+<script src="js/mocdo.js?v=2026.12.12a"></script>
+<script src="js/lotrinh.js?v=2026.12.12a"></script>
+<script src="js/mymaps.js?v=2026.12.12a"></script>
+<script src="js/khungtrai.js?v=2026.12.12a"></script>
+<script src="js/anhbay.js?v=2026.12.12a"></script>
+<script src="js/goianh.js?v=2026.12.12a"></script>
+<script src="js/thuadat-config.js?v=2026.12.12a"></script>
+<script src="js/thuadat.js?v=2026.12.12a"></script>
+<script src="js/bangtinh.js?v=2026.12.12a"></script>
+<script src="js/hinhthua.js?v=2026.12.12a"></script>
+<script src="js/trolyhoso.js?v=2026.12.12a"></script>
+<script src="js/chupanh.js?v=2026.12.12a"></script>
+<script src="js/ocrtoado.js?v=2026.12.12a"></script>
+<script src="js/thongke-config.js?v=2026.12.12a"></script>
+<script src="js/thongke.js?v=2026.12.12a"></script>
+<script src="js/google.js?v=2026.12.12a"></script>
 </head>
 <body>
 <div class="layout">
@@ -185,9 +186,10 @@
           <button class="btn small" id="dl-kml" type="button">KML</button>
           <button class="btn small" id="dl-dxf" type="button">DXF</button>
           <button class="btn small" id="dl-dgn" type="button" title="Xuất DGN MicroStation V8 theo file seed (.dgn) của bạn">DGN</button>
+          <button class="btn small" id="dl-mymaps" type="button" title="Đưa điểm, ranh thửa lên Google My Maps để có đường liên kết chia sẻ">My Maps</button>
         </div>
       </div>
-      <label class="xuat-khung" title="Phóng / kéo bản đồ tới vùng cần xuất (như khung đang xem) rồi bấm Sao chép, CSV, KML, DXF hoặc DGN: chỉ các điểm nằm trong khung bản đồ được xuất ra file riêng"><input type="checkbox" id="xuat-khung"> Chỉ xuất điểm trong khung bản đồ <b id="xuat-khung-so"></b></label>
+      <label class="xuat-khung" title="Phóng / kéo bản đồ tới vùng cần xuất (như khung đang xem) rồi bấm Sao chép, CSV, KML, DXF, DGN hoặc My Maps: chỉ các điểm nằm trong khung bản đồ được xuất ra file riêng"><input type="checkbox" id="xuat-khung"> Chỉ xuất điểm trong khung bản đồ <b id="xuat-khung-so"></b></label>
       <div id="tinh-moi" class="tinh-moi" hidden></div>
       <div class="table-wrap">
         <table id="table">
@@ -369,6 +371,30 @@
       <div class="row lf-dlg-nut">
         <button type="button" id="lf-dlg-huy" class="btn ghost">Huỷ</button>
         <button type="button" id="lf-dlg-ok" class="btn primary">Mở lên bản đồ</button>
+      </div>
+    </dialog>
+
+    <dialog id="mm-dlg" class="lf-dlg mm-dlg" aria-labelledby="mm-tieude">
+      <h3 id="mm-tieude">Đưa lên Google My Maps — <span id="mm-so"></span></h3>
+      <p class="muted small">Google không cho ứng dụng tự tạo bản đồ My Maps (không có API), nên làm 3 bước, khoảng 1 phút, trên máy tính đã đăng nhập Google. Xong có <b>đường liên kết</b> gửi Zalo / email; người nhận mở bằng Google Maps, thấy điểm, ranh thửa, X, Y, diện tích.</p>
+      <p id="mm-canh" class="small gd-canh" hidden></p>
+      <label class="field"><span>Tên bản đồ / lớp</span><input type="text" id="mm-ten" maxlength="120" autocomplete="off"></label>
+      <label class="small mm-tuy"><input type="checkbox" id="mm-ranh"> Kèm ranh thửa (nối theo thứ tự tên điểm, có diện tích, chu vi)</label>
+      <ol class="mm-buoc">
+        <li><button type="button" id="mm-b1" class="btn primary">⬇ Tải file KML cho My Maps</button>
+          <small>mỗi điểm có X, Y, H VN-2000, vĩ độ, kinh độ; ranh thửa có diện tích</small></li>
+        <li><button type="button" id="mm-b2" class="btn">↗ Mở Google My Maps</button>
+          <small>mở ở thẻ mới</small></li>
+        <li>Trong My Maps: <b>＋ Tạo bản đồ mới</b> → ở lớp đầu tiên bấm <b>Nhập</b> → chọn file KML vừa tải → bấm tên <i>Bản đồ không có tiêu đề</i> để đặt tên → <b>Chia sẻ</b> → bật <b>“Bất kỳ ai có đường liên kết đều có thể xem”</b> → <b>Sao chép đường liên kết</b>.</li>
+      </ol>
+      <label class="field"><span>Dán đường liên kết My Maps vào đây để gửi đi (ứng dụng nhớ liên kết gần nhất)</span>
+        <input type="url" id="mm-link" inputmode="url" autocomplete="off" placeholder="https://www.google.com/maps/d/edit?mid=…"></label>
+      <p id="mm-link-tt" class="small gd-canh"></p>
+      <div class="row lf-dlg-nut">
+        <button type="button" id="mm-chep" class="btn ghost" disabled>📋 Sao chép</button>
+        <button type="button" id="mm-chiase" class="btn ghost" disabled>🔗 Chia sẻ</button>
+        <button type="button" id="mm-mo" class="btn ghost" disabled>↗ Mở</button>
+        <button type="button" id="mm-dong" class="btn primary">Đóng</button>
       </div>
     </dialog>
 
@@ -638,6 +664,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.11b"></script>
+<script src="js/app.js?v=2026.12.12a"></script>
 </body>
 </html>
