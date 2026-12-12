@@ -51,7 +51,7 @@
     else { H.moi = []; H.moiSha = null; }
     $('#tt').textContent = `${H.rows.length} hồ sơ · trợ lý cập nhật lúc ${H.luc}` + (H.moi.length ? ` · ${H.moi.length} hồ sơ mới chờ trợ lý nhận` : '');
     veTatCa();
-    docGz('data/tam_thua.json.gz').then(t => { H.tam = t.tam; }).catch(e => console.warn(e));
+    docGz('data/tam_thua.json.gz').then(t => { H.tam = t.tam; veTatCa(); }).catch(e => console.warn(e));
   }
   async function napVb() {
     if (H.vb) return H.vb;
@@ -65,7 +65,10 @@
   const loai = r => r.loai || r.loai_hs || '';
   const mau = r => MAU[typeof r === 'string' ? r : loai(r)] || '#9e9e9e';
   const xong = r => XONG.includes(r.tien_do) || ['Không', 'Lịch sử'].includes(r.trong_ds_vbdlis);
-  function toaDo(r) {
+  // Toạ độ hồ sơ: ô "Vĩ độ, kinh độ"; không có thì lấy tâm thửa (hình thửa VBDLIS) theo mã xã + tờ + thửa
+  function toaDo(r) { return toaDoO(r) || tamHs(r); }
+  function tamHs(r) { const t = tamCua(maXa(r), r.so_to, r.so_thua); return t ? [t[0], t[1]] : null; }
+  function toaDoO(r) {
     const m = String(r.lat_long || '').match(/(-?\d+(?:[.,]\d+)?)\s*[,; ]\s*(-?\d+(?:[.,]\d+)?)/); if (!m) return null;
     let a = parseFloat(m[1].replace(',', '.')), b = parseFloat(m[2].replace(',', '.')); if (a > 90) [a, b] = [b, a];
     return a > 5 && a < 25 && b > 100 && b < 115 ? [a, b] : null;
@@ -114,7 +117,7 @@
       <span class="mo">${esc(r.so_bien_nhan)} · tờ ${esc(r.so_to || '…')} thửa ${esc(r.so_thua || '…')}${r.dien_tich ? ' · ' + esc(r.dien_tich) + ' m²' : ''}</span><br>
       <span class="mo">${esc(r.dia_chi_thua || '')}</span><br>
       <span class="mo">${r.sdt ? `📞 <a href="tel:${esc(r.sdt)}">${esc(r.sdt)}</a> · ` : ''}${esc(r.tien_do || '')}${r.han_tra ? ' · hẹn ' + esc(r.han_tra) : ''}</span>
-      ${p ? `<div style="margin-top:6px"><a class="nut" target="_blank" rel="noopener" href="${chiDuong(p[0], p[1])}">🚗 Chỉ đường</a></div>` : ''}</div>`;
+      ${p ? `<div style="margin-top:6px"><a class="nut" target="_blank" rel="noopener" href="${chiDuong(p[0], p[1])}">🚗 Chỉ đường</a>${toaDoO(r) ? '' : ' <span class="mo">theo tâm thửa</span>'}</div>` : ''}</div>`;
   }
   function veTatCa() {
     if (!H.map) return;
@@ -141,9 +144,10 @@
       <div>${chip(r)} ${han(r)} ${r._moi ? '<span class="pill vang">Chờ trợ lý nhận</span>' : ''}</div>
       <b>${esc(r.nguoi_nop || '(chưa có tên)')}</b> <span class="mo">${esc(r.so_bien_nhan)}</span><br>
       <span class="mo">Tờ ${esc(r.so_to || '…')} thửa ${esc(r.so_thua || '…')} · ${esc(r.dia_chi_thua || r.xa || '')}</span>
-      ${r.sdt ? `<br><a href="tel:${esc(r.sdt)}">📞 ${esc(r.sdt)}</a>` : ''}${toaDo(r) ? '' : ' <span class="mo">· chưa có toạ độ</span>'}</div>`).join('')
+      <div class="the-nut">${r.sdt ? `<a href="tel:${esc(r.sdt)}">📞 ${esc(r.sdt)}</a>` : ''}${(p => p ? `<a class="nut" target="_blank" rel="noopener" href="${chiDuong(p[0], p[1])}">🚗 Chỉ đường</a>${toaDoO(r) ? '' : '<span class="mo">theo tâm thửa</span>'}` : `<span class="mo">chưa có toạ độ${H.tam ? '' : ' (đang nạp tâm thửa…)'}</span>`)(toaDo(r))}</div></div>`).join('')
       + (ds.length > 300 ? `<p class="mo">Còn ${ds.length - 300} hồ sơ — gõ thêm để lọc.</p>` : '') || '<p class="mo">Không có hồ sơ khớp.</p>';
-    $('#ds').querySelectorAll('.the').forEach(el => el.onclick = () => {
+    $('#ds').querySelectorAll('.the').forEach(el => el.onclick = e => {
+      if (e.target.closest('a')) return;   // bấm gọi / chỉ đường thì không bay bản đồ
       const r = ds[+el.dataset.i], p = toaDo(r); if (!p) return;
       chonTab('bando'); H.map.setView(p, 18);
       const m = H.mk.find(x => x[0] === r); m ? m[1].openPopup() : L.popup().setLatLng(p).setContent(popup(r)).openOn(H.map);
