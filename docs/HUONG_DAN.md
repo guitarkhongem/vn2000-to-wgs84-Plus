@@ -476,6 +476,17 @@ chỉ cho **chính chủ tài khoản** kết nối. Cách cài phía máy chủ
   trang đang mở (tải lại trang là đọc lại từ Strava); trên máy chỉ lưu mã truy cập. **Ngắt kết nối**: thu hồi quyền trên
   Strava, xoá mã và dữ liệu Strava trên máy (cũng thu hồi được ở strava.com → *Cài đặt → Ứng dụng của tôi*).
 
+### Trang Hồ sơ (chủ ứng dụng)
+
+Trang riêng **hoso.html** (https://guitarkhongem.github.io/vn2000-to-wgs84-Plus/hoso.html) xem hồ sơ của *Trợ lý hồ sơ* trên điện thoại hoặc máy bất kỳ, không cần trợ lý đang chạy:
+
+- **Bản đồ**: mỗi hồ sơ là một chấm tại tâm thửa, màu theo loại hồ sơ (bỏ tích ở chú giải để ẩn loại đó); bấm chấm xem tên, số biên nhận, tờ/thửa, SĐT (bấm gọi), hẹn trả, 🚗 Chỉ đường.
+- **Tìm hồ sơ** theo tên, số biên nhận, SĐT hoặc tờ/thửa (`87/37`); **Tìm thửa** theo xã + tờ + thửa (cả thửa chưa có hồ sơ, kèm chủ sử dụng theo VBDLIS); **bấm lên bản đồ** để xem các thửa có tâm gần điểm đó.
+- **Danh sách**: hồ sơ xếp theo hạn trả, bấm để bay tới trên bản đồ.
+- **＋ Hồ sơ mới**: nhập ngoài thực địa; toạ độ tự điền tâm thửa theo xã + tờ + thửa. Hồ sơ ghi thẳng lên kho GitHub và hiện ngay (viền đứt, "Chờ trợ lý nhận"); trợ lý trên máy đưa vào QuanLyHoSo.xlsx ở lần bấm ⇅ Đồng bộ GitHub sau, số biên nhận tạm dạng `WEB…`.
+
+Trang không chứa dữ liệu: hồ sơ nằm trong kho GitHub **riêng tư** TROLY_HOSO, trang đọc / ghi thẳng bằng mã truy cập (fine-grained token, chỉ kho TROLY_HOSO, quyền *Contents: Read and write*) mà bạn dán lần đầu — mã chỉ lưu trên máy đó, nút **Đổi mã** để xoá. Dữ liệu cho web (`data/web/hoso.json`) do trợ lý xuất mỗi lần đồng bộ GitHub, không có CCCD, năm sinh, địa chỉ thường trú.
+
 ## 14. Nguồn dữ liệu
 
 | Dữ liệu | Nguồn | Ghi chú |

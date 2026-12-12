@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hồ sơ — Trợ lý hồ sơ</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/hoso.css?v=2026.12.12c">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/hoso-web.js?v=2026.12.12c"></script>
+</head>
+<body>
+<header>
+  <span class="logo" aria-hidden="true">HS</span>
+  <div class="ten"><b>Hồ sơ đo đạc, đăng ký</b><small id="tt">Chưa kết nối</small></div>
+  <nav><button data-tab="bando" class="on">🗺️ Bản đồ</button><button data-tab="ds">📋 Danh sách</button><button data-tab="them">＋ Hồ sơ mới</button></nav>
+  <div class="phai"><button id="tai-lai" title="Đọc lại dữ liệu từ GitHub">⟳</button><button id="doi-ma" title="Xoá mã truy cập GitHub khỏi máy này">Đổi mã</button></div>
+</header>
+
+<main id="dang-nhap" class="the-dn" hidden>
+  <h1>Kết nối kho dữ liệu</h1>
+  <p>Trang này không chứa dữ liệu. Hồ sơ nằm trong kho GitHub riêng <b>guitarkhongem/TROLY_HOSO</b>; trang đọc thẳng từ kho bằng mã truy cập của bạn, mã chỉ lưu trên máy này.</p>
+  <ol>
+    <li>Mở <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Fine-grained token mới</a>.</li>
+    <li>Repository access: <b>Only select repositories</b> → chọn <b>TROLY_HOSO</b>.</li>
+    <li>Permissions → Repository → <b>Contents: Read and write</b> (cần quyền ghi để thêm hồ sơ mới). Đặt hạn dùng tuỳ ý → Generate token.</li>
+    <li>Chép mã (<code>github_pat_…</code>) dán vào đây.</li>
+  </ol>
+  <div class="hang"><input id="ma" type="password" placeholder="github_pat_…" autocomplete="off"><button id="luu-ma" class="chinh">Kết nối</button></div>
+  <p class="mo">Dùng máy người khác thì bấm "Đổi mã" để xoá mã khi xong việc.</p>
+</main>
+
+<main id="chinh" hidden>
+  <div class="thanh">
+    <input id="q" placeholder="Tìm hồ sơ: tên, số biên nhận, SĐT, tờ/thửa 87/37" autocomplete="off">
+    <span class="nhom">Tìm thửa <select id="xa"></select><input id="to" placeholder="Tờ" inputmode="numeric"><input id="thua" placeholder="Thửa" inputmode="numeric"><button id="tim-thua">Tìm</button></span>
+    <label class="hop"><input type="checkbox" id="xong"> Cả hồ sơ đã xong</label>
+  </div>
+  <section id="t-bando" class="tab">
+    <div id="map"></div>
+    <div class="chu-giai"><div id="chu"></div><div id="tt2" class="mo"></div><div class="mo nho">Bấm lên bản đồ để xem các thửa gần điểm đó.</div></div>
+  </section>
+  <section id="t-ds" class="tab" hidden><div id="ds"></div></section>
+  <section id="t-them" class="tab" hidden>
+    <form id="f-them" class="form">
+      <h2>Hồ sơ mới</h2>
+      <p class="mo">Lưu thẳng lên kho GitHub (data/web/ho_so_moi.json). Trợ lý trên máy nhận vào QuanLyHoSo.xlsx ở lần đồng bộ GitHub sau, số biên nhận tạm dạng WEB…</p>
+      <label class="rong">Chủ sử dụng đất *<input name="nguoi_nop" required></label>
+      <label>Vợ/chồng<input name="ten_vo_chong"></label>
+      <label>Số điện thoại<input name="sdt" inputmode="tel"></label>
+      <label>Xã<select id="f-xa" name="xa"></select></label>
+      <label>Loại hồ sơ<select id="f-loai_hs" name="loai_hs"></select></label>
+      <label>Số tờ<input id="f-to" name="so_to" inputmode="numeric"></label>
+      <label>Số thửa<input id="f-thua" name="so_thua" inputmode="numeric"></label>
+      <label class="rong">Địa chỉ thửa đất<input id="f-dia_chi_thua" name="dia_chi_thua"></label>
+      <label class="rong">Vĩ độ, kinh độ (tự điền tâm thửa theo xã + tờ + thửa)<input id="f-lat_long" name="lat_long"></label>
+      <label>Diện tích (m²)<input name="dien_tich" inputmode="decimal"></label>
+      <label>Thủ tục<input name="thu_tuc"></label>
+      <label>Ngày tiếp nhận<input id="f-ngay_tiep_nhan" name="ngay_tiep_nhan" type="date"></label>
+      <label>Hẹn trả<input name="han_tra" type="date"></label>
+      <label class="rong">Ghi chú<textarea name="ghi_chu" rows="2"></textarea></label>
+      <div class="rong"><button id="f-luu" class="chinh" type="submit">Lưu lên GitHub</button></div>
+    </form>
+  </section>
+</main>
+<div id="bao" role="status"></div>
+</body>
+</html>
