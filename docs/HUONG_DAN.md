@@ -452,6 +452,29 @@ Mục **Ghi lộ trình** trong bảng điều khiển, hoặc nút **●** (đ�
   đồ; bấm đường tím trên bản đồ cũng mở khung. Đổi kinh tuyến trục ở trên thì diện tích VN-2000 tính lại.
 - **Lưu ý độ chính xác:** GPS điện thoại sai vài mét (dưới tán cây, sát nhà cao còn hơn); diện tích chỉ để **tham khảo**,
   không thay số liệu đo đạc địa chính. Đi chậm, đứng vài giây ở mỗi góc thửa cho kết quả tốt hơn.
+- **📂 Nhập GPX, KML** (cạnh nút *Bắt đầu ghi*): muốn **tắt màn hình** khi đi đo thì ghi bằng ứng dụng chạy nền được —
+  **Strava** (trang hoạt động trên strava.com → ⋯ → *Export GPX*), **GPSLogger**, OsmAnd… — rồi mở file **.gpx** (hoặc
+  **.kml** của Google Earth) ở đây. Mỗi đường đi (`trk` của GPX, Placemark có đường của KML) thành một lộ trình đã lưu, có
+  diện tích và đủ các cách lưu file / gửi Gmail, Zalo như trên; dòng *Nguồn* ghi tên file. Chọn được nhiều file một lúc.
+  File không có giờ (KML vẽ tay) thì không có dòng *Thời gian*.
+
+### Hoạt động Strava (chủ ứng dụng)
+
+Mục **Hoạt động Strava** chỉ hiện trên máy đã bật chế độ quản trị (như *Thửa đất*) — ứng dụng Strava API của chủ ứng dụng
+chỉ cho **chính chủ tài khoản** kết nối. Cách cài phía máy chủ: `cloudflare/HUONG_DAN.md`, mục *Strava*.
+
+- **Kết nối với Strava** → trang của Strava hỏi đăng nhập và cho phép (quyền **chỉ đọc**, gồm cả hoạt động để *Chỉ mình
+  tôi*) → quay về ứng dụng. Trước nút có ghi rõ ứng dụng đọc gì, lưu ở đâu, cách rút lại quyền.
+- Danh sách **hoạt động** (tối đa 2.000 gần nhất), lọc theo **loại** (đi bộ / leo núi, chạy, đạp xe, khác), **thời gian**
+  (7 ngày … tất cả) và **tên** (gõ không dấu được). Đường đi hiện màu cam trên bản đồ (*Hiện trên bản đồ*, *🔍 Phóng tới*).
+- Bấm một hoạt động (trong danh sách hoặc trên bản đồ) → khung **📌 Thông tin**: loại, giờ bắt đầu, quãng đường, thời gian,
+  leo dốc, tốc độ và **diện tích** khi nối điểm cuối về điểm đầu — mặt phẳng VN-2000 theo kinh tuyến trục đang chọn, tính
+  bằng các **điểm GPS chi tiết** đọc từ Strava (lúc đang đọc thì tạm tính theo đường giản lược). **View on Strava** mở hoạt
+  động trên Strava; **⬇ Tải GPX từ Strava** tải file của chính Strava — mở file đó bằng **📂 Nhập GPX, KML** ở trên để lưu
+  lâu dài, xuất KML / CSV / ảnh, gửi Gmail, Zalo.
+- Theo điều khoản Strava API, dữ liệu hoạt động **chỉ hiện cho chính bạn** và **không được lưu**: ứng dụng chỉ giữ trong
+  trang đang mở (tải lại trang là đọc lại từ Strava); trên máy chỉ lưu mã truy cập. **Ngắt kết nối**: thu hồi quyền trên
+  Strava, xoá mã và dữ liệu Strava trên máy (cũng thu hồi được ở strava.com → *Cài đặt → Ứng dụng của tôi*).
 
 ## 14. Nguồn dữ liệu
 
@@ -470,7 +493,8 @@ Mục **Ghi lộ trình** trong bảng điều khiển, hoặc nút **●** (đ�
 | Bộ đọc DWG | **LibreDWG** (GNU, GPL-3.0) bản WebAssembly *@mlightcad/libredwg-web 0.9.4* (GPL-2.0), tải từ jsDelivr khi mở file .dwg | Không nằm trong mã nguồn ứng dụng. Mục 10 |
 | Vị trí lượt truy cập (tab Thống kê, chỉ chủ ứng dụng thấy) | **Cloudflare** — quốc gia, thành phố ước tính theo địa chỉ mạng (`request.cf` của Cloudflare Workers) | Mức thành phố, có thể lệch; không lưu IP. Mục 17 |
 | Mốc trong *Quản lý mốc* | **Người dùng nhập** (gõ tay, file, bảng Kết quả), **GPS của thiết bị** hoặc **chọn trên bản đồ** — nguồn toạ độ ghi theo từng mốc (ô *Nguồn toạ độ*); cách tổ chức tham khảo trang *Mốc đo* của **App ĐĐBĐ** (TS. Nguyễn Tuấn Anh; tài liệu hội thảo App ĐĐBĐ đăng trên makeinvietnam.mic.gov.vn) | Chỉ lưu trên máy người dùng. Biểu tượng tam giác trong file KML là biểu tượng *shapes/triangle* có sẵn của Google Earth (maps.google.com/mapfiles/kml). Mục 12 |
-| Lộ trình trong *Ghi lộ trình* | **GPS của thiết bị** người dùng (Geolocation API của trình duyệt, độ chính xác cao) | Chỉ lưu trên máy người dùng; chỉ ra ngoài khi người dùng bấm Gửi (qua Gmail / Zalo họ chọn). Mục 13 |
+| Lộ trình trong *Ghi lộ trình* | **GPS của thiết bị** người dùng (Geolocation API của trình duyệt, độ chính xác cao), hoặc **file GPX / KML của người dùng** (nút *Nhập GPX, KML* — vd file *Export GPX* của Strava, GPSLogger) | Chỉ lưu trên máy người dùng; chỉ ra ngoài khi người dùng bấm Gửi (qua Gmail / Zalo họ chọn). Mục 13 |
+| Hoạt động trong mục *Hoạt động Strava* (chỉ chủ ứng dụng) | **Strava** — Strava API v3 (`/athlete/activities`, `/activities/{id}/streams`), dữ liệu của chính tài khoản đã kết nối; đăng nhập OAuth 2 của Strava | Theo Strava API Agreement và API Policy: chỉ hiển thị cho chính người kết nối, không lưu / tích luỹ toạ độ; liên kết về Strava ghi *View on Strava* (Strava API Brand Guidelines). Mục 13 |
 | Công thức chuyển đổi | Trần Trung Anh, Quách Mạnh Tuấn — *Công tác tính chuyển toạ độ trong công nghệ máy bay không người lái có định vị tâm chụp chính xác*, Hội nghị KH Quốc gia về Công nghệ Địa không gian | |
 
 Tên nguồn cũng hiện ở **góc dưới phải bản đồ** (nút ⓘ) và cuối bảng điều khiển (*Nguồn dữ liệu bản đồ*).
@@ -478,7 +502,7 @@ Tên nguồn cũng hiện ở **góc dưới phải bản đồ** (nút ⓘ) và
 ## 15. Ứng dụng tự nhớ
 
 Kinh tuyến trục, chiều chuyển đổi, dữ liệu nhập lần trước, nền bản đồ, các ô *Nối điểm*,
-*Chiều dài cạnh*, nút *Quy hoạch* và *Giá đất*, các **hình đã vẽ** (mục 11), **sổ mốc và ảnh mốc** (mục 12), **các lộ trình đã ghi** và lộ trình đang ghi dở (mục 13), **file seed DGN** và tuỳ chọn level khi
+*Chiều dài cạnh*, nút *Quy hoạch* và *Giá đất*, các **hình đã vẽ** (mục 11), **sổ mốc và ảnh mốc** (mục 12), **các lộ trình đã ghi / nhập** và lộ trình đang ghi dở (mục 13), mã truy cập Strava và bộ lọc của mục *Hoạt động Strava* (không lưu hoạt động), **file seed DGN** và tuỳ chọn level khi
 xuất DGN, bảng điều khiển **ẩn / hiện**, phần đầu **thu gọn** được nhớ cho lần mở sau. Dữ liệu chỉ lưu trên máy bạn, không gửi đi đâu
 (riêng việc đếm lượt mở ứng dụng ẩn danh — xem mục 17).
 
@@ -497,6 +521,9 @@ xuất DGN, bảng điều khiển **ẩn / hiện**, phần đầu **thu gọn*
 | Lộ trình có đoạn thẳng dài / mất một quãng | Màn hình tắt hoặc chuyển sang ứng dụng khác khi đang ghi — trình duyệt ngừng nhận GPS. Giữ màn hình mở, không chuyển ứng dụng |
 | Thanh ghi lộ trình báo "GPS yếu … chưa ghi" | Sai số GPS lớn hơn ngưỡng đã chọn — ra chỗ thoáng, chờ vài giây, hoặc nới ngưỡng *Bỏ điểm GPS sai số trên* |
 | Bấm *Gửi Gmail / Zalo* trên điện thoại không thấy file KML | Chrome Android không cho chia sẻ file .kml — gửi kèm ảnh sơ đồ + CSV; cần KML thì *Lưu vào máy* rồi gửi file từ thư mục Tải về |
+| *Hoạt động Strava* báo "Strava giới hạn số lần đọc" | Strava cho mỗi ứng dụng khoảng 100 lần đọc / 15 phút, 1.000 lần / ngày (đọc danh sách 1–10 lần, mở mỗi hoạt động 1 lần) — chờ vài phút rồi bấm *⟳ Tải lại* |
+| *Hoạt động Strava* báo "quyền đã hết hoặc bị thu hồi" | Đã thu hồi quyền trên strava.com, hoặc Strava đổi mã — bấm *Kết nối với Strava* lại |
+| *Tải GPX từ Strava* mở trang đăng nhập Strava / không tải | Trình duyệt chưa đăng nhập strava.com — đăng nhập rồi bấm lại; trên điện thoại nên làm trên máy tính |
 | Không thấy nút *Google*, hoặc báo "hết hạn mức" | Chủ ứng dụng chưa cài khoá Google, hoặc ảnh Google đã dùng hết hạn mức miễn phí trong ngày — dùng *Vệ tinh* (Esri), hôm sau thử lại |
 
 ## 17. Thống kê truy cập

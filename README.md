@@ -45,6 +45,8 @@ Repo này phát triển tiếp từ
 | Ảnh vệ tinh Google | Google Maps Platform — Map Tiles API (2D Tiles); nguồn ảnh từng vùng hiện ở góc dưới trái bản đồ |
 | Quy hoạch Hướng Hóa | Bản đồ điều chỉnh quy hoạch sử dụng đất đến năm 2030 huyện Hướng Hóa |
 | Giá đất 2026 | Nghị quyết 12/2025/NQ-HĐND tỉnh Quảng Trị (bản tổng hợp Excel "BANG GIA DAT 2026"); hình đoạn đường dò theo mạng đường © OpenStreetMap contributors (Overpass API + dò tuyến ưu tiên đúng tên; một phần OSRM) |
+| Hoạt động Strava (mục ẩn, chỉ chủ ứng dụng) | Strava — Strava API v3, dữ liệu của chính tài khoản đã kết nối (OAuth 2); chỉ hiển thị, không lưu (Strava API Agreement / API Policy) |
+| Lộ trình nhập từ file | File GPX / KML của người dùng (vd *Export GPX* của Strava, GPSLogger) — chỉ đọc trên máy |
 | Vị trí lượt truy cập (tab Thống kê) | Cloudflare — quốc gia, thành phố ước tính theo địa chỉ mạng (`request.cf`) |
 | Tham số VN-2000 ⇄ WGS84 (7 tham số) | Quyết định số 05/2007/QĐ-BTNMT ngày 27/02/2007 của Bộ Tài nguyên và Môi trường: Về sử dụng hệ thống tham số tính chuyển giữa Hệ tọa độ quốc tế WGS-84 và Hệ tọa độ quốc gia VN-2000 (cũng là bộ EPSG:6960) |
 

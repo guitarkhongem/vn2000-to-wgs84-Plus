@@ -936,6 +936,8 @@
       getKq: () => ({ rows: state.rows, lon0: state.lon0, dir: state.dirKq || state.dir }) });
     // Ghi lộ trình (tracklog) bằng GPS; xong hiện diện tích ở cột trái, lưu file / gửi Gmail, Zalo (docs/js/lotrinh.js)
     if (VN.loTrinhInit) VN.loTrinhInit(map, { escapeHtml, fmt, toast, getLon0, store });
+    // Hoạt động Strava của chính chủ tài khoản: đường đi, diện tích; chỉ hiển thị, không lưu — chế độ ẩn (docs/js/strava.js)
+    if (VN.stravaInit) VN.stravaInit(map, { escapeHtml, fmt, toast, getLon0, store });
     // Thống kê truy cập — tab chỉ hiện cho chủ ứng dụng khi mở bằng ?thongke (docs/js/thongke.js)
     if (VN.thongKeInit) VN.thongKeInit(map, { escapeHtml, fmt, toast });
     // Thửa đất của tôi — chế độ ẩn, chỉ chủ ứng dụng; dữ liệu AppSheet đọc từ Google Sheets (docs/js/thuadat.js)

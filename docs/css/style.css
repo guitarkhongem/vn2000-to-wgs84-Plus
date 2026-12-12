@@ -795,6 +795,8 @@ tbody tr:hover { background: var(--accent-soft); }
 .lt-tuy { margin: 6px 0 8px; gap: 8px 12px; }
 .lt-tuy select { width: auto; }
 .lt-batdau { width: 100%; }
+.lt-nut { gap: 6px; align-items: stretch; }
+.lt-nut .btn { white-space: nowrap; }
 .lt-ds { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 4px; max-height: 40vh; overflow-y: auto; }
 .lt-ds[hidden] { display: none; }
 .lt-hang { display: flex; align-items: center; gap: 6px; padding: 2px 6px; border-radius: 8px; background: var(--bg); }
@@ -851,3 +853,28 @@ tbody tr:hover { background: var(--accent-soft); }
 .mm-buoc .btn.mm-xong::after { content: " ✓"; }
 #mm-link-tt:empty { display: none; }
 .mm-dlg .lf-dlg-nut { flex-wrap: wrap; justify-content: flex-end; }
+
+/* ---------- Hoạt động Strava (strava.js) ---------- */
+.sv-dongy { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.sv-dongy summary { cursor: pointer; color: var(--text); font-weight: 600; }
+.sv-dongy ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.sv-noi { width: 100%; }
+.sv-dau { gap: 6px; margin: 0 0 8px; }
+.sv-ai { font-size: 13px; overflow-wrap: anywhere; }
+.sv-hien { font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.sv-hien input { accent-color: #fc5200; margin: 0; }
+.sv-loc { gap: 6px 10px; margin: 0 0 8px; }
+.sv-loc select { width: auto; }
+.sv-loc .field.grow { min-width: 140px; }
+.sv-loc input[type=search] { width: 100%; box-sizing: border-box; font: inherit; color: var(--text); background: var(--input); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.sv-tt { margin: 0 0 4px; }
+.sv-tt[hidden] { display: none; }
+.sv-hang.lt-dang-mo { outline-color: #fc5200; }
+.sv-them { padding: 4px 6px; }
+.sv-nguon { margin: 8px 0 0; }
+.sv-pop .sv-ten { overflow-wrap: anywhere; }
+.sv-lienket { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 2px; }
+/* Strava API Brand Guidelines: liên kết "View on Strava" in đậm, gạch chân, màu cam #FC5200 */
+.sv-xem { color: #fc5200; font-weight: 700; text-decoration: underline; }
+.sv-lienket .btn { text-decoration: none; }
+

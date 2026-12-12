@@ -7,34 +7,35 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.12a">
+<link rel="stylesheet" href="css/style.css?v=2026.12.12b">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.12.12a"></script>
-<script src="js/parse.js?v=2026.12.12a"></script>
-<script src="js/geo.js?v=2026.12.12a"></script>
-<script src="js/export.js?v=2026.12.12a"></script>
-<script src="js/giadat.js?v=2026.12.12a"></script>
-<script src="js/lopfile.js?v=2026.12.12a"></script>
-<script src="js/xuatdgn.js?v=2026.12.12a"></script>
-<script src="js/hinhve.js?v=2026.12.12a"></script>
-<script src="js/mocdo.js?v=2026.12.12a"></script>
-<script src="js/lotrinh.js?v=2026.12.12a"></script>
-<script src="js/mymaps.js?v=2026.12.12a"></script>
-<script src="js/khungtrai.js?v=2026.12.12a"></script>
-<script src="js/anhbay.js?v=2026.12.12a"></script>
-<script src="js/goianh.js?v=2026.12.12a"></script>
-<script src="js/thuadat-config.js?v=2026.12.12a"></script>
-<script src="js/thuadat.js?v=2026.12.12a"></script>
-<script src="js/bangtinh.js?v=2026.12.12a"></script>
-<script src="js/hinhthua.js?v=2026.12.12a"></script>
-<script src="js/trolyhoso.js?v=2026.12.12a"></script>
-<script src="js/chupanh.js?v=2026.12.12a"></script>
-<script src="js/ocrtoado.js?v=2026.12.12a"></script>
-<script src="js/thongke-config.js?v=2026.12.12a"></script>
-<script src="js/thongke.js?v=2026.12.12a"></script>
-<script src="js/google.js?v=2026.12.12a"></script>
+<script src="js/converter.js?v=2026.12.12b"></script>
+<script src="js/parse.js?v=2026.12.12b"></script>
+<script src="js/geo.js?v=2026.12.12b"></script>
+<script src="js/export.js?v=2026.12.12b"></script>
+<script src="js/giadat.js?v=2026.12.12b"></script>
+<script src="js/lopfile.js?v=2026.12.12b"></script>
+<script src="js/xuatdgn.js?v=2026.12.12b"></script>
+<script src="js/hinhve.js?v=2026.12.12b"></script>
+<script src="js/mocdo.js?v=2026.12.12b"></script>
+<script src="js/lotrinh.js?v=2026.12.12b"></script>
+<script src="js/mymaps.js?v=2026.12.12b"></script>
+<script src="js/strava.js?v=2026.12.12b"></script>
+<script src="js/khungtrai.js?v=2026.12.12b"></script>
+<script src="js/anhbay.js?v=2026.12.12b"></script>
+<script src="js/goianh.js?v=2026.12.12b"></script>
+<script src="js/thuadat-config.js?v=2026.12.12b"></script>
+<script src="js/thuadat.js?v=2026.12.12b"></script>
+<script src="js/bangtinh.js?v=2026.12.12b"></script>
+<script src="js/hinhthua.js?v=2026.12.12b"></script>
+<script src="js/trolyhoso.js?v=2026.12.12b"></script>
+<script src="js/chupanh.js?v=2026.12.12b"></script>
+<script src="js/ocrtoado.js?v=2026.12.12b"></script>
+<script src="js/thongke-config.js?v=2026.12.12b"></script>
+<script src="js/thongke.js?v=2026.12.12b"></script>
+<script src="js/google.js?v=2026.12.12b"></script>
 </head>
 <body>
 <div class="layout">
@@ -252,13 +253,53 @@
 
     <section class="card" id="lt-card">
       <h2>Ghi lộ trình <span id="lt-dem" class="muted"></span></h2>
-      <p class="muted small">Đi quanh thửa / theo tuyến, ứng dụng ghi đường đi bằng <b>GPS của điện thoại</b> (hoặc bấm nút <b>●</b> trên bản đồ). Xong hiện chiều dài, <b>diện tích</b> ở khung Thông tin đầu cột trái, rồi chọn <b>lưu file vào máy</b> (KML, GPX, CSV, ảnh sơ đồ) hoặc <b>gửi Gmail, Zalo</b>. Giữ màn hình mở khi ghi — tắt màn hình / chuyển sang ứng dụng khác thì trình duyệt ngừng nhận GPS. Lộ trình lưu trên máy này, chỉ gửi đi khi bạn bấm Gửi.</p>
+      <p class="muted small">Đi quanh thửa / theo tuyến, ứng dụng ghi đường đi bằng <b>GPS của điện thoại</b> (hoặc bấm nút <b>●</b> trên bản đồ). Xong hiện chiều dài, <b>diện tích</b> ở khung Thông tin đầu cột trái, rồi chọn <b>lưu file vào máy</b> (KML, GPX, CSV, ảnh sơ đồ) hoặc <b>gửi Gmail, Zalo</b>. Giữ màn hình mở khi ghi — tắt màn hình / chuyển sang ứng dụng khác thì trình duyệt ngừng nhận GPS; muốn tắt màn hình thì ghi bằng Strava, GPSLogger… rồi <b>📂 Nhập GPX, KML</b>. Lộ trình lưu trên máy này, chỉ gửi đi khi bạn bấm Gửi.</p>
       <div class="row wrap lt-tuy">
         <label class="field"><span>Ghi điểm khi đi được</span><select id="lt-cach"><option value="1">1 m</option><option value="2">2 m</option><option value="5">5 m</option><option value="10">10 m</option></select></label>
         <label class="field"><span>Bỏ điểm GPS sai số trên</span><select id="lt-acc"><option value="10">10 m</option><option value="20">20 m</option><option value="30">30 m</option><option value="50">50 m</option></select></label>
       </div>
-      <button type="button" id="lt-batdau" class="btn primary lt-batdau">● Bắt đầu ghi lộ trình</button>
+      <div class="row lt-nut">
+        <button type="button" id="lt-batdau" class="btn primary lt-batdau grow">● Bắt đầu ghi lộ trình</button>
+        <button type="button" id="lt-nhap" class="btn" title="Nhập đường đi từ file GPX / KML — Export GPX của Strava, GPSLogger, OsmAnd, Google Earth…">📂 Nhập GPX, KML</button>
+      </div>
+      <input type="file" id="lt-tep" accept=".gpx,.kml" multiple hidden>
       <ul id="lt-ds" class="lt-ds" hidden></ul>
+    </section>
+
+    <section class="card" id="sv-card" hidden>
+      <h2>Hoạt động Strava <span id="sv-dem" class="muted"></span></h2>
+      <div id="sv-chua" class="small muted" hidden>Chưa bật: máy chủ của ứng dụng chưa có Client ID, Client Secret của ứng dụng Strava API (xem <code>cloudflare/HUONG_DAN.md</code>, mục <i>Strava</i>).</div>
+      <div id="sv-ket" hidden>
+        <p class="muted small">Hiện các hoạt động Strava <b>của chính bạn</b> lên bản đồ: đường đi, quãng đường, thời gian và <b>diện tích</b> khi đi khép kín quanh thửa — Strava ghi được cả khi tắt màn hình.</p>
+        <details class="sv-dongy" open><summary>Ứng dụng đọc gì, lưu ở đâu</summary>
+          <ul>
+            <li><b>Đọc gì:</b> tên tài khoản; danh sách hoạt động (tên, loại, ngày giờ, quãng đường, thời gian, leo dốc, đường đi giản lược) và — khi bạn mở một hoạt động — các điểm GPS chi tiết của hoạt động đó, kể cả hoạt động để “chỉ mình tôi”.</li>
+            <li><b>Cách đọc:</b> qua Strava API, sau khi bạn đăng nhập và bấm cho phép trên trang của Strava. Chỉ đọc — không sửa, không đăng gì lên Strava.</li>
+            <li><b>Lưu ở đâu:</b> dữ liệu hoạt động chỉ nằm trong trang đang mở và chỉ bạn thấy; không lưu vào máy, không gửi tới máy chủ nào khác (tải lại trang là đọc lại từ Strava). Mã truy cập Strava lưu trên trình duyệt này; máy chủ của ứng dụng (Cloudflare) chỉ dùng để đổi mã đăng nhập, không lưu gì.</li>
+            <li><b>Rút lại quyền, xoá dữ liệu:</b> bấm <b>Ngắt kết nối</b> — thu hồi quyền trên Strava, xoá mã và dữ liệu Strava trên máy này; hoặc vào strava.com → Cài đặt → Ứng dụng của tôi.</li>
+          </ul>
+        </details>
+        <button type="button" id="sv-noi" class="btn primary sv-noi">Kết nối với Strava</button>
+      </div>
+      <div id="sv-da" hidden>
+        <div class="row wrap sv-dau">
+          <span class="grow sv-ai">👤 <b id="sv-ai"></b></span>
+          <button type="button" id="sv-tai" class="btn small" title="Đọc lại danh sách hoạt động từ Strava">⟳ Tải lại</button>
+          <button type="button" id="sv-ngat" class="btn small ghost" title="Thu hồi quyền trên Strava, xoá mã và dữ liệu Strava trên máy này">Ngắt kết nối</button>
+        </div>
+        <div class="row wrap sv-loc">
+          <label class="field"><span>Loại</span><select id="sv-loai"><option value="">Tất cả</option><option value="dibo">Đi bộ, leo núi</option><option value="chay">Chạy</option><option value="dapxe">Đạp xe</option><option value="khac">Khác</option></select></label>
+          <label class="field"><span>Thời gian</span><select id="sv-khoang"><option value="7">7 ngày</option><option value="30">30 ngày</option><option value="90">90 ngày</option><option value="365">12 tháng</option><option value="0">Tất cả</option></select></label>
+          <label class="field grow"><span>Tìm theo tên</span><input type="search" id="sv-tim" placeholder="vd: thửa 46"></label>
+        </div>
+        <div class="row wrap sv-dau">
+          <label class="grow sv-hien"><input type="checkbox" id="sv-hien"> Hiện trên bản đồ</label>
+          <button type="button" id="sv-phong" class="btn small" title="Phóng bản đồ tới các hoạt động đang lọc">🔍 Phóng tới</button>
+        </div>
+        <div id="sv-tt" class="small muted sv-tt" hidden></div>
+        <ul id="sv-ds" class="lt-ds sv-ds" hidden></ul>
+      </div>
+      <p class="muted small sv-nguon">Dữ liệu hoạt động: Strava — chỉ hiển thị cho chính bạn, không lưu lại. Bấm một hoạt động để xem diện tích; <b>View on Strava</b> mở trang hoạt động trên Strava.</p>
     </section>
 
     <section class="card" id="hv-card">
@@ -570,6 +611,7 @@
           <li><b>Ảnh bay / ảnh trực giao</b> (mục <i>Lớp từ file</i>): file của chính người dùng, chỉ đọc trên máy; tên file ghi ở góc bản đồ khi bật. Gói ảnh <b>.pmtiles</b> ghi theo đặc tả <a href="https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md" target="_blank" rel="noopener">PMTiles v3</a> (Protomaps).</li>
           <li><b>Ảnh vệ tinh Google</b> (nút <i>Google</i>): Google Maps Platform — Map Tiles API; nguồn ảnh theo từng vùng hiện ở góc dưới trái bản đồ.</li>
           <li><b>Lớp quy hoạch</b>: Bản đồ điều chỉnh quy hoạch sử dụng đất đến năm 2030 huyện Hướng Hóa.</li>
+          <li><b>Lộ trình</b> (mục <i>Ghi lộ trình</i>): GPS của thiết bị, hoặc file GPX / KML của người dùng. <b>Hoạt động Strava</b> (chỉ chủ ứng dụng): Strava API, dữ liệu của chính tài khoản đã kết nối — chỉ hiển thị, không lưu.</li>
           <li><b>Giá đất 2026</b>: Nghị quyết 12/2025/NQ-HĐND ngày 11/12/2025 của HĐND tỉnh Quảng Trị; vị trí đoạn đường dò theo mạng đường © OpenStreetMap contributors bằng OSRM.</li>
           <li><b>Tham số chuyển đổi</b> VN-2000 ⇄ WGS84 (7 tham số): Quyết định số 05/2007/QĐ-BTNMT ngày 27/02/2007 của Bộ Tài nguyên và Môi trường về sử dụng hệ thống tham số tính chuyển giữa Hệ tọa độ quốc tế WGS-84 và Hệ tọa độ quốc gia VN-2000.</li>
         </ul>
@@ -664,6 +706,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.12a"></script>
+<script src="js/app.js?v=2026.12.12b"></script>
 </body>
 </html>

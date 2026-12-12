@@ -16,7 +16,9 @@ quốc gia, thành phố. Chủ ứng dụng xem số liệu trong tab *📊 Th�
   *Edit code*, đã bỏ chú thích); biến *Secret* `ADMIN_KEY`; binding `DB`.
 - D1 **`vn2000_thongke`** (id `b76fa99d-50c0-4574-ad0c-7defee68b4ec`), bảng `luot` theo `schema.sql`.
 - Sửa `worker.js` trong repo thì phải dán lại vào *Edit code* của Worker rồi **Deploy** — Cloudflare không tự lấy từ GitHub.
-- Worker còn cấp khoá ảnh vệ tinh Google cho ứng dụng: `GET /google` (Secret `GOOGLE_MAPS_KEY`) — xem mục cuối.
+- Worker còn cấp khoá ảnh vệ tinh Google cho ứng dụng: `GET /google` (Secret `GOOGLE_MAPS_KEY`) — xem mục *Ảnh vệ tinh Google*.
+- Worker còn đổi mã đăng nhập Strava cho mục *Hoạt động Strava*: `/strava…` (biến `STRAVA_CLIENT_ID`, Secret
+  `STRAVA_CLIENT_SECRET`) — xem mục *Strava*.
 
 ## Thu thập những gì
 
@@ -110,6 +112,40 @@ Hiển thị theo chính sách Map Tiles API: chữ **Google Maps** và chuỗi 
 info) ở góc dưới trái; không tải trước / lưu ảnh. Mỗi ô ảnh 256 px tải về là 1 lượt tính phí; một lần xem bản đồ vệ
 tinh thường tốn vài chục đến vài trăm ô.
 
+## Strava (Secret `STRAVA_CLIENT_SECRET`, biến `STRAVA_CLIENT_ID`)
+
+Mục **Hoạt động Strava** của ứng dụng (chế độ ẩn, chỉ chủ ứng dụng) đăng nhập Strava bằng OAuth 2. Strava bắt đổi mã đăng
+nhập lấy mã truy cập bằng **Client Secret**, nên việc đổi mã (và làm mới, thu hồi) đi qua Worker:
+`GET /strava` (trả Client ID — nút *Kết nối* chỉ hiện khi đã cài), `POST /strava/token`, `/strava/refresh`, `/strava/revoke`.
+Worker **không lưu mã**, không đọc hoạt động; trình duyệt tự gọi Strava API bằng mã truy cập lưu trên máy đó.
+
+1. Đăng nhập <https://www.strava.com> bằng tài khoản Strava của chủ ứng dụng → <https://www.strava.com/settings/api>
+   → tạo ứng dụng (đọc và đồng ý *Strava API Agreement*):
+   - *Application Name*: tên ứng dụng — **không chứa chữ "Strava"** (Brand Guidelines), vd `VN2000 Ban do`
+   - *Category*: `Visualizer`; *Website*: `https://guitarkhongem.github.io/vn2000-to-wgs84-Plus/`
+   - *Authorization Callback Domain*: **`guitarkhongem.github.io`** (chỉ tên miền, không `https://`, không đường dẫn)
+   - Tạo xong Strava hỏi ảnh biểu tượng ứng dụng → tải ảnh logo của ứng dụng (vd `assets/` trong repo).
+2. Trang *My API Application* hiện **Client ID** (số) và **Client Secret** (bấm *show*).
+3. Cloudflare → Worker `vn2000-thongke` → *Settings → Variables and Secrets → Add*:
+   - *Type* **Text**, tên `STRAVA_CLIENT_ID`, giá trị = Client ID
+   - *Type* **Secret**, tên `STRAVA_CLIENT_SECRET`, giá trị = Client Secret (tự dán — không gửi khoá này cho ai, không để trong mã nguồn)
+   → **Deploy**.
+4. *Edit code* → dán `worker.js` mới (có phần `/strava`) → **Deploy**.
+5. Mở ứng dụng trên máy đã bật chế độ quản trị (`?thuadat` hoặc `?thongke` một lần) → mục **Hoạt động Strava** hiện nút
+   **Kết nối với Strava**. (Chưa cài thì mục báo *Chưa bật*.)
+
+Giới hạn và điều khoản:
+- Ứng dụng Strava API mới ở chế độ **single player** — chỉ tài khoản tạo ứng dụng kết nối được; đủ cho dùng riêng.
+- Hạn mức mặc định (theo từng ứng dụng): đọc khoảng **100 lần / 15 phút, 1.000 lần / ngày** (xem ở trang API của Strava).
+  Mỗi lần mở ứng dụng đọc danh sách 1–10 lần; mở mỗi hoạt động thêm 1 lần.
+- Theo *Strava API Agreement / API Policy* (2026): dữ liệu của người dùng chỉ hiển thị cho chính người đó; không lưu /
+  tích luỹ toạ độ; không giữ dữ liệu Strava quá 7 ngày; khi người dùng thu hồi quyền phải xoá dữ liệu. Ứng dụng làm đúng
+  như vậy: hoạt động chỉ nằm trong bộ nhớ trang, *Ngắt kết nối* thu hồi quyền + xoá mã. Đổi Client Secret (lộ khoá):
+  trang API của Strava → *Reset*, rồi sửa Secret trong Worker; nếu khoá bị lộ phải báo developers@strava.com trong 24 giờ
+  (API Agreement §1.2).
+- Đổi tên miền / chạy thử ở máy: `localhost` và `127.0.0.1` luôn được Strava chấp nhận làm địa chỉ quay về; thêm
+  `ALLOWED_ORIGIN` cho Worker (mục trên).
+
 ## Nguồn
 
 - Cloudflare D1 — *Getting started* (tạo cơ sở dữ liệu, Console, binding): <https://developers.cloudflare.com/d1/get-started/>
@@ -126,3 +162,7 @@ tinh thường tốn vài chục đến vài trăm ô.
   <https://developers.google.com/maps/billing-and-pricing/pricing>
 - Google Maps Platform — *Usage and billing* của Map Tiles API (hạn mức theo ngày, cách sửa quota):
   <https://developers.google.com/maps/documentation/tile/usage-and-billing>
+- Strava — *Authentication* (authorize, token, refresh, revoke, phạm vi quyền): <https://developers.strava.com/docs/authentication/>
+- Strava — *Rate Limits*: <https://developers.strava.com/docs/rate-limits/>; *Getting Started* (single player): <https://developers.strava.com/docs/getting-started/>
+- Strava — *API Agreement* (2026): <https://www.strava.com/legal/api>; *API Policy* (2026): <https://www.strava.com/legal/api_policy>
+- Strava — *API Brand Guidelines* ("View on Strava", tên ứng dụng): <https://developers.strava.com/guidelines/>

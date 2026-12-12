@@ -10,26 +10,27 @@
   #summary { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
-<script src="js/converter.js?v=2026.12.12a"></script>
-<script src="js/parse.js?v=2026.12.12a"></script>
-<script src="js/geo.js?v=2026.12.12a"></script>
-<script src="js/export.js?v=2026.12.12a"></script>
-<script src="js/giadat.js?v=2026.12.12a"></script>
-<script src="js/lopfile.js?v=2026.12.12a"></script>
-<script src="js/xuatdgn.js?v=2026.12.12a"></script>
-<script src="js/hinhve.js?v=2026.12.12a"></script>
-<script src="js/chupanh.js?v=2026.12.12a"></script>
-<script src="js/ocrtoado.js?v=2026.12.12a"></script>
-<script src="js/thongke.js?v=2026.12.12a"></script>
-<script src="js/google.js?v=2026.12.12a"></script>
-<script src="js/anhbay.js?v=2026.12.12a"></script>
-<script src="js/goianh.js?v=2026.12.12a"></script>
-<script src="js/bangtinh.js?v=2026.12.12a"></script>
-<script src="js/hinhthua.js?v=2026.12.12a"></script>
-<script src="js/trolyhoso.js?v=2026.12.12a"></script>
-<script src="js/mocdo.js?v=2026.12.12a"></script>
-<script src="js/lotrinh.js?v=2026.12.12a"></script>
-<script src="js/mymaps.js?v=2026.12.12a"></script>
+<script src="js/converter.js?v=2026.12.12b"></script>
+<script src="js/parse.js?v=2026.12.12b"></script>
+<script src="js/geo.js?v=2026.12.12b"></script>
+<script src="js/export.js?v=2026.12.12b"></script>
+<script src="js/giadat.js?v=2026.12.12b"></script>
+<script src="js/lopfile.js?v=2026.12.12b"></script>
+<script src="js/xuatdgn.js?v=2026.12.12b"></script>
+<script src="js/hinhve.js?v=2026.12.12b"></script>
+<script src="js/chupanh.js?v=2026.12.12b"></script>
+<script src="js/ocrtoado.js?v=2026.12.12b"></script>
+<script src="js/thongke.js?v=2026.12.12b"></script>
+<script src="js/google.js?v=2026.12.12b"></script>
+<script src="js/anhbay.js?v=2026.12.12b"></script>
+<script src="js/goianh.js?v=2026.12.12b"></script>
+<script src="js/bangtinh.js?v=2026.12.12b"></script>
+<script src="js/hinhthua.js?v=2026.12.12b"></script>
+<script src="js/trolyhoso.js?v=2026.12.12b"></script>
+<script src="js/mocdo.js?v=2026.12.12b"></script>
+<script src="js/lotrinh.js?v=2026.12.12b"></script>
+<script src="js/mymaps.js?v=2026.12.12b"></script>
+<script src="js/strava.js?v=2026.12.12b"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -723,6 +724,75 @@ test("My Maps: KML soạn cho My Maps (điểm có X, Y, H, vĩ độ, kinh đ�
   eq(VN.mmLaLink("https://www.google.com/maps/d/edit?mid=1AbC-xyz_9&usp=sharing"), true, "liên kết edit");
   eq(VN.mmLaLink("https://www.google.com/maps/d/u/0/viewer?mid=1AbC"), true, "liên kết viewer");
   eq(VN.mmLaLink("https://maps.app.goo.gl/abc"), false, "không phải My Maps");
+});
+
+test("Ghi lộ trình: nhập file GPX / KML (Export GPX của Strava, GPSLogger, Google Earth) — đoạn, giờ, diện tích, đọc lại file tự xuất", () => {
+  const k = 106.25, goc = [[1842000, 546000], [1842050, 546000], [1842050, 546050], [1842000, 546050]];
+  const ll = goc.map(([x, y]) => VN.vn2000ToWgs84(x, y, 0, k));           // [vĩ, kinh]
+  const t0 = Date.UTC(2026, 11, 12, 1, 0, 0), gio = (i) => new Date(t0 + i * 30000).toISOString();
+  const pt = (q, i) => `<trkpt lat="${q[0]}" lon="${q[1]}"><ele>${500 + i}</ele><time>${gio(i)}</time></trkpt>`;
+  const gpx = `<?xml version="1.0"?><gpx version="1.1" creator="StravaGPX" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>x</name></metadata>` +
+    `<trk><name>Đo thửa 46/7</name><type>walking</type><trkseg>${ll.slice(0, 3).map(pt).join("")}</trkseg><trkseg>${pt(ll[3], 3)}</trkseg></trk></gpx>`;
+  const ds = VN.ltDocTep(gpx, "Morning_Walk.gpx");
+  eq(ds.length, 1, "1 lộ trình"); eq(ds[0].ten, "Đo thửa 46/7", "tên trk");
+  eq(ds[0].pts.length, 4, "4 điểm"); eq(ds[0].pts.map((p) => p[5]), [0, 0, 0, 1], "trkseg thứ 2: đầu đoạn mới");
+  eq([ds[0].pts[1][2], ds[0].pts[3][4]], [501, t0 + 90000], "cao, giờ");
+  const lt = VN.ltTuTep(ds[0], "Morning_Walk.gpx", 0, "a");
+  eq([lt.coGio, lt.bd, lt.kt, lt.tg, lt.nguon], [true, t0, t0 + 90000, 60000, "Morning_Walk.gpx"], "bản ghi: giờ, thời gian các đoạn (không tính chỗ ngắt)");
+  near(VN.ltThongKe(lt.pts, k).dt, 2500, 0.05, "diện tích 2.500 m² (đổi đi đổi lại qua WGS84, h = 0)");
+  // KML: LineString (Google Earth) + gx:Track; Placemark chỉ có Polygon bị bỏ qua
+  const c = ll.map((q) => `${q[1]},${q[0]},0`).join(" ");
+  const kml = `<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2"><Document>` +
+    `<Placemark><name>Ranh</name><LineString><coordinates>${c}</coordinates></LineString></Placemark>` +
+    `<Placemark><name>Vùng</name><Polygon><outerBoundaryIs><LinearRing><coordinates>${c}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>` +
+    `<Placemark><gx:Track><when>${gio(0)}</when><when>${gio(1)}</when><gx:coord>${ll[0][1]} ${ll[0][0]} 10</gx:coord><gx:coord>${ll[1][1]} ${ll[1][0]} 11</gx:coord></gx:Track></Placemark></Document></kml>`;
+  const dk = VN.ltDocTep(kml, "tuyen.kml");
+  eq(dk.map((x) => [x.ten, x.pts.length]), [["Ranh", 4], ["tuyen (3)", 2]], "KML: LineString + gx:Track, bỏ Polygon");
+  eq(isNaN(dk[0].pts[0][4]) && dk[1].pts[1][4] === t0 + 30000, true, "KML LineString không có giờ, gx:Track có giờ");
+  const kl = VN.ltTuTep(dk[0], "tuyen.kml", 123, "b");
+  eq([kl.coGio, kl.bd, kl.tg], [false, 123, 0], "không có giờ: lấy giờ sửa file");
+  // đọc lại file do chính ứng dụng xuất (GPX, KML) — 2 đoạn đều ≥ 2 điểm
+  const lt2 = { id: "c", ten: "Vòng <1> & 2", bd: t0, tg: 0, bo: 0, pts: ll.concat([ll[0]]).map((q, i) => [q[1], q[0], 500, 3, t0 + i * 1000, i === 2 ? 1 : 0]) };
+  const g2 = VN.ltDocTep(VN.ltGpx(lt2), "a.gpx")[0], k2 = VN.ltDocTep(VN.ltKml(lt2, k), "a.kml");
+  eq([g2.ten, g2.pts.length, g2.pts.map((p) => p[5]).join(""), g2.pts[4][4]], ["Vòng <1> & 2", 5, "00100", t0 + 4000], "GPX tự xuất → đọc lại đúng điểm, đoạn, giờ");
+  eq([k2.length, k2[0].pts.length, k2[0].pts.map((p) => p[5]).join("")], [1, 5, "00100"], "KML tự xuất → 1 lộ trình (bỏ vùng diện tích), đúng đoạn");
+  let loi = ""; try { VN.ltDocTep("<html><body>x</body></html>", "a.gpx"); } catch (err) { loi = err.message; } eq(loi, "Chỉ nhận file GPX hoặc KML", "file khác: báo lỗi");
+  loi = ""; try { VN.ltDocTep("<gpx><trk>", "a.gpx"); } catch (err) { loi = err.message; } eq(/XML/.test(loi), true, "XML hỏng: báo lỗi");
+});
+
+test("Strava: giải polyline, rút gọn hoạt động, điểm GPS chi tiết, lọc, đăng nhập (OAuth), tốc độ, diện tích", () => {
+  eq(VN.svGiaiPolyline("_p~iF~ps|U_ulLnnqC_mqNvxq`@"), [[38.5, -120.2], [40.7, -120.95], [43.252, -126.453]], "ví dụ của Google");
+  eq(VN.svGiaiPolyline(""), [], "chuỗi rỗng");
+  const a = VN.svRutGon({ id: 16234567890, name: "Đo thửa 46", sport_type: "Walk", type: "Walk", start_date: "2026-12-11T23:30:00Z", start_date_local: "2026-12-12T06:30:00Z",
+    distance: 1234.5, moving_time: 1500, elapsed_time: 1800, total_elevation_gain: 12.3, average_speed: 0.82, private: true, map: { summary_polyline: "_p~iF~ps|U" } });
+  eq([a.id, a.loai, a.bd, a.rieng, a.poly], ["16234567890", "Walk", Date.UTC(2026, 11, 11, 23, 30), true, "_p~iF~ps|U"], "rút gọn");
+  eq(VN.svNgayGio(a.bdLocal), "12/12/2026 06:30", "giờ địa phương nơi tập");
+  eq([VN.svLoai("Hike").k, VN.svLoai("TrailRun").k, VN.svLoai("GravelRide").k, VN.svLoai("Swim").k, VN.svLoai("Swim").ten], ["dibo", "chay", "dapxe", "khac", "Swim"], "nhóm loại");
+  eq([VN.svTocDo({ loai: "Run", dai: 5000, tgDi: 1500 }), VN.svTocDo({ loai: "Ride", dai: 20000, tgDi: 3600 }), VN.svTocDo({ loai: "Walk", dai: 0, tgDi: 10 })], ["5:00 /km", "20,0 km/h", "—"], "tốc độ");
+  // điểm chi tiết (streams) → diện tích như Ghi lộ trình
+  const k = 106.25, ll = [[1842000, 546000], [1842050, 546000], [1842050, 546050], [1842000, 546050]].map(([x, y]) => VN.vn2000ToWgs84(x, y, 0, k));
+  const st = { latlng: { data: ll.concat([[NaN, 1]]) }, time: { data: [0, 10, 20, 30, 40] }, altitude: { data: [500, 501, 502, 503, 504] } };
+  const pts = VN.svDiemTuStreams(st, a.bd);
+  eq([pts.length, pts[2][4] - a.bd, pts[3][2], pts[0][0] === ll[0][1]], [4, 20000, 503, true], "streams → điểm (bỏ điểm hỏng)");
+  near(VN.ltThongKe(pts, k).dt, 2500, 0.05, "diện tích từ điểm Strava");
+  eq(VN.svDiemTuStreams({}, 0), [], "không có latlng");
+  // lọc
+  const now = Date.now(), ds = [{ id: "1", ten: "Thửa 46 Hướng Phùng", loai: "Walk", bd: now - 2 * 86400e3 }, { id: "2", ten: "Chạy sáng", loai: "Run", bd: now - 40 * 86400e3 },
+    { id: "3", ten: "Đạp xe", loai: "Ride", bd: now - 1 * 86400e3 }];
+  eq(VN.svLoc(ds, {}).map((x) => x.id), ["3", "1", "2"], "mới nhất trước");
+  eq(VN.svLoc(ds, { loai: "dibo" }).map((x) => x.id), ["1"], "lọc loại");
+  eq(VN.svLoc(ds, { tu: now - 30 * 86400e3 }).map((x) => x.id), ["3", "1"], "lọc 30 ngày");
+  eq(VN.svLoc(ds, { q: "thua 46 HUONG" }).map((x) => x.id), ["1"], "tìm không dấu");
+  // đăng nhập
+  const u = new URL(VN.svUrlDangNhap("12345", "https://guitarkhongem.github.io/vn2000-to-wgs84-Plus/", "ab12"));
+  eq([u.origin + u.pathname, u.searchParams.get("client_id"), u.searchParams.get("redirect_uri"), u.searchParams.get("response_type"), u.searchParams.get("scope"), u.searchParams.get("state")],
+    ["https://www.strava.com/oauth/authorize", "12345", "https://guitarkhongem.github.io/vn2000-to-wgs84-Plus/", "code", "read,activity:read_all", "ab12"], "đường dẫn đăng nhập");
+  eq(VN.svDocCallback("?state=ab12&code=xyz&scope=read,activity:read_all", "ab12"), { code: "xyz", scope: "read,activity:read_all" }, "quay về: có mã");
+  eq(VN.svDocCallback("?state=zz&code=xyz&scope=read,activity:read_all", "ab12"), { loi: "state" }, "state khác: từ chối");
+  eq(VN.svDocCallback("?state=ab12&code=xyz&scope=read", "ab12").loi, "scope", "bỏ chọn quyền xem hoạt động");
+  eq(VN.svDocCallback("?state=ab12&error=access_denied", "ab12"), { loi: "access_denied" }, "người dùng không cho phép");
+  eq([VN.svDocCallback("?thongke", "ab12"), VN.svDocCallback("?qh=a.geojson&code=1", "ab12")], [null, null], "không phải lượt đăng nhập Strava");
+  eq([VN.svBoThamSo("?thongke&code=x&state=y&scope=read"), VN.svBoThamSo("?code=x&state=y")], ["?thongke=", ""], "bỏ tham số đăng nhập khỏi địa chỉ");
 });
 
 Promise.all(choTest).then(() => {

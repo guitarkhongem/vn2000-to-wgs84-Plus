@@ -11,6 +11,8 @@
  *    Gửi trên điện thoại: bảng chia sẻ của máy (ảnh sơ đồ + file + nội dung) — chọn Gmail hoặc Zalo; trình duyệt không
  *    tự mở thẳng Gmail / Zalo kèm file được. Trên máy tính: Gmail mở thư mới có sẵn nội dung + tải file KML để đính kèm;
  *    Zalo chép ảnh sơ đồ + nội dung vào bộ nhớ tạm (dán vào Zalo) + tải file KML.
+ * Nhập file GPX / KML (📂): lộ trình ghi bằng ứng dụng khác chạy được khi tắt màn hình — file "Export GPX" của Strava,
+ * GPSLogger, OsmAnd, Google Earth… — thành lộ trình đã lưu, có diện tích và đủ các cách lưu / gửi như trên.
  * Toạ độ chỉ nằm trên máy này; chỉ ra ngoài khi người dùng bấm Gửi (qua ứng dụng họ chọn).
  */
 (function (root) {
@@ -68,13 +70,14 @@
   }
   function tomTat(lt, lon0) {
     const t = thongKe(lt.pts, lon0), L = [lt.ten];
-    if (t.soDiem) L.push(`Thời gian: ${ngayGio(t.bd)} – ${gioPhut(t.kt)} (đã ghi ${dongHo(lt.tg)})`);
+    if (t.soDiem && lt.coGio !== false) L.push(`Thời gian: ${ngayGio(t.bd)} – ${gioPhut(t.kt)} (đã ghi ${dongHo(lt.tg)})`);
     L.push(`Chiều dài: ${so(t.dai, 1)} m · ${t.soDiem} điểm` + (coSo(t.accTB) ? ` · GPS trung bình ±${so(t.accTB, 1)} m` : ""));
     if (t.soDiem >= 3) {
       L.push(`Diện tích: ${so(t.dt, 1)} m² (${so(t.dt / 10000, 4)} ha) — mặt phẳng VN-2000 KTT ${kttChu(lon0)}; chu vi ${so(t.chuVi, 1)} m`);
       if (t.hoKin > 5) L.push(`(diện tích tính khi nối điểm cuối về điểm đầu, cách nhau ${so(t.hoKin, 1)} m)`);
     }
     if (t.soDiem) L.push(`Điểm đầu: https://www.google.com/maps?q=${lt.pts[0][1].toFixed(7)},${lt.pts[0][0].toFixed(7)}`);
+    if (lt.nguon) L.push(`Nguồn: nhập từ file ${lt.nguon}`);
     L.push("Ghi bằng GPS điện thoại — chỉ để tham khảo, không thay số liệu đo đạc địa chính.");
     L.push("Ứng dụng VN2000 ⇄ WGS84: https://guitarkhongem.github.io/vn2000-to-wgs84-Plus/");
     return L.join("\n");
@@ -120,9 +123,75 @@
     });
     return "﻿" + [head.join(","), ...rows].join("\r\n") + "\r\n";
   }
+  // Đọc file GPX 1.0/1.1 (trk/trkseg/trkpt; không có thì rte/rtept) hoặc KML (Placemark có LineString / gx:Track)
+  // → [{ ten, pts }] theo định dạng điểm lộ trình. Mỗi trk (GPX) / Placemark (KML) là một lộ trình; trkseg / LineString
+  // sau thì điểm đầu đánh dấu đầu đoạn mới. Điểm thiếu giờ: thời điểm = NaN (bên gọi gán).
+  function docTep(text, tenFile) {
+    const doc = new root.DOMParser().parseFromString(String(text || "").replace(/^\uFEFF/, ""), "application/xml");
+    if (doc.getElementsByTagName("parsererror").length) throw new Error("File không đúng định dạng XML (GPX / KML)");
+    const goc = doc.documentElement, ten0 = String(tenFile || "Lộ trình").replace(/\.[^.]+$/, "");
+    const con = (el, tag) => Array.from(el.getElementsByTagNameNS("*", tag));
+    const conTrucTiep = (el, tag) => Array.from(el.children).filter((c) => c.localName === tag);
+    const chu = (el, tag) => { const x = conTrucTiep(el, tag)[0]; return x ? x.textContent.trim() : ""; };
+    const so = (s) => { const v = parseFloat(s); return isFinite(v) ? v : null; };
+    const out = [];
+    if (goc.localName === "gpx") {
+      const diem = (pt, dau) => {
+        const lat = so(pt.getAttribute("lat")), lon = so(pt.getAttribute("lon"));
+        if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+        const t = Date.parse(chu(pt, "time"));
+        return [lon, lat, so(chu(pt, "ele")), null, isFinite(t) ? t : NaN, dau ? 1 : 0];
+      };
+      con(goc, "trk").forEach((trk, k) => {
+        const pts = [];
+        conTrucTiep(trk, "trkseg").forEach((sg, i) => {
+          let dau = i > 0;
+          conTrucTiep(sg, "trkpt").forEach((pt) => { const p = diem(pt, dau && pts.length > 0); if (p) { pts.push(p); dau = false; } });
+        });
+        if (pts.length >= 2) out.push({ ten: chu(trk, "name") || (k ? `${ten0} (${k + 1})` : ten0), pts });
+      });
+      if (!out.length) con(goc, "rte").forEach((rte, k) => {
+        const pts = conTrucTiep(rte, "rtept").map((pt) => diem(pt, false)).filter(Boolean);
+        if (pts.length >= 2) out.push({ ten: chu(rte, "name") || (k ? `${ten0} (${k + 1})` : ten0), pts });
+      });
+    } else if (goc.localName === "kml") {
+      con(goc, "Placemark").forEach((pm, k) => {
+        const pts = [];
+        con(pm, "LineString").forEach((ls) => {
+          const c = con(ls, "coordinates")[0];
+          let dau = pts.length > 0;
+          (c ? c.textContent.trim().split(/\s+/) : []).forEach((s) => {
+            const [lon, lat, h] = s.split(",").map(Number);
+            if (!isFinite(lon) || !isFinite(lat)) return;
+            pts.push([lon, lat, isFinite(h) && h !== 0 ? h : null, null, NaN, dau ? 1 : 0]); dau = false;
+          });
+        });
+        con(pm, "Track").forEach((tr) => {                     // gx:Track: <when> + <gx:coord>"kinh vĩ cao"
+          const w = con(tr, "when").map((x) => Date.parse(x.textContent.trim()));
+          let dau = pts.length > 0;
+          con(tr, "coord").forEach((c, j) => {
+            const [lon, lat, h] = c.textContent.trim().split(/\s+/).map(Number);
+            if (!isFinite(lon) || !isFinite(lat)) return;
+            pts.push([lon, lat, isFinite(h) ? h : null, null, isFinite(w[j]) ? w[j] : NaN, dau ? 1 : 0]); dau = false;
+          });
+        });
+        if (pts.length >= 2) out.push({ ten: chu(pm, "name") || (k ? `${ten0} (${k + 1})` : ten0), pts });
+      });
+    } else throw new Error("Chỉ nhận file GPX hoặc KML");
+    return out;
+  }
+  // tạo bản ghi lộ trình từ kết quả docTep; tLuc: thời điểm dùng khi file không có giờ (giờ sửa file)
+  function ltTuTep(tr, tenFile, tLuc, id) {
+    const coGio = tr.pts.every((p) => isFinite(p[4]));
+    const pts = coGio ? tr.pts : tr.pts.map((p) => { const q = p.slice(); q[4] = tLuc; return q; });
+    let tg = 0;
+    if (coGio) for (const d of doan(pts)) tg += Math.max(0, d[d.length - 1][4] - d[0][4]);
+    return { id, ten: tr.ten, bd: pts[0][4], kt: pts[pts.length - 1][4], tg, pts, bo: 0, an: false, nguon: tenFile, coGio };
+  }
   const tenTep = (lt) => { const d = new Date(lt.bd || Date.now()); return `lo_trinh_${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}`; };
 
-  Object.assign(VN, { ltNhanDiem: nhanDiem, ltThongKe: thongKe, ltDoan: doan, ltTomTat: tomTat, ltGpx, ltKml, ltCsv, ltDongHo: dongHo, ltTenTep: tenTep });
+  Object.assign(VN, { ltNhanDiem: nhanDiem, ltThongKe: thongKe, ltDoan: doan, ltTomTat: tomTat, ltGpx, ltKml, ltCsv, ltDongHo: dongHo, ltTenTep: tenTep,
+    ltDocTep: docTep, ltTuTep: ltTuTep });
 
   if (typeof document === "undefined") return;
 
@@ -308,7 +377,7 @@
     c.textBaseline = "alphabetic";
     c.fillStyle = "#16181d"; c.font = F(700, 44); c.fillText(lt.ten, 48, 80, rong);
     c.fillStyle = "#5d6470"; c.font = F(400, 30);
-    if (t.soDiem) c.fillText(`${ngayGio(t.bd)} – ${gioPhut(t.kt)} · đã ghi ${dongHo(lt.tg)} · ${t.soDiem} điểm` + (coSo(t.accTB) ? ` · GPS ±${so(t.accTB, 1)} m` : ""), 48, 128, rong);
+    if (t.soDiem) c.fillText((lt.coGio === false ? `File ${lt.nguon}` : `${ngayGio(t.bd)} – ${gioPhut(t.kt)} · đã ghi ${dongHo(lt.tg)}`) + ` · ${t.soDiem} điểm` + (coSo(t.accTB) ? ` · GPS ±${so(t.accTB, 1)} m` : ""), 48, 128, rong);
     c.fillStyle = "#16181d"; c.font = F(600, 36); c.fillText(`Chiều dài ${so(t.dai, 1)} m`, 48, 184, rong);
     if (t.soDiem >= 3) {
       c.fillStyle = "#c92a2a"; c.font = F(700, 56); c.fillText(`Diện tích ${so(t.dt, 1)} m²`, 48, 256, rong);
@@ -388,7 +457,8 @@
     el.className = "lt-pop";
     el.innerHTML = `<div class="lt-pop-dau">🛰 <input type="text" class="lt-ten" data-lt-ten maxlength="80" value="${e(lt.ten)}" aria-label="Tên lộ trình"></div>` +
       `<table class="lt-bang">` +
-        `<tr><th>Thời gian</th><td>${ngayGio(t.bd)} – ${gioPhut(t.kt)} · đã ghi ${dongHo(lt.tg)}</td></tr>` +
+        (lt.coGio === false ? "" : `<tr><th>Thời gian</th><td>${ngayGio(t.bd)} – ${gioPhut(t.kt)} · đã ghi ${dongHo(lt.tg)}</td></tr>`) +
+        (lt.nguon ? `<tr><th>Nguồn</th><td>file ${e(lt.nguon)}</td></tr>` : "") +
         `<tr><th>Chiều dài</th><td><b>${so(t.dai, 1)} m</b></td></tr>` +
         `<tr><th>Số điểm</th><td>${t.soDiem}${lt.bo ? ` <span class="muted">(bỏ ${lt.bo} điểm sai số lớn)</span>` : ""}</td></tr>` +
         (coSo(t.accTB) ? `<tr><th>GPS</th><td>±${so(t.accTB, 1)} m trung bình</td></tr>` : "") +
@@ -471,6 +541,23 @@
     veLt(); veDs(); S.h.toast("Đã xoá lộ trình");
   }
 
+  // ---- nhập file GPX / KML
+  async function nhapTep(files) {
+    const moi = [], loi = [];
+    for (const f of files) {
+      try {
+        const ds = docTep(await f.text(), f.name);
+        if (!ds.length) { loi.push(`${f.name}: không có đường đi (cần ≥ 2 điểm)`); continue; }
+        ds.forEach((tr) => moi.push(ltTuTep(tr, f.name, f.lastModified || Date.now(), taoId())));
+      } catch (err) { loi.push(`${f.name}: ${err.message || err}`); }
+    }
+    for (const lt of moi) { S.ds.push(lt); await ghiLt(lt); }
+    veDs(); veLt();
+    if (moi.length) moO(moi[moi.length - 1].id, true);
+    if (loi.length) S.h.toast("Không nhập được " + loi.join("; "));
+    else if (moi.length) S.h.toast(`Đã nhập ${moi.length} lộ trình từ file`);
+  }
+
   // ---- danh sách trong khung
   function veDs() {
     const ul = $("lt-ds"), k = lon0Nay(), ds = S.ds.slice().sort((a, b) => b.bd - a.bd);
@@ -481,7 +568,7 @@
       return `<li class="lt-hang${lt.id === S.mo ? " lt-dang-mo" : ""}${lt.an ? " lt-tat" : ""}" data-lt-id="${e(lt.id)}">` +
         `<input type="checkbox" data-lt-bat ${lt.an ? "" : "checked"} title="Hiện / ẩn trên bản đồ" aria-label="Hiện ${e(lt.ten)} trên bản đồ">` +
         `<button type="button" class="lt-hang-chinh" data-lt-mo title="Xem diện tích, lưu, gửi"><b>${e(lt.ten)}</b>` +
-        `<small>${ngayGio(t.bd)} · ${dongHo(lt.tg)} · ${so(t.dai, 1)} m${t.soDiem >= 3 ? ` · <b>${so(t.dt, 1)} m²</b>` : ""}</small></button></li>`;
+        `<small>${lt.coGio === false ? "📂 " + e(lt.nguon) : ngayGio(t.bd) + " · " + dongHo(lt.tg)} · ${so(t.dai, 1)} m${t.soDiem >= 3 ? ` · <b>${so(t.dt, 1)} m²</b>` : ""}</small></button></li>`;
     }).join("");
   }
 
@@ -525,6 +612,10 @@
     } catch (_) { S.khongBD = true; }
 
     $("lt-batdau").addEventListener("click", batDau);
+    if ($("lt-nhap")) {
+      $("lt-nhap").addEventListener("click", () => $("lt-tep").click());
+      $("lt-tep").addEventListener("change", () => { const fs = Array.from($("lt-tep").files || []); $("lt-tep").value = ""; if (fs.length) nhapTep(fs); });
+    }
     $("lt-cach").addEventListener("change", () => helpers.store.set("ltCach", $("lt-cach").value));
     $("lt-acc").addEventListener("change", () => { helpers.store.set("ltAcc", $("lt-acc").value); capNhatThanh(); });
     $("lt-dung").addEventListener("click", () => { if (S.ghi && S.ghi.batLuc) tamDung(); else tiepTuc(); });

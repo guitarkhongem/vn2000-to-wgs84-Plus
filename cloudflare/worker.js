@@ -4,6 +4,9 @@
  *   POST /hit    (ứng dụng gửi khi mở trang)  → +1 lượt cho thành phố của người xem
  *   GET  /stats?tu=YYYY-MM-DD&den=YYYY-MM-DD   (cần khoá quản trị) → số liệu tổng hợp
  *   GET  /google  → khoá Google Maps (Map Tiles API) cho nút ảnh vệ tinh Google của ứng dụng
+ *   GET  /strava, POST /strava/token, /strava/refresh, /strava/revoke → đăng nhập Strava (OAuth) cho mục
+ *        "Hoạt động Strava" của ứng dụng — đổi mã / làm mới / thu hồi mã truy cập bằng Client Secret (Strava không
+ *        cho đổi mã ngay trên trình duyệt). Worker KHÔNG lưu mã, không đọc hoạt động: trình duyệt tự gọi Strava API.
  *
  * Thành phố / quốc gia lấy từ request.cf do chính Cloudflare cung cấp; KHÔNG lưu IP, không cookie,
  * không mã định danh. Liên kết (binding) cần có:
@@ -12,6 +15,8 @@
  *   ALLOWED_ORIGIN  — (tuỳ chọn) trang được phép gửi lượt, mặc định https://guitarkhongem.github.io
  *   GOOGLE_MAPS_KEY — (tuỳ chọn) bí mật: khoá API trình duyệt của Google Maps Platform, đã giới hạn theo trang web
  *                     (HTTP referrer) và chỉ cho Map Tiles API. Để ngoài mã nguồn GitHub, đổi khoá không cần sửa mã.
+ *   STRAVA_CLIENT_ID     — (tuỳ chọn) biến Text: Client ID của ứng dụng Strava API (công khai)
+ *   STRAVA_CLIENT_SECRET — (tuỳ chọn) bí mật: Client Secret của ứng dụng Strava API (https://www.strava.com/settings/api)
  */
 export default {
   async fetch(request, env) {
@@ -34,6 +39,11 @@ export default {
       if (!cho.includes(origin)) return json({ ok: false, loi: "origin" }, 403);
       if (!env.GOOGLE_MAPS_KEY) return json({ ok: false, loi: "chua-co-khoa" }, 404);
       return json({ ok: true, key: env.GOOGLE_MAPS_KEY });
+    }
+
+    if (url.pathname === "/strava" || url.pathname.startsWith("/strava/")) {
+      if (!cho.includes(origin)) return json({ ok: false, loi: "origin" }, 403);
+      return strava(request, env, url, json);
     }
 
     if (url.pathname === "/hit" && request.method === "POST") {
@@ -77,6 +87,47 @@ export default {
     return json({ ok: true, ten: "VN2000-WGS84 thống kê truy cập" });
   },
 };
+
+// ---------- Strava OAuth (https://developers.strava.com/docs/authentication/) ----------
+// Chỉ chuyển tiếp: mã đăng nhập (code) → mã truy cập; mã làm mới → mã truy cập mới; thu hồi quyền. Không lưu gì.
+async function strava(request, env, url, json) {
+  const id = String(env.STRAVA_CLIENT_ID || "").trim(), bm = String(env.STRAVA_CLIENT_SECRET || "").trim();
+  if (!id || !bm) return json({ ok: false, loi: "chua-cau-hinh" }, 404);
+  if (url.pathname === "/strava" && request.method === "GET") return json({ ok: true, client_id: id });
+  if (request.method !== "POST") return json({ ok: false, loi: "phuong-thuc" }, 405);
+  let b = {};
+  try { b = JSON.parse((await request.text()) || "{}") || {}; } catch (_) { return json({ ok: false, loi: "than" }, 400); }
+  const chuoi = (v) => (typeof v === "string" && /^[A-Za-z0-9._-]{8,200}$/.test(v) ? v : "");
+  const goi = async (duong, form, auth) => {
+    const r = await fetch("https://www.strava.com" + duong, { method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", ...(auth ? { Authorization: auth } : {}) },
+      body: new URLSearchParams(form).toString() });
+    const j = await r.json().catch(() => ({}));
+    return { r, j };
+  };
+  // chỉ trả các trường trình duyệt cần
+  const ma = ({ r, j }) => (r.ok && j.access_token
+    ? json({ ok: true, access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at,
+      athlete: j.athlete ? { id: j.athlete.id, firstname: j.athlete.firstname, lastname: j.athlete.lastname } : undefined })
+    : json({ ok: false, loi: "strava", status: r.status, message: j.message || "" }, r.status === 429 ? 429 : 400));
+
+  if (url.pathname === "/strava/token") {
+    const code = chuoi(b.code); if (!code) return json({ ok: false, loi: "code" }, 400);
+    return ma(await goi("/oauth/token", { client_id: id, client_secret: bm, code, grant_type: "authorization_code" }));
+  }
+  if (url.pathname === "/strava/refresh") {
+    const rt = chuoi(b.refresh_token); if (!rt) return json({ ok: false, loi: "refresh_token" }, 400);
+    return ma(await goi("/oauth/token", { client_id: id, client_secret: bm, refresh_token: rt, grant_type: "refresh_token" }));
+  }
+  if (url.pathname === "/strava/revoke") {
+    const tk = chuoi(b.token); if (!tk) return json({ ok: false, loi: "token" }, 400);
+    // cách mới (từ 1/6/2026): /oauth/revoke + Basic client_id:client_secret; lỗi thì dùng cách cũ /oauth/deauthorize
+    let k = await goi("/oauth/revoke", { token: tk }, "Basic " + btoa(id + ":" + bm));
+    if (!k.r.ok) k = await goi("/oauth/deauthorize", { access_token: tk });
+    return json({ ok: k.r.ok, status: k.r.status }, k.r.ok ? 200 : 400);
+  }
+  return json({ ok: false, loi: "duong-dan" }, 404);
+}
 
 // so sánh khoá không phụ thuộc thời gian
 function bang(a, b) {
