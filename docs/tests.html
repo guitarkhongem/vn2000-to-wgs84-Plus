@@ -15,7 +15,7 @@
 <script src="js/geo.js?v=2026.12.12b"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
 <script src="js/giadat.js?v=2026.12.12b"></script>
-<script src="js/lopfile.js?v=2026.12.16f"></script>
+<script src="js/lopfile.js?v=2026.12.16g"></script>
 <script src="js/xuatdgn.js?v=2026.12.12b"></script>
 <script src="js/hinhve.js?v=2026.12.12b"></script>
 <script src="js/chupanh.js?v=2026.12.12b"></script>
@@ -565,6 +565,21 @@ test("Lớp từ file: HATCH (biên cung, lỗ, nét mẫu như CAD), SOLID, c�
   eq(pl.doan + " " + pl.ngoai + " " + pl.ext[0], "vn2000 2 549000", "đoán theo đa số, phạm vi bỏ khung tên");
   eq(VN.locPhamVi(ds, "vn2000").bo, 2, "bỏ đối tượng ngoài phạm vi");
   eq(VN.locPhamVi(ds, "wgs84").bo, 0, "chọn hệ khác đa số → giữ nguyên");
+});
+
+test("DGN: màu theo bảng màu / theo level, lực nét, kiểu nét chuẩn, vùng tô (liên kết 0x0041)", () => {
+  const lk = new Uint8Array([0x07, 0x10, 0x41, 0x00, 0x08, 0, 0, 0, 0x03, 0, 0, 0, 0, 0, 0, 0]);
+  eq(VN.dgnMauTo(lk, 0, lk.length), 3, "màu tô ở byte 8 của liên kết 0x0041");
+  eq(VN.dgnMauTo(new Uint8Array([0x07, 0x10, 0x99, 0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), 0, 16), null, "liên kết khác → không tô");
+  eq(VN.mauDgn(null, 3).m, "#ff0000", "bảng màu mặc định: 3 đỏ"); eq(VN.mauDgn(null, 1).m, "#0000ff", "1 xanh dương");
+  eq(VN.mauDgn(null, 0).m7, 1, "0 trắng → đổi theo nền"); eq(VN.mauDgn([0, 0x123456], 0).m7, 1, "đen thuần → đổi theo nền");
+  eq(VN.mauDgn([0, 0x123456], 1).m, "#123456", "bảng màu của file");
+  const e = VN.ganKyHieuDgn({ t: "line", layer: "L", pts: [[0, 0], [10, 0], [10, 10]], closed: true, ci: 3, fi: 0, wt: 2, stg: 2, mcTruoc: "theo level · " }, null);
+  eq(e.m + " " + e.mc, "#ff0000 theo level · màu 3", "màu theo level");
+  eq(e.fill && e.vien && e.fm7, 1, "vùng tô màu 0, giữ viền"); eq(e.st + " " + e.lt, "2 gạch vừa (2)", "kiểu nét 2");
+  const g = VN.cadToGeojson([e], { crs: "wgs84" });
+  eq(g.map((x) => x.geometry.type + ":" + (x.properties.m7 ? "7" : x.properties.m)).join(","), "LineString:#ff0000,Polygon:7", "viền màu phần tử + mặt màu tô");
+  eq(g[0].properties.st + "/" + g[0].properties.wt + "/" + g[0].properties.w, "2/2/2", "thuộc tính kiểu nét, lực nét");
 });
 
 test("DGN V8: chữ trong phần tử (8 bit TCVN3, Unicode), TCVN3 chữ hoa", () => {

@@ -29,7 +29,7 @@ Repo này phát triển tiếp từ
   luồng) thành một file **.pmtiles** (đặc tả PMTiles v3) nhẹ — mở trên điện thoại hiện ngay, không giải mã lại;
 - **Ảnh bay / ảnh trực giao** (mục Lớp từ file): GeoTIFF hoặc TIF/JPG + .tfw/.jgw (kèm .ovr, .prj), file 0,5–2 GB đọc dần
   trên máy, không tải lên mạng; toạ độ VN-2000 đổi bằng thuật toán của ứng dụng;
-- **Lớp từ file**: mở KML / KMZ, DWG / DXF (AutoCAD; DWG qua LibreDWG — GPL, tải từ CDN khi cần), DGN MicroStation V7 và V8 chồng lên bản đồ; file CAD VN-2000 hỏi kinh tuyến trục mỗi lần mở, chữ TCVN3 tự đổi Unicode; bản vẽ DWG / DXF hiện **màu, kiểu nét, lực nét, mặt tô hatch như trong AutoCAD**, danh sách lớp bật / tắt, đổi màu, chỉ hiện một lớp;
+- **Lớp từ file**: mở KML / KMZ, DWG / DXF (AutoCAD; DWG qua LibreDWG — GPL, tải từ CDN khi cần), DGN MicroStation V7 và V8 chồng lên bản đồ; file CAD VN-2000 hỏi kinh tuyến trục mỗi lần mở, chữ TCVN3 tự đổi Unicode; bản vẽ DWG / DXF / DGN hiện **màu, kiểu nét, lực nét, mặt tô như trong AutoCAD / MicroStation**, danh sách lớp bật / tắt, đổi màu, chỉ hiện một lớp;
 - **Thống kê truy cập** (chỉ chủ ứng dụng, mở bằng `?thongke`): lượt xem theo ngày, quốc gia, thành phố —
   máy chủ Cloudflare Workers + D1 miễn phí, ẩn danh, không lưu IP (cách dựng: [cloudflare/HUONG_DAN.md](cloudflare/HUONG_DAN.md));
 - **Giá đất 2026** (NQ 12/2025/NQ-HĐND, 78 xã phường): đoạn đường dò theo mạng đường OSM, tô màu theo giá;
@@ -46,6 +46,7 @@ Repo này phát triển tiếp từ
 | Quy hoạch Hướng Hóa | Bản đồ điều chỉnh quy hoạch sử dụng đất đến năm 2030 huyện Hướng Hóa |
 | Giá đất 2026 | Nghị quyết 12/2025/NQ-HĐND tỉnh Quảng Trị (bản tổng hợp Excel "BANG GIA DAT 2026"); hình đoạn đường dò theo mạng đường © OpenStreetMap contributors (Overpass API + dò tuyến ưu tiên đúng tên; một phần OSRM) |
 | Hoạt động Strava (mục ẩn, chỉ chủ ứng dụng) | Strava — Strava API v3, dữ liệu của chính tài khoản đã kết nối (OAuth 2); chỉ hiển thị, không lưu (Strava API Agreement / API Policy) |
+| Bảng màu mặc định MicroStation, ký hiệu DGN V7, tô vùng DGN | GDAL / OGR dgnlib (MIT, © 2000 Avenza Systems); DGN V8 ứng dụng tự giải mã |
 | Bảng màu AutoCAD (ACI) cho bản vẽ DWG / DXF | Màu 1–249 theo bảng của thư viện ezdxf (MIT); xám 250–255 theo hộp chọn màu AutoCAD; luật màu theo Autodesk DXF Reference |
 | Lộ trình nhập từ file | File GPX / KML của người dùng (vd *Export GPX* của Strava, GPSLogger) — chỉ đọc trên máy |
 | Vị trí lượt truy cập (tab Thống kê) | Cloudflare — quốc gia, thành phố ước tính theo địa chỉ mạng (`request.cf`) |

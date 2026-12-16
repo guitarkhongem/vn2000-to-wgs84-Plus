@@ -258,8 +258,8 @@ Mục **Lớp từ file** trong bảng điều khiển: bấm **Thêm file KML, 
 |---|---|---|
 | **.kml, .kmz** (Google Earth) | Điểm, đường, vùng (cả MultiGeometry), tên, mô tả, ExtendedData, màu theo Style | WGS84 — mở thẳng |
 | **.dxf** (AutoCAD, mọi phiên bản) | LINE, LWPOLYLINE / POLYLINE (cả cung *bulge*), CIRCLE, ARC, ELLIPSE, SPLINE, POINT, TEXT, MTEXT, ATTRIB, khối INSERT (bung ra đúng vị trí, tỉ lệ, góc xoay, cả khối **lật gương**), kích thước (DIMENSION), đường dẫn (LEADER), mặt tô **HATCH** (đặc và mẫu nét) và SOLID; **màu, kiểu nét, lực nét, lớp tắt / đóng băng như trong AutoCAD** | Hỏi hệ toạ độ |
-| **.dgn MicroStation V7** | Line, LineString, Shape, Curve, chuỗi / hình phức, Ellipse, Arc, Text, Cell; lớp = *Level* | Hỏi hệ toạ độ |
-| **.dgn MicroStation V8** (V8i, CONNECT) | Line, LineString, Shape, chuỗi / hình phức, Ellipse, Arc, Text, Cell, Text node — model mặc định; lớp = *Level*. Chưa vẽ: kích thước (dimension), shared cell, tag | Hỏi hệ toạ độ |
+| **.dgn MicroStation V7** | Line, LineString, Shape, Curve, chuỗi / hình phức, Ellipse, Arc, Text, Cell; lớp = *Level*; **màu (bảng màu của file), lực nét, kiểu nét 0–7, vùng tô** | Hỏi hệ toạ độ |
+| **.dgn MicroStation V8** (V8i, CONNECT) | Line, LineString, Shape, chuỗi / hình phức, Ellipse, Arc, Text, Cell, Text node — model mặc định; lớp = *Level*; **màu, lực nét, kiểu nét (cả *ByLevel* — theo level), vùng tô, level ẩn ở View 1**. Chưa vẽ: kích thước (dimension), shared cell, tag, kiểu nét riêng (custom line style — vẽ liền) | Hỏi hệ toạ độ |
 | **.dwg** (AutoCAD R13 – 2018+) | Như DXF — file DWG được thư viện mở **LibreDWG** đổi sang DXF ngay trong trình duyệt, rồi đọc như DXF | Hỏi hệ toạ độ |
 | **Ảnh bay / ảnh trực giao**: **.tif GeoTIFF** (kể cả BigTIFF), hoặc **.tif / .jpg / .png kèm file world** (.tfw / .jgw / .pgw / .wld), **.ovr**, **.prj** cùng tên | Ảnh RGB / RGBA / xám / bảng màu, 8–16 bit; nén LZW, Deflate, JPEG, PackBits hoặc không nén; dạng ô hoặc dải; overview trong file hoặc file .ovr; vùng trong suốt (kênh alpha, mặt nạ, NoData) | Đọc trong file (EPSG VN-2000 TM-3 9205–9218, TM tự khai báo, .prj), rồi hỏi xác nhận |
 
@@ -274,10 +274,16 @@ Mục **Lớp từ file** trong bảng điều khiển: bấm **Thêm file KML, 
 - **Chữ tiếng Việt mã TCVN3** (font .VnTime… của bản đồ địa chính cũ) tự đổi sang Unicode.
 - **Chữ trong file CAD** hiện đúng chiều cao thật (m) theo mức phóng — như trong CAD: phóng to mới thấy số
   thửa, diện tích; tối đa 400 chữ trong khung nhìn. Chữ trong khối xoay / lật theo khối.
-- **Màu và lớp như trong phần mềm CAD** (DXF, DWG; DGN hiện có danh sách level, màu theo bản vẽ sẽ bổ sung sau):
+- **Màu và lớp như trong phần mềm CAD** (DXF, DWG, DGN):
   - Mỗi đối tượng lấy **đúng màu trong bản vẽ**: màu theo lớp (*ByLayer*), theo khối (*ByBlock*), đối tượng lớp 0 trong
     khối mang lớp của khối chèn, màu thật (RGB) — như AutoCAD. **Màu 7** (trắng / đen) hiện **đen trên nền Bản đồ**,
     **trắng trên nền Vệ tinh** (như AutoCAD đổi theo nền). Lớp đang **tắt / đóng băng** trong bản vẽ thì ẩn sẵn.
+  - **DGN (MicroStation)**: màu theo bảng màu của file (không có thì bảng màu mặc định của MicroStation), cả màu / lực
+    nét / kiểu nét *theo level* (ByLevel); màu trắng / đen thuần (vd màu 0) đổi theo nền như màu 7. **Lực nét** 0–31
+    vẽ dày dần; **8 kiểu nét chuẩn** (chấm, gạch vừa, gạch dài, chấm gạch, gạch ngắn, gạch hai chấm, gạch dài – gạch
+    ngắn) vẽ theo điểm ảnh như MicroStation (không đổi theo mức phóng). Vùng có **tô màu** (Fill) tô kín màu tô, viền
+    theo màu phần tử. Level đang **ẩn ở View 1** của bản vẽ thì ẩn sẵn (ghi *ẩn ở View 1* trong ☰ Lớp) — trừ khi các
+    level đó chứa quá nửa số đối tượng: khi ấy ứng dụng vẫn hiện và báo để bạn tự tắt.
   - Ô **Màu**: *Theo bản vẽ (như CAD)* (mặc định) · *Một màu cho cả file* (như trước đây) · *Mỗi lớp một màu*.
   - Ô **Hatch** (bản vẽ có mặt tô mẫu, vd bản đồ hiện trạng / quy hoạch sử dụng đất): *Nét như CAD* — phóng tới đủ gần
     thì vẽ đúng nét gạch của mẫu hatch (ANSI31, GRASS, CLAY…) theo màu lớp, xa hơn thì tô màu nhạt; *Tô màu* — chỉ tô
@@ -518,6 +524,7 @@ Trang không chứa dữ liệu: hồ sơ nằm trong kho GitHub **riêng tư** 
 | Nhận dạng chữ (OCR) | **Tesseract.js 7.0.0** (Apache-2.0) và dữ liệu tiếng Anh *eng* của Tesseract, tải từ jsDelivr khi dùng | Mục 4 |
 | Ảnh bay / ảnh trực giao | **File của chính người dùng** (mục *Lớp từ file*) — chỉ đọc trên máy, không tải lên mạng; bộ đọc TIFF / GeoTIFF do ứng dụng tự viết (không thư viện ngoài) | Tên file ghi ở góc bản đồ khi bật. Mục 10 |
 | Định dạng gói ảnh .pmtiles | **Đặc tả PMTiles phiên bản 3** của Protomaps — github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md (mã ô theo đường Hilbert, thư mục ô, giá trị thử); bộ ghi / đọc do ứng dụng tự viết theo đặc tả | Ảnh trong gói là ảnh của người dùng, vẽ bằng thuật toán của ứng dụng. Mục 10 |
+| Bảng màu mặc định MicroStation (DGN không có bảng màu), ký hiệu DGN V7, liên kết tô vùng 0x0041 | Thư viện **GDAL / OGR dgnlib** (`dgnhelp.cpp`, `dgnread.cpp`; giấy phép MIT, © 2000 Avenza Systems). DGN V8: ứng dụng tự giải mã (đối chiếu file MicroStation V8i). Tên 8 kiểu nét chuẩn theo tài liệu Bentley MicroStation | Mục 10 |
 | Bảng màu AutoCAD (màu chỉ số ACI 1–255) và luật màu ByLayer / ByBlock | Màu 1–249: bảng màu của thư viện **ezdxf** (Manfred Moitzi, giấy phép MIT), khớp hộp chọn màu AutoCAD; dãy xám 250–255 theo hộp chọn màu AutoCAD (51 / 91 / 132 / 173 / 214 / 255). Luật màu, kiểu nét, lực nét, HATCH theo **Autodesk DXF Reference** | Mục 10 |
 | Bộ đọc DWG | **LibreDWG** (GNU, GPL-3.0) bản WebAssembly *@mlightcad/libredwg-web 0.9.4* (GPL-2.0), tải từ jsDelivr khi mở file .dwg | Không nằm trong mã nguồn ứng dụng. Mục 10 |
 | Vị trí lượt truy cập (tab Thống kê, chỉ chủ ứng dụng thấy) | **Cloudflare** — quốc gia, thành phố ước tính theo địa chỉ mạng (`request.cf` của Cloudflare Workers) | Mức thành phố, có thể lệch; không lưu IP. Mục 17 |
