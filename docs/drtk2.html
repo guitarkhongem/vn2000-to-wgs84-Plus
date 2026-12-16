@@ -6,11 +6,13 @@
 <title>So sánh trạm D-RTK2 và máy đo RTK</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="assets/logo.jpg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="css/style.css?v=2026.12.12b">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/converter.js?v=2026.12.12b"></script>
 <script src="js/parse.js?v=2026.12.12b"></script>
 <script src="js/geo.js?v=2026.12.12b"></script>
-<script src="js/sosanhbase.js?v=2026.12.16a"></script>
+<script src="js/sosanhbase.js?v=2026.12.16b"></script>
 <style>
   html, body { height: auto; }
   #ss-trang { max-width: 1080px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px; font-variant-numeric: tabular-nums; }
@@ -40,6 +42,11 @@
   #ss-hieu { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin: 0; }
   #ss-hieu dt { font-size: 13px; color: var(--muted); }
   #ss-hieu dd { margin: 0; font-size: 20px; font-weight: 650; }
+  #ss-map { position: relative; inset: auto; z-index: 0; height: 440px; border: 1px solid var(--line); border-radius: 8px; display: grid; place-items: center; }
+  .ss-moc { border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #0008; }
+  .ss-moc.base, .ss-cham.base { background: #1769e0; } .ss-moc.rtk, .ss-cham.rtk { background: #e0301e; }
+  .ss-cham { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; }
+  .leaflet-tooltip.ss-nhan { color: #16181d; font: 600 13px system-ui, sans-serif; }
   #ss-bao { margin: 0; padding: 10px 14px 10px 30px; background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; }
   #ss-bao[hidden] { display: none; }
   .ss-mo { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
@@ -56,7 +63,7 @@
 
   <div class="ss-cot">
     <section class="card">
-      <h2>1. Trạm DBASE (D-RTK2)</h2>
+      <h2><span class="ss-cham base"></span>1. Trạm DBASE (D-RTK2)</h2>
       <fieldset aria-label="Hệ toạ độ DBASE">
         <label><input type="radio" name="ss-he-base" value="wgs" checked> WGS84</label>
         <label><input type="radio" name="ss-he-base" value="vn"> VN-2000</label>
@@ -72,7 +79,7 @@
     </section>
 
     <section class="card">
-      <h2>2. Máy đo RTK</h2>
+      <h2><span class="ss-cham rtk"></span>2. Máy đo RTK</h2>
       <fieldset aria-label="Hệ toạ độ máy đo">
         <label><input type="radio" name="ss-he-rtk" value="vn" checked> VN-2000</label>
         <label><input type="radio" name="ss-he-rtk" value="wgs"> WGS84</label>
@@ -101,12 +108,20 @@
   </section>
 
   <section class="card">
+    <div class="ss-hang" style="justify-content:space-between;align-items:center">
+      <h2>Bản đồ đối chiếu</h2><button id="ss-ve" disabled>Về hai điểm</button>
+    </div>
+    <div id="ss-map" aria-label="Bản đồ hai điểm DBASE và RTK"></div>
+    <p class="ss-mo">Ảnh vệ tinh có thể lệch vài mét so với thực địa. Vị trí hai điểm so với nhau thì đúng theo toạ độ đã tính.</p>
+  </section>
+
+  <section class="card">
     <h2>Hiệu chỉnh toạ độ ảnh: TA.txt → FIX.txt</h2>
     <label class="ss-o">Mở TA.txt xuất từ Metashape (VN-2000)<input id="ss-ta" type="file" accept=".txt,.csv"></label>
     <p class="ss-mo" id="ss-ta-tt" role="status"></p>
     <div><button id="ss-xuat" class="chinh" disabled>Tải FIX.txt</button></div>
   </section>
-  <p class="ss-mo">Mọi phép tính chạy trên máy bạn, không gửi toạ độ đi đâu.</p>
+  <p class="ss-mo">Mọi phép tính chạy trên máy bạn, không gửi file hay toạ độ đi đâu. Ảnh nền bản đồ tải từ Esri / OpenStreetMap theo khu vực đang xem.</p>
 </main>
 </body>
 </html>

@@ -111,6 +111,49 @@
       $(id).querySelectorAll("td").forEach((td, i) => { td.textContent = v[i]; });
     }
 
+    // ---- Bản đồ (Leaflet): hai mốc + đoạn nối. Không tải được thư viện thì phần tính vẫn chạy ----
+    let bd = null, lopBd = null, vuaKhung = "";
+    if (root.L) {
+      const L = root.L;
+      bd = L.map("ss-map", { maxZoom: 24, zoomSnap: 0.5 }).setView([16.5, 106.8], 6);
+      const ve = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 24, maxNativeZoom: 17, attribution: "Ảnh vệ tinh © Esri" }).addTo(bd);
+      const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 24, maxNativeZoom: 19, attribution: "© OpenStreetMap" });
+      L.control.layers({ "Vệ tinh": ve, "Bản đồ đường": osm }).addTo(bd);
+      L.control.scale({ imperial: false }).addTo(bd);
+      lopBd = L.layerGroup().addTo(bd);
+    } else $("ss-map").textContent = "Không tải được bản đồ, cần có mạng. Phần tính vẫn dùng được.";
+
+    function khungBd(ds) {
+      if (ds.length === 2) bd.fitBounds(ds, { padding: [90, 90], maxZoom: 23, animate: false });
+      else bd.setView(ds[0], 19, { animate: false });
+    }
+
+    function veBanDo(base, rtk, kq) {
+      $("ss-ve").disabled = !(bd && (base || rtk));
+      if (!bd) return;
+      const L = root.L;
+      lopBd.clearLayers();
+      const ds = [["base", "DBASE", base], ["rtk", "RTK", rtk]].filter((d) => d[2]);
+      // nhãn quay ra hai phía để không đè nhau khi hai điểm gần nhau
+      const phai = !(base && rtk) || base.lon >= rtk.lon;
+      for (const [k, ten, d] of ds) {
+        L.marker([d.lat, d.lon], { icon: L.divIcon({ className: "ss-moc " + k, iconSize: [18, 18] }), alt: ten, keyboard: false })
+          .bindTooltip(`${ten}<br>H ${so(d.h, 3)} m`, { permanent: true, className: "ss-nhan", direction: (k === "base") === phai ? "right" : "left", offset: [(k === "base") === phai ? 10 : -10, 0] })
+          .addTo(lopBd);
+      }
+      const ll = ds.map((d) => [d[2].lat, d[2].lon]);
+      if (kq) {
+        L.polyline(ll, { color: "#ffd400", weight: 3 }).addTo(lopBd);
+        L.tooltip({ permanent: true, direction: "bottom", className: "ss-nhan", offset: [0, 14] })
+          .setLatLng([(base.lat + rtk.lat) / 2, (base.lon + rtk.lon) / 2]).setContent(`${so(kq.ngang, 3)} m`).addTo(lopBd);
+      }
+      // chỉ dời khung khi toạ độ đổi, để không mất chỗ người dùng đang xem
+      const dau = JSON.stringify(ll);
+      if (ll.length && dau !== vuaKhung) khungBd(ll);
+      vuaKhung = dau;
+    }
+    $("ss-ve").addEventListener("click", () => khungBd([tinh.base, tinh.rtk].filter(Boolean).map((d) => [d.lat, d.lon])));
+
     function tinh() {
       const lon0 = Number($("ss-ktt").value), sao = docSo($("ss-sao").value);
       const bao = [];
@@ -147,6 +190,7 @@
       $("ss-bao").replaceChildren(...bao.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
       $("ss-bao").hidden = !bao.length;
       tinh.base = base; tinh.rtk = rtk;
+      veBanDo(base, rtk, kq);
     }
 
     // dán cả dòng "vĩ kinh cao" vào ô đầu → tự tách ba ô
