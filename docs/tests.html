@@ -22,6 +22,7 @@
 <script src="js/ocrtoado.js?v=2026.12.16a"></script>
 <script src="js/thongke.js?v=2026.12.12b"></script>
 <script src="js/google.js?v=2026.12.12b"></script>
+<script src="js/wayback.js?v=2026.12.16m"></script>
 <script src="js/anhbay.js?v=2026.12.12b"></script>
 <script src="js/goianh.js?v=2026.12.12b"></script>
 <script src="js/bangtinh.js?v=2026.12.12b"></script>
@@ -943,6 +944,37 @@ test("So sánh trạm D-RTK2 và máy đo RTK: hiệu RTK − DBASE, hiệu ch�
   eq([p1.wgs.map((p) => p.lat), p2.wgs.map((p) => p.lat), /độ cao/.test(p1.ghiChu), /độ cao/.test(p2.ghiChu)], [[16.2], [16.2], false, true], "ảnh tay điều khiển: lấy cột phải dù thứ tự nào");
   eq(/một cột/.test(VN.ssCotPhai({ wgs: [cap(250, 16.1, 4)], vn: [], so: [] }).ghiChu), true, "chỉ đọc được một cột: nhắc kiểm tra");
   eq(VN.ssDocKhung("", "wgs2vn").dir, "wgs2vn", "khung trống: giữ chiều");
+});
+
+
+testAsync("Ảnh Esri Wayback: danh sách phiên bản, ô, lớp siêu dữ liệu, ngày chụp, dò bản khác nhau tại chỗ", async () => {
+  const cfg = {
+    "10": { itemTitle: "World Imagery (Wayback 2014-02-20)", layerIdentifier: "WB_2014_R01", metadataLayerUrl: "m/2014",
+      itemURL: "https://w/tile/10/{level}/{row}/{col}" },
+    "26334": { itemTitle: "World Imagery (Wayback 2026-08-05)", layerIdentifier: "WB_2026_R07", metadataLayerUrl: "m/2026a",
+      itemURL: "https://w/tile/26334/{level}/{row}/{col}" },
+    "3692": { itemTitle: "World Imagery (Wayback 2026-11-18)", layerIdentifier: "WB_2026_R11", metadataLayerUrl: "m/2026b",
+      itemURL: "https://w/tile/3692/{level}/{row}/{col}" },
+    "64776": { itemTitle: "World Imagery (Wayback 2023-08-31)", layerIdentifier: "WB_2023_R08", metadataLayerUrl: "m/2023",
+      itemURL: "https://w/tile/64776/{level}/{row}/{col}" },
+    "x": { itemTitle: "hỏng" },
+  };
+  const ds = VN.wbDanhSach(cfg);
+  eq(ds.map((d) => d.ngay), ["2026-11-18", "2026-08-05", "2023-08-31", "2014-02-20"], "mới nhất trước, bỏ mục hỏng");
+  eq(ds[0].url, "https://w/tile/3692/{z}/{y}/{x}", "đổi {level}/{row}/{col} → {z}/{y}/{x}");
+  eq(VN.wbOTai(16.6235, 106.7330, 17), [104396, 59396], "ô z17 Khe Sanh (khớp tilemap của Esri)");
+  eq([VN.wbLopMeta(17), VN.wbLopMeta(23), VN.wbLopMeta(8), VN.wbMucO(16.4)], [6, 0, 13, 17], "lớp siêu dữ liệu theo mức ô; zoom MapLibre → mức ô 256 px");
+  const m = VN.wbDocMeta({ SRC_DATE: 20260221, SRC_DATE2: 1771632000000, NICE_DESC: "Vantor", SRC_DESC: "LG03", SRC_RES: 0.34, SAMP_RES: 0.6, SRC_ACC: 5 });
+  eq(m, { chup: "21/02/2026", hang: "Vantor", veTinh: "Legion-3", dpg: 0.34, saiSo: 5 }, "đọc siêu dữ liệu");
+  eq(VN.wbDocMeta({ SRC_DATE2: 1771632000000, SRC_DESC: "WV02", SAMP_RES: 0.5 }).chup + " " + VN.wbDocMeta({ SRC_DESC: "WV02" }).veTinh, "21/02/2026 WorldView-2", "thiếu SRC_DATE → SRC_DATE2; mã vệ tinh");
+  eq(VN.wbMetaChu(m), "chụp 21/02/2026 · Vantor, vệ tinh Legion-3 · độ phân giải 0,34 m · độ chính xác vị trí ~5 m", "dòng chữ");
+  // tilemap giả: ô có ảnh tới bản 2014; bản 2026-11-18 lấy ảnh của bản 2026-08-05; bản 2023 là ảnh riêng
+  const tm = { 3692: { data: [1], select: [26334] }, 26334: { data: [1], select: [26334] }, 64776: { data: [1], select: [64776] }, 10: { data: [1] } };
+  const hoi = [];
+  const kq = await VN.wbThayDoi(ds, async (n) => { hoi.push(n); return tm[n]; });
+  eq([kq, hoi], [[26334, 64776, 10], [3692, 64776, 10]], "các bản khác nhau, nhảy qua bản trùng ảnh");
+  eq(await VN.wbThayDoi(ds, async () => ({ data: [0] })), [], "chỗ không có ảnh");
+  eq(VN.wbNgayVn("2026-08-05"), "05/08/2026", "ngày kiểu Việt Nam");
 });
 
 Promise.all(choTest).then(() => {

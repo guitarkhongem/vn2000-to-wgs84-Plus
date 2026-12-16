@@ -988,3 +988,22 @@ tbody tr:hover { background: var(--accent-soft); }
 .ngan-trong { margin: 4px 2px; font-size: 13px; }
 .ngan-trong[hidden] { display: none; }
 .panel.dau-gon .ngan-dau .fs-ctl { display: flex; }
+
+/* ===== Phiên bản ảnh vệ tinh Esri — World Imagery Wayback (wayback.js) ===== */
+.wb-hop { display: flex; flex-direction: column; gap: 5px; width: 100%; padding: 8px 9px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--bg); }
+.wb-hop[hidden] { display: none; }
+.wb-dong { font-weight: 650; font-size: 13px; }
+.wb-hop select { width: 100%; font: inherit; font-size: 13px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--card); color: var(--text); }
+.wb-nut { display: flex; gap: 6px; flex-wrap: wrap; }
+.wb-nut .btn:disabled { opacity: .45; cursor: default; }
+.wb-quet-tt { font-size: 11.5px; }
+.wb-quet-tt:empty { display: none; }
+.wb-tt { font-size: 12.5px; line-height: 1.45; }
+.wb-tt:empty { display: none; }
+.wb-nguon { font-size: 11px; line-height: 1.4; }
+.wb-nhan { clear: both; max-width: min(70vw, 520px); font: 600 11.5px/1.35 system-ui, sans-serif; color: #fff; cursor: pointer;
+  text-shadow: 0 0 2px #000, 0 0 3px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: auto;
+  background: rgba(0,0,0,.35); border-radius: 6px; padding: 2px 7px; }
+.wb-nhan[hidden] { display: none; }

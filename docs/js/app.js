@@ -414,6 +414,7 @@
     // nền Google: ảnh Esri vẫn bật bên dưới để chỗ Google chưa có ảnh / đang tải không bị trống
     map.setLayoutProperty("sat", "visibility", b === "sat" || b === "gsat" ? "visible" : "none");
     if (VN.googleBat) VN.googleBat(b === "gsat");
+    if (VN.waybackBat) VN.waybackBat(b === "sat");   // phiên bản ảnh Esri (World Imagery Wayback) — docs/js/wayback.js
     if (VN.lopFileNen) VN.lopFileNen(b);             // màu 7 của bản vẽ CAD: trắng trên nền ảnh, đen trên nền sáng
   }
   document.querySelectorAll(".basemap button").forEach((b) => b.addEventListener("click", () => setBase(b.dataset.base)));
@@ -775,7 +776,7 @@
     map.getSource("nen").setData(data);
     nen.tinh = data.features.filter((f) => f.properties.lop === "tinh");
     // Chỉ khi có nền hành chính mới ẩn ảnh nền ở zoom nhỏ
-    for (const id of ["osm", "sat", "gsat"]) {
+    for (const id of ["osm", "sat", "gsat", "wb"]) {
       if (!map.getLayer(id)) continue;
       map.setLayerZoomRange(id, 8.5, 24);
       map.setPaintProperty(id, "raster-opacity", ["interpolate", ["linear"], ["zoom"], 8.5, 0, 10, 1]);
@@ -921,6 +922,8 @@
   if (VN.khungTraiInit) VN.khungTraiInit(map, { store, toast });
 
   whenStyleReady(() => {
+    // Phiên bản ảnh vệ tinh Esri theo năm, ngày chụp tại tâm bản đồ (docs/js/wayback.js) — trước setBase
+    if (VN.waybackInit) VN.waybackInit(map, { store, toast, escapeHtml });
     setBase(base); addPlanningLayer(); loadBasemap();
     // Lớp giá đất 2026 (docs/js/giadat.js)
     if (VN.giadatInit) VN.giadatInit(map, { store, escapeHtml, fmt, toast, opacity: overlayFactor,

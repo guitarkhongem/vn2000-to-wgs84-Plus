@@ -143,6 +143,13 @@ Bảng **Kết quả** có đủ hai hệ cho mỗi điểm: Tên, X, Y, Vĩ đ�
   Airbus, Maxar Technologies*) — bấm vào để xem đủ. Chỗ Google chưa có ảnh vẫn thấy ảnh Esri bên dưới. Ảnh Google có
   hạn mức miễn phí mỗi ngày: hết hạn mức thì ứng dụng báo và tự chuyển về ảnh Esri (hôm sau dùng lại được). Nút
   *Google* chỉ hiện khi chủ ứng dụng đã cài khoá Google. Ở vùng nông thôn, ảnh zoom sâu có thể hơi mờ.
+- **📅 Phiên bản ảnh vệ tinh (Esri Wayback)** — khi chọn nền *Vệ tinh*, dưới nút nền có ô **Phiên bản ảnh**: xem lại ảnh
+  Esri của các năm trước (kho *Esri World Imagery Wayback*, ~200 lần cập nhật từ 2014). Ứng dụng tự dò **các phiên bản có
+  ảnh khác nhau tại tâm bản đồ** (thường 5–15 bản) và ghi **ngày chụp** từng bản; **◀ Cũ hơn / Mới hơn ▶** để lật qua các
+  năm (so biến động, tìm ảnh ít mây, rõ hơn), **↻** dò lại khi đã kéo bản đồ sang chỗ khác. Dòng dưới ô chọn ghi ảnh tại
+  tâm bản đồ: **ngày chụp**, hãng ảnh (vd *Vantor*, *Maxar*), vệ tinh (vd *WorldView-2*, *Legion-3*), **độ phân giải**
+  và **độ chính xác vị trí** (thường ~5 m — ảnh chỉ để tham khảo, không thay số liệu đo); góc dưới trái bản đồ cũng ghi
+  ngày chụp (bấm vào để mở ô chọn). Chọn *Mới nhất* để về ảnh Esri hiện hành. Ứng dụng nhớ phiên bản đã chọn.
 - **◎ Định vị vị trí của tôi** (nút dưới nút la bàn, góc trên bên phải): như Google Maps — chấm xanh là vị trí
   thiết bị, vòng mờ là phạm vi sai số, mũi nhọn là hướng đang nhìn (điện thoại). Bấm lần 1: bay tới vị trí và
   bám theo khi di chuyển; kéo bản đồ thì thôi bám (bấm lại để bám tiếp); bấm khi đang bám để tắt. Ô **📍 Vị trí
@@ -524,6 +531,7 @@ Trang không chứa dữ liệu: hồ sơ nằm trong kho GitHub **riêng tư** 
 | Nền hành chính (zoom ≤ 9): 34 tỉnh, biên giới, QĐ. Hoàng Sa, QĐ. Trường Sa, nước láng giềng | **Bản đồ hành chính Việt Nam tỷ lệ 1:1.000.000** — Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam (Bộ Nông nghiệp và Môi trường), 02/2025. Ranh giới tỉnh theo **Nghị quyết 202/2025/QH15**. Biên tập: **đề tài KH&CN cấp cơ sở NV25-44** *"Xây dựng chuỗi bản đồ hành chính Việt Nam tỷ lệ nhỏ phục vụ công bố khoa học của Trường Đại học Mỏ - Địa chất"*, chủ nhiệm **TS Trần Trung Anh**, 10/2025 | Chuyển từ hệ Lambert *BD1trieu_VN2000* sang WGS84 bằng chính 7 tham số của ứng dụng; đơn giản hoá ranh ~30 m. Tỷ lệ nhỏ: chỉ để xem tổng quan, **không dùng xác định ranh thửa**. Vị trí các nhãn *Biển Đông* và tên nước láng giềng đặt theo bố cục bản đồ NV25-44 |
 | Bản đồ đường phố | © **OpenStreetMap contributors**, giấy phép ODbL | openstreetmap.org/copyright |
 | Ảnh vệ tinh | **Esri World Imagery** (Esri, Maxar, Earthstar Geographics) | Độ phân giải tuỳ vùng |
+| Phiên bản ảnh vệ tinh các năm (ô *Phiên bản ảnh*) | **Esri World Imagery Wayback** — livingatlas.arcgis.com/wayback (Esri, Maxar, Earthstar Geographics, and the GIS User Community): danh sách phiên bản `waybackconfig.json`, ô ảnh và *tilemap* của wayback.maptiles.arcgis.com; ngày chụp, hãng ảnh, vệ tinh, độ phân giải, độ chính xác từ lớp siêu dữ liệu **World Imagery Metadata** của từng phiên bản (metadata.maptiles.arcgis.com) | Chỉ hiển thị, không tải trước / lưu ảnh. Độ chính xác vị trí của ảnh thường vài mét — không dùng thay số liệu đo. Mục 7 |
 | Ảnh vệ tinh Google (nút *Google*) | **Google Maps Platform — Map Tiles API** (2D Tiles, ảnh vệ tinh); nhà cung cấp ảnh từng vùng theo chuỗi bản quyền Google trả về, hiện ở góc dưới trái bản đồ | Dùng theo điều khoản Google Maps Platform: không tải trước / lưu ảnh; khoá của chủ ứng dụng, giới hạn theo trang web và hạn mức theo ngày. Mục 7 |
 | Lớp quy hoạch Hướng Hóa | **Bản đồ điều chỉnh quy hoạch sử dụng đất đến năm 2030 huyện Hướng Hóa** | Chỉ để tham khảo (mục 8) |
 | Giá đất 2026 | **Nghị quyết 12/2025/NQ-HĐND** ngày 11/12/2025 của HĐND tỉnh Quảng Trị — Bảng giá đất áp dụng từ 01/01/2026 (Phụ lục I: đất nông nghiệp; II: đất ở; III: đất TMDV, đất cơ sở SXKD phi nông nghiệp), qua bản tổng hợp Excel *"BANG GIA DAT 2026"* | Liên kết Google Maps điểm đầu – cuối từng đoạn lấy từ bản tổng hợp; hình đoạn đường dò theo mạng đường © **OpenStreetMap contributors** (ODbL) dữ liệu tải qua **Overpass API** (maps.mail.ru), dò tuyến trên máy; một phần bằng **OSRM** (máy chủ routing.openstreetmap.de của FOSSGIS). Mục 9 |

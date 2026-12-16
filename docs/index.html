@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.16k">
+<link rel="stylesheet" href="css/style.css?v=2026.12.16m">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
@@ -36,6 +36,7 @@
 <script src="js/thongke-config.js?v=2026.12.12b"></script>
 <script src="js/thongke.js?v=2026.12.12b"></script>
 <script src="js/google.js?v=2026.12.12b"></script>
+<script src="js/wayback.js?v=2026.12.16m"></script>
 </head>
 <body>
 <div class="layout">
@@ -101,6 +102,21 @@
       <button type="button" data-base="osm" aria-pressed="true">Bản đồ</button>
       <button type="button" data-base="sat" aria-pressed="false" title="Ảnh vệ tinh Esri World Imagery">Vệ tinh</button>
       <button type="button" data-base="gsat" aria-pressed="false" hidden title="Ảnh vệ tinh Google (Google Maps Platform)">Google</button>
+    </div>
+    <!-- Phiên bản ảnh vệ tinh Esri (World Imagery Wayback) — docs/js/wayback.js; chỉ hiện khi nền "Vệ tinh" -->
+    <div id="wb-hop" class="wb-hop" hidden>
+      <label class="wb-dong" for="wb-chon"><span class="wb-ten">📅 Phiên bản ảnh</span></label>
+      <select id="wb-chon" title="Chọn ảnh vệ tinh Esri của năm khác (Esri World Imagery Wayback)"><option value="">Mới nhất — Esri World Imagery hiện hành</option></select>
+      <div class="wb-nut">
+        <button type="button" id="wb-truoc" class="btn small" title="Ảnh cũ hơn tại chỗ này">◀ Cũ hơn</button>
+        <button type="button" id="wb-sau" class="btn small" title="Ảnh mới hơn tại chỗ này">Mới hơn ▶</button>
+        <button type="button" id="wb-quet" class="btn small" title="Dò lại các phiên bản có ảnh khác nhau tại tâm bản đồ" aria-label="Dò lại phiên bản tại tâm bản đồ">↻</button>
+      </div>
+      <small id="wb-quet-tt" class="muted wb-quet-tt"></small>
+      <div id="wb-tt" class="wb-tt" aria-live="polite"></div>
+      <small class="muted wb-nguon">Nguồn: <a href="https://livingatlas.arcgis.com/wayback/" target="_blank" rel="noopener">Esri World Imagery Wayback</a>
+        (Esri, Maxar, Earthstar Geographics, and the GIS User Community). Ngày chụp, hãng ảnh, độ phân giải, độ chính xác
+        lấy từ lớp siêu dữ liệu (metadata) của Esri tại tâm bản đồ — ảnh chỉ để tham khảo, không thay số liệu đo đạc.</small>
     </div>
     <button type="button" id="qh-toggle" class="overlay-toggle" aria-pressed="true" hidden>
       <span class="swatch" aria-hidden="true"></span>Quy hoạch
@@ -613,7 +629,7 @@
         <ul>
           <li><b>Nền hành chính</b> (zoom nhỏ, 34 tỉnh, biên giới, QĐ Hoàng Sa, QĐ Trường Sa): Bản đồ hành chính Việt Nam tỷ lệ 1:1.000.000, Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam (02/2025); ranh tỉnh theo Nghị quyết 202/2025/QH15; biên tập: đề tài NV25-44, Trường ĐH Mỏ - Địa chất (chủ nhiệm TS Trần Trung Anh, 10/2025).</li>
           <li><b>Bản đồ đường phố</b>: © OpenStreetMap contributors (giấy phép ODbL).</li>
-          <li><b>Ảnh vệ tinh</b>: Esri World Imagery (Esri, Maxar, Earthstar Geographics).</li>
+          <li><b>Ảnh vệ tinh</b>: Esri World Imagery (Esri, Maxar, Earthstar Geographics). <b>Phiên bản ảnh các năm</b> (ô <i>Phiên bản ảnh</i>): <a href="https://livingatlas.arcgis.com/wayback/" target="_blank" rel="noopener">Esri World Imagery Wayback</a> (Esri, Maxar, Earthstar Geographics, and the GIS User Community); ngày chụp, hãng ảnh, vệ tinh, độ phân giải, độ chính xác lấy từ lớp siêu dữ liệu World Imagery Metadata của Esri.</li>
           <li><b>Ảnh bay / ảnh trực giao</b> (mục <i>Lớp từ file</i>): file của chính người dùng, chỉ đọc trên máy; tên file ghi ở góc bản đồ khi bật. Gói ảnh <b>.pmtiles</b> ghi theo đặc tả <a href="https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md" target="_blank" rel="noopener">PMTiles v3</a> (Protomaps).</li>
           <li><b>Ảnh vệ tinh Google</b> (nút <i>Google</i>): Google Maps Platform — Map Tiles API; nguồn ảnh theo từng vùng hiện ở góc dưới trái bản đồ.</li>
           <li><b>Lớp quy hoạch</b>: Bản đồ điều chỉnh quy hoạch sử dụng đất đến năm 2030 huyện Hướng Hóa.</li>
@@ -736,6 +752,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.16f"></script>
+<script src="js/app.js?v=2026.12.16m"></script>
 </body>
 </html>
