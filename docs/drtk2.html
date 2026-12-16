@@ -13,7 +13,7 @@
 <script src="js/parse.js?v=2026.12.12b"></script>
 <script src="js/ocrtoado.js?v=2026.12.16a"></script>
 <script src="js/geo.js?v=2026.12.12b"></script>
-<script src="js/sosanhbase.js?v=2026.12.16d"></script>
+<script src="js/sosanhbase.js?v=2026.12.16e"></script>
 <style>
   html, body { height: auto; }
   #ss-trang { max-width: 1080px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px; font-variant-numeric: tabular-nums; }
@@ -38,6 +38,9 @@
   .ss-cham { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; }
   .leaflet-tooltip.ss-nhan { color: #16181d; font: 600 13px system-ui, sans-serif; }
   #ss-trang .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .leaflet-tooltip.ss-ten { padding: 1px 5px; color: #16181d; font: 600 12px system-ui, sans-serif; }
+  .leaflet-tooltip.ss-ten::before { display: none; }
+  #ss-tat[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
   #ss-bao { margin: 0; padding: 10px 14px 10px 30px; background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; }
   #ss-bao[hidden] { display: none; }
   .ss-mo { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
@@ -80,6 +83,7 @@
     <p class="ss-mo ss-dao" hidden></p>
     <div class="errors" hidden></div>
     <label class="field ss-chon-o" hidden><span>Điểm dùng để so sánh</span><select class="ss-chon"></select></label>
+    <div class="ss-chon-o" hidden><button class="btn ghost ss-tren-bd" type="button">Chọn trên bản đồ</button></div>
     <table><tbody>
       <tr><th scope="row">X (Bắc)</th><td></td></tr><tr><th scope="row">Y (Đông)</th><td></td></tr><tr><th scope="row">H VN-2000</th><td></td></tr>
       <tr><th scope="row">Vĩ độ WGS84</th><td></td></tr><tr><th scope="row">Kinh độ WGS84</th><td></td></tr><tr><th scope="row">H WGS84</th><td></td></tr>
@@ -100,8 +104,10 @@
 
   <section class="card">
     <div class="ss-hang" style="justify-content:space-between;align-items:center">
-      <h2>Bản đồ đối chiếu</h2><button id="ss-ve" class="btn small" type="button" disabled>Về hai điểm</button>
+      <h2>Bản đồ đối chiếu</h2>
+      <div class="row wrap"><button id="ss-tat" class="btn" type="button" aria-pressed="false" disabled>Hiện tất cả điểm</button><button id="ss-ve" class="btn" type="button" disabled>Về hai điểm</button></div>
     </div>
+    <p class="ss-mo" id="ss-tat-nhac" hidden>Bấm vào chấm vàng để chọn điểm đối chiếu với DBASE. Phóng gần để thấy tên điểm.</p>
     <div id="ss-map" aria-label="Bản đồ hai điểm DBASE và RTK"></div>
     <p class="ss-mo">Ảnh vệ tinh có thể lệch vài mét so với thực địa. Vị trí hai điểm so với nhau thì đúng theo toạ độ đã tính.</p>
   </section>

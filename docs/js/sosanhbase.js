@@ -144,7 +144,8 @@
         const ds = r.points.map((p) => { const t = `${p[0]}: ${p[1]}  ${p[2]}  ${p[3]}`; return new Option(t, t); });
         chon.replaceChildren(...(ds.length > 1 ? [new Option(`Có ${ds.length} điểm, chọn một điểm`, "")] : []), ...ds);
         if (ds.some((o) => o.value === cu)) chon.value = cu;
-        q(".ss-chon-o").hidden = ds.length < 2;
+        goc.querySelectorAll(".ss-chon-o").forEach((e) => { e.hidden = ds.length < 2; });
+        q(".ss-tren-bd").hidden = k !== "rtk";
         q(".ss-dao").hidden = !r.daoXY;
         q(".ss-dao").textContent = r.daoXY ? `${r.daoXY} điểm ghi Đông trước Bắc, đã tự đảo.` : "";
         const loi = q(".errors");
@@ -159,6 +160,7 @@
         const i = chon.selectedIndex - (c.diem.length > 1 ? 1 : 0);
         return c.diem[i] || null;
       };
+      c.chonDiem = (i) => { chon.selectedIndex = i + (c.diem.length > 1 ? 1 : 0); tinh(); };
       c.bang = (d) => {
         const v = d ? [so(d.x, 4), so(d.y, 4), so(d.h, 4), so(d.lat, 9), so(d.lon, 9), so(d.hw, 4)] : Array(6).fill("–");
         goc.querySelectorAll("td").forEach((td, i) => { td.textContent = v[i]; });
@@ -168,6 +170,7 @@
       khung.addEventListener("input", doc);
       chon.addEventListener("change", () => tinh());
       goc.querySelectorAll("[data-dir]").forEach((b) => b.addEventListener("click", () => { c.dir = b.dataset.dir; doc(); }));
+      q(".ss-tren-bd").addEventListener("click", () => { hienTat(true); $("ss-map").scrollIntoView({ block: "center" }); });
       q(".ss-xoa").addEventListener("click", () => dat(""));
       q(".ss-anh").addEventListener("click", () => { cotAnh = c; $("ocr-file").click(); });
       q(".ss-file").addEventListener("change", async (e) => {
@@ -182,6 +185,7 @@
 
     // ---- Bản đồ (Leaflet): hai mốc + đoạn nối. Không tải được thư viện thì phần tính vẫn chạy ----
     let bd = null, lopBd = null, vuaKhung = "";
+    let lopTat = null, lopTen = null, veTat = null, hienTatCa = false, tatCa = [], khoaTat = [];
     if (root.L) {
       const L = root.L;
       bd = L.map("ss-map", { maxZoom: 24, zoomSnap: 0.5 }).setView([16.5, 106.8], 6);
@@ -189,13 +193,68 @@
       const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 24, maxNativeZoom: 19, attribution: "© OpenStreetMap" });
       L.control.layers({ "Vệ tinh": ve, "Bản đồ đường": osm }).addTo(bd);
       L.control.scale({ imperial: false }).addTo(bd);
+      lopTat = L.layerGroup().addTo(bd); lopTen = L.layerGroup().addTo(bd);
+      veTat = L.canvas({ tolerance: 8 });      // vùng bấm rộng hơn chấm, dễ chạm trên điện thoại
       lopBd = L.layerGroup().addTo(bd);
+      bd.on("moveend", veTen);
     } else $("ss-map").textContent = "Không tải được bản đồ, cần có mạng. Phần tính vẫn dùng được.";
 
     function khungBd(ds) {
       if (ds.length === 2) bd.fitBounds(ds, { padding: [90, 90], maxZoom: 23, animate: false });
       else bd.setView(ds[0], 19, { animate: false });
     }
+
+    // ---- Mọi điểm của cột RTK: bấm chấm vàng để chọn điểm đối chiếu ----
+    function khungTat() {
+      if (tatCa.length) bd.fitBounds(tatCa.map((d) => [d.lat, d.lon]).concat(tinh.base ? [[tinh.base.lat, tinh.base.lon]] : []), { padding: [40, 40], maxZoom: 21, animate: false });
+    }
+
+    // Tên điểm chỉ ghi khi trong khung có ít điểm, để không đè kín bản đồ
+    function veTen() {
+      lopTen.clearLayers();
+      if (!hienTatCa) return;
+      const kh = bd.getBounds(), trong = tatCa.filter((d) => kh.contains([d.lat, d.lon]));
+      if (trong.length > 80) return;
+      const dang = cot.rtk.lay();
+      for (const d of trong) {
+        if (d.p === dang) continue;
+        const ten = document.createElement("span"); ten.textContent = d.p[0];
+        root.L.tooltip({ permanent: true, direction: "top", offset: [0, -6], className: "ss-ten" }).setLatLng([d.lat, d.lon]).setContent(ten).addTo(lopTen);
+      }
+    }
+
+    function veTatCa() {
+      const n = cot.rtk.diem.length;
+      $("ss-tat").disabled = !(bd && n);
+      $("ss-tat").textContent = hienTatCa ? "Ẩn các điểm" : `Hiện tất cả điểm${n ? ` (${n})` : ""}`;
+      $("ss-tat").setAttribute("aria-pressed", String(hienTatCa));
+      $("ss-tat-nhac").hidden = !(hienTatCa && n);
+      if (!bd) return;
+      const lon0 = $("ss-ktt").valueAsNumber, okKtt = lon0 >= 102 && lon0 <= 110;
+      const khoa = hienTatCa && okKtt ? [cot.rtk.diem, cot.rtk.dir, lon0] : [];
+      const moi = khoa.length !== khoaTat.length || khoa.some((v, i) => v !== khoaTat[i]);
+      if (moi) {
+        khoaTat = khoa;
+        lopTat.clearLayers();
+        tatCa = khoa.length ? cot.rtk.diem.map((p, i) => ({ p, i, ...doiDiem(cot.rtk.dir === "wgs2vn" ? "wgs" : "vn", p[1], p[2], p[3], lon0) })) : [];
+        for (const d of tatCa) {
+          root.L.circleMarker([d.lat, d.lon], { renderer: veTat, radius: 6, color: "#16181d", weight: 1.5, fillColor: "#ffd400", fillOpacity: 1 })
+            .bindTooltip(() => {
+              const o = document.createElement("div");
+              o.append(`${d.p[0]}: H ${so(d.h, 3)} m`);
+              if (tinh.base) o.append(document.createElement("br"), `cách DBASE ${so(Math.hypot(d.x - tinh.base.x, d.y - tinh.base.y), 2)} m`);
+              return o;
+            }, { className: "ss-nhan", direction: "top", offset: [0, -6] })
+            .on("click", () => { cot.rtk.chonDiem(d.i); toast(`Đã chọn điểm ${d.p[0]} để đối chiếu`); })
+            .addTo(lopTat);
+        }
+        if (tatCa.length) khungTat();
+      }
+      veTen();
+    }
+
+    function hienTat(co) { hienTatCa = co; veTatCa(); }
+    $("ss-tat").addEventListener("click", () => hienTat(!hienTatCa));
 
     function veBanDo(base, rtk, kq) {
       $("ss-ve").disabled = !(bd && (base || rtk));
@@ -206,7 +265,7 @@
       // nhãn quay ra hai phía để không đè nhau khi hai điểm gần nhau
       const phai = !(base && rtk) || base.lon >= rtk.lon;
       for (const [k, ten, d] of ds) {
-        L.marker([d.lat, d.lon], { icon: L.divIcon({ className: "ss-moc " + k, iconSize: [18, 18] }), alt: ten, keyboard: false })
+        L.marker([d.lat, d.lon], { icon: L.divIcon({ className: "ss-moc " + k, iconSize: [18, 18] }), alt: ten, keyboard: false, interactive: false })
           .bindTooltip(`${ten}<br>H ${so(d.h, 3)} m`, { permanent: true, className: "ss-nhan", direction: (k === "base") === phai ? "right" : "left", offset: [(k === "base") === phai ? 10 : -10, 0] })
           .addTo(lopBd);
       }
@@ -218,8 +277,9 @@
       }
       // chỉ dời khung khi toạ độ đổi, để không mất chỗ người dùng đang xem
       const dau = JSON.stringify(ll);
-      if (ll.length && dau !== vuaKhung) khungBd(ll);
+      if (ll.length && dau !== vuaKhung && !hienTatCa) khungBd(ll);      // đang hiện mọi điểm: giữ nguyên khung
       vuaKhung = dau;
+      veTatCa();
     }
     $("ss-ve").addEventListener("click", () => khungBd([tinh.base, tinh.rtk].filter(Boolean).map((d) => [d.lat, d.lon])));
 
