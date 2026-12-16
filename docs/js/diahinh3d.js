@@ -321,6 +321,6 @@
   }
 
   Object.assign(VN, { diaHinh3dInit: init, dh3dThem: them, dh3dBo: bo, dh3dCapNhat: () => { lamMoi(); veTt(); capNhatDoc(); },
-    dh3dBat: (on, bay) => bat3d(on !== false, bay !== false), dh3dDangBat: () => S.bat,
+    dh3dBat: (on, bay) => bat3d(on !== false, bay !== false), dh3dDangBat: () => S.bat, dh3dDs: () => S.ds.slice(),
     dhMaTerrarium: maTerrarium, dhGiaiTerrarium: giaiTerrarium, dhTrungVi: trungVi, dhKhungO: khungO });
 })(typeof window !== "undefined" ? window : globalThis);

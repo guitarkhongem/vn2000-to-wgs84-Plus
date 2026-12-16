@@ -967,6 +967,29 @@
         doCaoTho: (lon, lat) => doCaoDiem(lop, lon, lat, src.muc.length - 1),     // mức thô nhất — để so với nền thế giới
         // lưới độ cao ô bản đồ cho địa hình 3D (Float32Array 256×256 hoặc null)
         luoi: async (z, x, y, signal) => { const b = await veLop(lop, z, x, y, signal, undefined, "dh"); return b ? new Float32Array(b) : null; },
+        // cho công cụ trắc địa (tracdia.js): hệ toạ độ, các mức, đọc theo ô / cửa sổ ở mức li (toạ độ điểm ảnh của mức đó)
+        vn: { aff: aff.slice(), crs: opt.crs, lon0: opt.lon0 },
+        muc: src.muc.map((m) => ({ w: m.w, h: m.h, fx: src.W / m.w, fy: src.H / m.h, tw: m.tw, th: m.th, tiled: m.tiled })),
+        async duyet(li, x0, y0, x1, y1, cb) {
+          const L = src.muc[li];
+          x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(L.w, Math.ceil(x1)); y1 = Math.min(L.h, Math.ceil(y1));
+          if (x1 <= x0 || y1 <= y0) return;
+          const ds = [];
+          if (L.tiled) {
+            for (let ty = Math.floor(y0 / L.th); ty <= Math.floor((y1 - 1) / L.th); ty++)
+              for (let tx = Math.floor(x0 / L.tw); tx <= Math.floor((x1 - 1) / L.tw); tx++) ds.push([ty * L.ngang + tx, tx * L.tw, ty * L.th]);
+          } else for (let s2 = Math.floor(y0 / L.th); s2 <= Math.floor((y1 - 1) / L.th); s2++) ds.push([s2, 0, s2 * L.th]);
+          for (let k = 0; k < ds.length; k++) {
+            const [i, ox, oy] = ds[k], m = await manh(src, li, i);
+            if (m) {
+              const w = Math.min(m.w, L.w - ox), h = Math.min(m.h, L.h - oy);
+              const kq2 = await cb({ v: m.v, w: m.w, h: m.h, wHieu: w, hHieu: h }, ox, oy, k, ds.length);
+              if (kq2 === false) return;
+            }
+          }
+        },
+        docVung: (li, x0, y0, x1, y1) => docCuaSoSo(src, li, Math.max(0, Math.floor(x0)), Math.max(0, Math.floor(y0)),
+          Math.min(src.muc[li].w, Math.ceil(x1)), Math.min(src.muc[li].h, Math.ceil(y1))),
       });
       if (root.VN.dh3dThem) root.VN.dh3dThem(kq);
     }

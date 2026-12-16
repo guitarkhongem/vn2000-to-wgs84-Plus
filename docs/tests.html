@@ -17,14 +17,14 @@
 <script src="js/giadat.js?v=2026.12.12b"></script>
 <script src="js/lopfile.js?v=2026.12.16p"></script>
 <script src="js/xuatdgn.js?v=2026.12.16h"></script>
-<script src="js/hinhve.js?v=2026.12.12b"></script>
+<script src="js/hinhve.js?v=2026.12.16q"></script>
 <script src="js/chupanh.js?v=2026.12.12b"></script>
 <script src="js/ocrtoado.js?v=2026.12.16a"></script>
 <script src="js/thongke.js?v=2026.12.12b"></script>
 <script src="js/google.js?v=2026.12.12b"></script>
 <script src="js/wayback.js?v=2026.12.16m"></script>
-<script src="js/diahinh3d.js?v=2026.12.16p"></script>
-<script src="js/anhbay.js?v=2026.12.16p"></script>
+<script src="js/diahinh3d.js?v=2026.12.16q"></script>
+<script src="js/anhbay.js?v=2026.12.16q"></script>
 <script src="js/goianh.js?v=2026.12.12b"></script>
 <script src="js/bangtinh.js?v=2026.12.12b"></script>
 <script src="js/hinhthua.js?v=2026.12.12b"></script>
@@ -34,6 +34,7 @@
 <script src="js/mymaps.js?v=2026.12.12b"></script>
 <script src="js/strava.js?v=2026.12.12b"></script>
 <script src="js/sosanhbase.js?v=2026.12.16e"></script>
+<script src="js/tracdia.js?v=2026.12.16a"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -1014,6 +1015,92 @@ test("DEM: nhận dạng, giải mã số thực / số nguyên (predictor 1, 2,
   VN.dhMaTerrarium(NaN, o, 0); eq(VN.dhGiaiTerrarium(o[0], o[1], o[2]), 0, "trống → 0 m");
   eq([VN.dhTrungVi([3, NaN, 1, 2]), VN.dhTrungVi([4, 1, 2, 3]), Number.isNaN(VN.dhTrungVi([NaN]))], [2, 2.5, true], "trung vị");
   const k = VN.dhKhungO(1, 1, 0); eq([k[0], k[2], Math.round(k[1]), Math.round(k[3])], [0, 180, 0, 85], "khung ô");
+});
+
+// ===== Công cụ trắc địa (tracdia.js) =====
+test("Trắc địa: góc độ-phút-giây, phương vị, bài toán thuận / nghịch", () => {
+  near(VN.tdgDocGoc("125°30'15.5\""), 125 + 30 / 60 + 15.5 / 3600, 1e-12, "DMS");
+  near(VN.tdgDocGoc("125 30 15,5"), 125 + 30 / 60 + 15.5 / 3600, 1e-12, "cách, phẩy");
+  near(VN.tdgDocGoc("-12.5"), -12.5, 1e-12, "độ thập phân âm");
+  eq(isNaN(VN.tdgDocGoc("12 75 00")), true, "phút ≥ 60 sai");
+  eq(VN.tdgGocDMS(359.99999999), "360°00′00,0″", "làm tròn giây");
+  eq([[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([x, y]) => VN.tdgPhuongVi(x, y)), [45, 135, 225, 315], "4 góc phần tư");
+  const n = VN.tdgNghich(1842173.70, 546243.50, 1842131.17, 546252.31), t = VN.tdgThuan(1842173.70, 546243.50, n.a, n.S);
+  near(t.X, 1842131.17, 1e-6, "thuận ∘ nghịch X"); near(t.Y, 546252.31, 1e-6, "thuận ∘ nghịch Y");
+  near(n.S, Math.hypot(42.53, 8.81), 1e-9, "khoảng cách");
+});
+test("Trắc địa: giao hội góc, giao hội cạnh, giao hội nghịch Tienstra (cả hai chiều tam giác)", () => {
+  const A = [1842000, 546000], B = [1842100, 546300], P = [1842250, 546050];
+  const pv = (p, q) => VN.tdgPhuongVi(q[0] - p[0], q[1] - p[1]), goc = (a) => { a = ((a % 360) + 360) % 360; return a > 180 ? 360 - a : a; };
+  const bA = goc(pv(A, P) - pv(A, B)), bB = goc(pv(B, P) - pv(B, A));
+  const g = VN.tdgGiaoHoiGoc(A, B, bA, bB, "trai");
+  near(g.X, P[0], 1e-6, "giao hội góc X"); near(g.Y, P[1], 1e-6, "giao hội góc Y"); near(g.lech, 0, 1e-6, "kiểm tra từ B");
+  const c = VN.tdgGiaoHoiCanh(A, B, Math.hypot(P[0] - A[0], P[1] - A[1]), Math.hypot(P[0] - B[0], P[1] - B[1]), "trai");
+  near(c.X, P[0], 1e-6, "giao hội cạnh X"); near(c.Y, P[1], 1e-6, "giao hội cạnh Y");
+  eq(!!VN.tdgGiaoHoiCanh(A, B, 10, 10, "trai").loi, true, "cạnh không tạo tam giác");
+  const Q = [1842000, 546000];
+  for (const [a, b, cc] of [[[1842500, 545800], [1842300, 546600], [1841500, 546200]], [[1841500, 546200], [1842300, 546600], [1842500, 545800]]]) {
+    const cw = (p, q) => ((pv(Q, q) - pv(Q, p)) % 360 + 360) % 360;
+    const r = VN.tdgGiaoHoiNghich(a, b, cc, cw(a, b), cw(b, cc));
+    near(r.X, Q[0], 1e-6, "Tienstra X"); near(r.Y, Q[1], 1e-6, "Tienstra Y");
+  }
+});
+test("Trắc địa: đo cao lượng giác, diện tích Gauss, mặt phẳng bình phương nhỏ nhất, nội suy song tuyến", () => {
+  const d = VN.tdgDoCao(500, 2, 1.5, 1.8, "ngang", 0.14);
+  near(d.f, 0.86 * 250000 / (2 * 6371000), 1e-12, "hiệu chỉnh độ cong + khúc xạ");
+  near(d.dh, 500 * Math.tan(2 * Math.PI / 180) + 1.5 - 1.8 + d.f, 1e-9, "chênh cao");
+  const dn = VN.tdgDoCao(500, 2, 0, 0, "nghieng", 0.14);
+  near(dn.Sn, 500 * Math.cos(2 * Math.PI / 180), 1e-9, "khoảng cách ngang từ nghiêng");
+  near(VN.tdgGauss([[0, 0], [0, 10], [10, 10], [10, 0]]).S, 100, 1e-9, "hình vuông 10 m");
+  const mp = VN.tdgMatPhang([[0, 0, 5], [10, 0, 6], [0, 10, 3], [10, 10, 4], [5, 5, 4.5]]);
+  near(mp.a1, 0.1, 1e-12, "a1"); near(mp.a2, -0.2, 1e-12, "a2"); near(mp.s0, 0, 1e-9, "khớp đúng");
+  const g = { w: 2, h: 2, v: new Float32Array([0, 1, 2, NaN]) };
+  near(VN.tdgSongTuyen(g, 0.5, 0), 0.5, 1e-9, "giữa 2 tâm"); near(VN.tdgSongTuyen(g, 0.5, 0.5), 1, 1e-9, "bỏ ô trống");
+  eq(isNaN(VN.tdgSongTuyen(g, 3, 0)), true, "ngoài lưới");
+});
+test("Trắc địa: khối lượng bán cầu R = 200 m bằng lưới ô vuông (kiểm thử như VolMining — Trần Trung Anh 2024)", () => {
+  const R = 200, o = 1, n = 404, v = new Float32Array(n * n), x0 = -n / 2;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + i + 0.5, y = x0 + j + 0.5, r2 = x * x + y * y; v[j * n + i] = r2 < R * R ? Math.sqrt(R * R - r2) : 0; }
+  const acc = VN.tdgQuetO({ v, w: n, h: n }, 0, 0, [[0, 0], [n, 0], [n, n], [0, n]], { p0: 0, pc: 0, pr: 0 }, VN.tdgKhoiTao());
+  const Vlt = 2 / 3 * Math.PI * R ** 3;   // 16 755 160,8 m³
+  near(acc.dao * o * o / Vlt - 1, 0, 1e-4, "sai số tương đối < 0,01 %");
+  eq([acc.n, acc.co, acc.dap], [n * n, n * n, 0], "đủ ô, không đắp");
+  const ss = VN.tdgSaiSoKhoi(0.25, 1, 10000);
+  eq([ss.heThong, ss.ngauNhien], [2500, 25], "sai số khối lượng hệ thống / ngẫu nhiên");
+});
+test("Trắc địa: khối lượng theo mặt cắt (TT 34/2018/TT-BCT Điều 12)", () => {
+  const r = VN.tdgMatCat([{ l: 30, S: 40 }, { l: 0, S: 100 }, { l: 20, S: 50 }], { dau: 6, cuoi: 0 });
+  eq(r.doan.map((d) => d.ct), ["chop", "tb"], "50/100 ≤ 2/3 → chóp cụt; 40/50 > 2/3 → trung bình");
+  near(r.doan[0].V, 20 / 3 * (150 + Math.sqrt(5000)), 1e-9, "chóp cụt"); near(r.doan[1].V, 450, 1e-9, "trung bình");
+  near(r.ven[0].V, 200, 1e-9, "khối ven rìa h'/3·S"); near(r.V, r.doan[0].V + 450 + 200, 1e-9, "tổng");
+  eq([VN.tdgDocLyTrinh("Km1+250,5"), VN.tdgDocLyTrinh("0+020"), VN.tdgDocLyTrinh("35,5")], [1250.5, 20, 35.5], "lý trình");
+});
+testAsync("Trắc địa: khối lượng từ DEM — mặt phẳng qua mép, hai DEM khác kinh tuyến trục và cỡ ô", async () => {
+  function demGia(E0, N0, W, H, o, lon0, f) {
+    const T = 64, mk = (fx) => { const w = Math.ceil(W / fx), h = Math.ceil(H / fx), v = new Float32Array(w * h);
+      for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) v[r * w + c] = f(N0 - (r + 0.5) * fx * o, E0 + (c + 0.5) * fx * o);
+      return { w, h, v }; }, L = [mk(1), mk(2)];
+    return { vn: { aff: [E0, o, 0, N0, 0, -o], crs: "vn2000", lon0 }, muc: L.map((m) => ({ w: m.w, h: m.h, fx: W / m.w, fy: H / m.h, tw: T, th: T, tiled: true })),
+      async duyet(li, x0, y0, x1, y1, cb) { const m = L[li];
+        for (let ty = Math.floor(y0 / T); ty <= Math.floor((y1 - 1) / T); ty++) for (let tx = Math.floor(x0 / T); tx <= Math.floor((x1 - 1) / T); tx++) {
+          const ox = tx * T, oy = ty * T, v = new Float32Array(T * T).fill(NaN);
+          for (let j = 0; j < T && oy + j < m.h; j++) for (let i = 0; i < T && ox + i < m.w; i++) v[j * T + i] = m.v[(oy + j) * m.w + ox + i];
+          await cb({ v, w: T, h: T, wHieu: Math.min(T, m.w - ox), hHieu: Math.min(T, m.h - oy) }, ox, oy, 0, 1); } },
+      async docVung(li, x0, y0, x1, y1) { const m = L[li]; x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(m.w, Math.ceil(x1)); y1 = Math.min(m.h, Math.ceil(y1));
+        const w = x1 - x0, h = y1 - y0, v = new Float32Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) v[j * w + i] = m.v[(y0 + j) * m.w + x0 + i]; return { w, h, v }; } };
+  }
+  const X0 = 1842100, Y0 = 546200;
+  const f = (N, E) => 400 + 0.05 * (E - Y0) - 0.02 * (N - X0) + (Math.hypot(N - X0, E - Y0) < 30 ? 5 * (1 - Math.hypot(N - X0, E - Y0) / 30) : 0);
+  const A = demGia(Y0 - 100, X0 + 100, 200, 200, 1, 106.25, f), vung = [[X0 + 60, Y0 - 60], [X0 + 60, Y0 + 60], [X0 - 60, Y0 + 60], [X0 - 60, Y0 - 60]];
+  const r = await VN.tdgTinhKhoiLuong({ dem: A, vungVn: vung, li: 0, chuan: { kieu: "phang" } });
+  near(r.Vdao / (Math.PI * 900 * 5 / 3) - 1, 0, 2e-3, "ụ hình nón trên mặt nghiêng"); near(r.Vdap, 0, 0.5, "không đắp");
+  near(r.mp.a1, 0.05, 1e-6, "độ dốc Đông"); near(r.mp.a2, -0.02, 1e-6, "độ dốc Bắc");
+  // DEM sau: KTT 105°45′, ô 0,5 m, hạ thấp 3·exp(−r²/200) → 3·2π·100 m³
+  const ho = (N, E) => 3 * Math.exp(-((N - X0 - 10) ** 2 + (E - Y0 + 15) ** 2) / 200);
+  const [la, lo] = VN.vn2000ToWgs84(X0, Y0, 0, 106.25), [Xb, Yb] = VN.wgs84ToVn2000(la, lo, 0, 105.75);
+  const B = demGia(Yb - 110, Xb + 110, 440, 440, 0.5, 105.75, (N, E) => { const [a, b] = VN.vn2000ToWgs84(N, E, 0, 105.75), [Xa, Ya] = VN.wgs84ToVn2000(a, b, 0, 106.25); return f(Xa, Ya) - ho(Xa, Ya); });
+  const r2 = await VN.tdgTinhKhoiLuong({ dem: A, dem2: B, vungVn: vung, li: 0 });
+  near(r2.Vdao / (600 * Math.PI) - 1, 0, 2e-3, "khối lượng hạ thấp giữa 2 DEM"); eq(r2.trong, 0, "không thiếu số liệu");
 });
 
 Promise.all(choTest).then(() => {

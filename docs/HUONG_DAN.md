@@ -8,7 +8,8 @@ không cần cài đặt.
 - **Thanh biểu tượng:** cạnh trái màn hình (điện thoại: **dải dưới đáy màn hình**, vuốt ngang để thấy hết) là các
   biểu tượng của từng mục — **🗺️ Bản đồ** (nền, quy hoạch, giá đất, độ đậm, chú giải), **🧭 Chuyển đổi** (kinh tuyến
   trục + nhập toạ độ), **📋 Kết quả** (bảng điểm, diện tích, xuất file; số đỏ = số điểm), **💰 Giá đất**, **🔺 Mốc**,
-  **👣 Lộ trình**, **✏️ Vẽ hình**, **📂 Lớp file** (số đỏ = số lớp đang mở) và **❓ Hướng dẫn**. Bấm một biểu tượng →
+  **👣 Lộ trình**, **✏️ Vẽ hình**, **📐 Trắc địa** (khối lượng đào đắp từ DEM, bài toán trắc địa — mục 14),
+  **📂 Lớp file** (số đỏ = số lớp đang mở) và **❓ Hướng dẫn**. Bấm một biểu tượng →
   bảng điều khiển chỉ hiện mục đó; **bấm lại biểu tượng đang sáng** (hoặc **✕** ở đầu bảng) → đóng bảng cho bản đồ rộng
   hết màn hình. Bấm **Chuyển đổi** xong ứng dụng tự mở mục **Kết quả**; kéo thả file vào bản đồ thì mở mục **Lớp file**.
   Ứng dụng nhớ mục đang mở cho lần sau.
@@ -544,7 +545,72 @@ Trang riêng **hoso.html** (https://guitarkhongem.github.io/vn2000-to-wgs84-Plus
 
 Trang không chứa dữ liệu: hồ sơ nằm trong kho GitHub **riêng tư** TROLY_HOSO, trang đọc / ghi thẳng bằng mã truy cập (fine-grained token, chỉ kho TROLY_HOSO, quyền *Contents: Read and write*) mà bạn dán lần đầu — mã chỉ lưu trên máy đó, nút **Đổi mã** để xoá. Dữ liệu cho web (`data/web/hoso.json`) do trợ lý xuất mỗi lần đồng bộ GitHub, không có CCCD, năm sinh, địa chỉ thường trú.
 
-## 14. Nguồn dữ liệu
+## 14. Công cụ trắc địa (khối lượng, bài toán, công thức)
+
+Bấm biểu tượng **📐 Trắc địa**. Có ba thẻ; kết quả nào cũng kèm **công thức và số thay vào** (hiển thị bằng KaTeX —
+cần mạng lần đầu để tải; không tải được thì công thức hiện dạng chữ).
+
+**⛏ Khối lượng** — khối lượng đào / đắp trong một vùng so với một mặt chuẩn, từ **DEM** đã mở ở mục *Lớp file*:
+
+1. Mở DEM (GeoTIFF độ cao một kênh — Metashape, Pix4D…; nên là DEM mặt đất đã lọc nhà cửa, cây cối) ở mục 10.
+2. Chọn **vùng tính**: bấm **⬠ Vẽ vùng** ngay trong thẻ (vẽ xong vùng được chọn sẵn), hoặc chọn một vùng đã vẽ ở mục 11,
+   hoặc **ranh thửa ở bảng Kết quả** (các điểm nối theo thứ tự tên điểm).
+3. Chọn **mặt chuẩn**: *mặt phẳng qua mép vùng* (bình phương nhỏ nhất qua độ cao dọc ranh — hợp với đống vật liệu, hố
+   đào trên nền dốc), *cao trình cố định* (nhập z₀ — vd tính tới cao trình thiết kế), *cao độ thấp nhất* hoặc
+   *trung bình* trên mép vùng.
+4. **Cỡ ô tính**: *Tự chọn* lấy mức chi tiết nhất mà vẫn ≤ 6 triệu ô; chọn mức thô hơn để tính nhanh vùng rộng.
+5. Bấm **Tính khối lượng** → bảng kết quả (khối lượng đào, đắp, chênh lệch, số ô, diện tích, cao độ thấp / cao nhất),
+   bản đồ chênh cao tô **đỏ = đào** (cao hơn mặt chuẩn), **xanh = đắp** (thấp hơn), nút ⤢ phóng tới vùng, 📋 sao chép,
+   ⬇ CSV.
+
+Cách tính (**phương pháp lưới ô vuông**): mỗi ô DEM có tâm nằm trong vùng là một lăng trụ đáy *a* (= cỡ ô²), cao
+Δz = z − z₀; V<sub>đào</sub> = a·Σ(Δz > 0), V<sub>đắp</sub> = a·Σ|Δz < 0| — như phần mềm *VolMining* của TS. Trần Trung Anh
+(ĐH Mỏ - Địa chất). Diện tích, thể tích tính trên mặt phẳng VN-2000 theo kinh tuyến trục của DEM. Kiểm thử: bán cầu
+R = 200 m ở ô 1 m sai số 0,0008 % so với lý thuyết (16 755 161 m³); với DEM thật, kết quả khớp tính độc lập bằng Python
+tới 0,1 m³.
+
+Mục *Sai số độ cao DEM, thể trọng, hệ số nở rời* (không bắt buộc):
+- **σ<sub>h</sub>** — sai số trung phương độ cao của DEM: chọn theo **Bảng 3, Điều 9 Thông tư 07/2021/TT-BTNMT** (ảnh UAV:
+  0,125 m / 0,25 m / 0,80 m / 1,70 m ứng với khoảng cao đều 0,5 / 1 / 2,5 / 5 m) hoặc nhập theo kết quả đo kiểm tra DEM.
+  Ứng dụng báo hai mức sai số khối lượng: **hệ thống** σ<sub>h</sub>·N·a (cả vùng lệch cùng chiều — giới hạn trên) và
+  **ngẫu nhiên** σ<sub>h</sub>·a·√N (sai số từng ô độc lập); thực tế nằm giữa hai số.
+- **Thể trọng nguyên khối D** (t/m³) → khối lượng đào tính bằng **tấn**; **hệ số nở rời K<sub>nr</sub>** → thể tích ở
+  trạng thái nở rời (định nghĩa: Điều 3 Thông tư 34/2018/TT-BCT; lấy theo tài liệu cơ lý đá).
+- Dòng **sai lệch diện tích lưới ô** (N·a − S)/S cho biết lưới ô phủ vùng sát tới đâu (ô càng nhỏ càng sát).
+
+**⇄ So 2 DEM** — hai lần bay trước / sau cùng một khu (khai thác mỏ, san lấp, sạt lở): Δz = z<sub>trước</sub> − z<sub>sau</sub>;
+phần **hạ thấp** (đào, mất đi) và **bồi thêm** (đắp, đổ thải). Hai DEM có thể khác kinh tuyến trục, khác cỡ ô — DEM sau
+được đổi toạ độ bằng thuật toán chuyển đổi của ứng dụng rồi nội suy song tuyến vào tâm ô của DEM trước. Vùng tính:
+hình vẽ, ranh thửa hoặc *toàn bộ DEM trước* (chỗ DEM sau không có số liệu bỏ qua, báo % thiếu). Với chuỗi nhiều lần bay,
+có thể trừ từng cặp liên tiếp rồi cộng dồn (CM) hoặc trừ lần đầu – lần cuối (FLSM) — *Wen, Yao và cs., Remote Sensing
+18(4):654, 2026*: cộng dồn bắt được đào – lấp lặp lại, đầu – cuối ít cộng dồn sai số DEM.
+
+**📐 Bài toán** — nhập toạ độ VN-2000 (X = Bắc, Y = Đông) hoặc chọn điểm từ bảng Kết quả; góc nhập dạng
+`125°30'15"`, `125 30 15,5` hoặc độ thập phân:
+- **Bài toán thuận / nghịch**: toạ độ từ phương vị + khoảng cách; khoảng cách, phương vị (có góc phần tư) giữa 2 điểm.
+- **Giao hội góc** (đo β<sub>A</sub>, β<sub>B</sub> tại 2 điểm đã biết; chọn P bên trái / phải hướng A → B; tự kiểm tra
+  tính lại từ B, cảnh báo khi góc tại P ngoài 30°–150°), **giao hội cạnh**, **giao hội nghịch** (Tienstra — đứng máy tại
+  P đo 2 góc tới 3 điểm đã biết; cảnh báo khi P gần đường tròn qua A, B, C).
+- **Đo cao lượng giác**: h = S·tgV + i − l + f (hoặc S·sinV với khoảng cách nghiêng), f = (1 − k)S²/2R.
+- **Diện tích theo toạ độ (Gauss)** các điểm ở bảng Kết quả.
+- **Khối lượng theo mặt cắt** (**Thông tư 34/2018/TT-BCT, Điều 12**): mỗi dòng một mặt cắt `[tên] lý trình diện_tích`
+  (lý trình dạng `20`, `0+020` hoặc `Km1+250`); S<sub>nhỏ</sub>/S<sub>lớn</sub> ≤ 2/3 → V = h/3·(S₁ + S₂ + √(S₁S₂)), lớn hơn →
+  V = h/2·(S₁ + S₂); khối ven rìa V = h′/3·S; cảnh báo khi các mặt cắt cách nhau quá 20 m (bản đồ 1/1000) / 10 m (1/500).
+- **Đổi đơn vị góc**: độ phút giây ⇄ độ thập phân, radian, grad.
+
+Điểm mới tính được (giao hội, bài toán thuận) có nút **📍 Hiện trên bản đồ** và **➕ Đưa vào ô nhập toạ độ** (rồi bấm
+*Chuyển đổi* để có WGS84, xuất file…).
+
+Nguồn công thức: Ghilani C.D., Wolf P.R., *Elementary Surveying: An Introduction to Geomatics* (Pearson) — bài toán
+thuận nghịch, giao hội, đo cao lượng giác, diện tích Gauss, lưới ô vuông; Porta J.M., Thomas F. (2009), *Concise Proof of
+Tienstra's Formula*, J. Surv. Eng. 135(4):170–172; Trần Trung Anh (2024), *Xây dựng thuật toán tính khối lượng khai thác
+mỏ từ đám mây điểm của LiDAR UAV*, ĐH Mỏ - Địa chất; Yılmaz N. (2018), *Volume Calculation Through Using Digital
+Elevation Models Created by Different Interpolation Methods*, FIG Congress 2018 (đổi quy tắc tích phân hình thang /
+Simpson không làm đổi sai số — sai số chủ yếu do DEM); Thông tư 34/2018/TT-BCT (Bộ Công Thương); Thông tư
+07/2021/TT-BTNMT (VBHN 104/2026/VBHN-TT-BNNMT). Đây là công cụ tính hỗ trợ — số liệu nghiệm thu chính thức theo quy định
+của ngành và đơn vị.
+
+## 15. Nguồn dữ liệu
 
 | Dữ liệu | Nguồn | Ghi chú |
 |---|---|---|
@@ -563,22 +629,23 @@ Trang không chứa dữ liệu: hồ sơ nằm trong kho GitHub **riêng tư** 
 | Bảng màu mặc định MicroStation (DGN không có bảng màu), ký hiệu DGN V7, liên kết tô vùng 0x0041 | Thư viện **GDAL / OGR dgnlib** (`dgnhelp.cpp`, `dgnread.cpp`; giấy phép MIT, © 2000 Avenza Systems). DGN V8: ứng dụng tự giải mã (đối chiếu file MicroStation V8i). Tên 8 kiểu nét chuẩn theo tài liệu Bentley MicroStation | Mục 10 |
 | Bảng màu AutoCAD (màu chỉ số ACI 1–255) và luật màu ByLayer / ByBlock | Màu 1–249: bảng màu của thư viện **ezdxf** (Manfred Moitzi, giấy phép MIT), khớp hộp chọn màu AutoCAD; dãy xám 250–255 theo hộp chọn màu AutoCAD (51 / 91 / 132 / 173 / 214 / 255). Luật màu, kiểu nét, lực nét, HATCH theo **Autodesk DXF Reference** | Mục 10 |
 | Bộ đọc DWG | **LibreDWG** (GNU, GPL-3.0) bản WebAssembly *@mlightcad/libredwg-web 0.9.4* (GPL-2.0), tải từ jsDelivr khi mở file .dwg | Không nằm trong mã nguồn ứng dụng. Mục 10 |
-| Vị trí lượt truy cập (tab Thống kê, chỉ chủ ứng dụng thấy) | **Cloudflare** — quốc gia, thành phố ước tính theo địa chỉ mạng (`request.cf` của Cloudflare Workers) | Mức thành phố, có thể lệch; không lưu IP. Mục 17 |
+| Vị trí lượt truy cập (tab Thống kê, chỉ chủ ứng dụng thấy) | **Cloudflare** — quốc gia, thành phố ước tính theo địa chỉ mạng (`request.cf` của Cloudflare Workers) | Mức thành phố, có thể lệch; không lưu IP. Mục 18 |
 | Mốc trong *Quản lý mốc* | **Người dùng nhập** (gõ tay, file, bảng Kết quả), **GPS của thiết bị** hoặc **chọn trên bản đồ** — nguồn toạ độ ghi theo từng mốc (ô *Nguồn toạ độ*); cách tổ chức tham khảo trang *Mốc đo* của **App ĐĐBĐ** (TS. Nguyễn Tuấn Anh; tài liệu hội thảo App ĐĐBĐ đăng trên makeinvietnam.mic.gov.vn) | Chỉ lưu trên máy người dùng. Biểu tượng tam giác trong file KML là biểu tượng *shapes/triangle* có sẵn của Google Earth (maps.google.com/mapfiles/kml). Mục 12 |
 | Lộ trình trong *Ghi lộ trình* | **GPS của thiết bị** người dùng (Geolocation API của trình duyệt, độ chính xác cao), hoặc **file GPX / KML của người dùng** (nút *Nhập GPX, KML* — vd file *Export GPX* của Strava, GPSLogger) | Chỉ lưu trên máy người dùng; chỉ ra ngoài khi người dùng bấm Gửi (qua Gmail / Zalo họ chọn). Mục 13 |
 | Hoạt động trong mục *Hoạt động Strava* (chỉ chủ ứng dụng) | **Strava** — Strava API v3 (`/athlete/activities`, `/activities/{id}/streams`), dữ liệu của chính tài khoản đã kết nối; đăng nhập OAuth 2 của Strava | Theo Strava API Agreement và API Policy: chỉ hiển thị cho chính người kết nối, không lưu / tích luỹ toạ độ; liên kết về Strava ghi *View on Strava* (Strava API Brand Guidelines). Mục 13 |
+| Công thức của mục 📐 Trắc địa | Ghilani C.D., Wolf P.R., *Elementary Surveying: An Introduction to Geomatics* (Pearson); Porta J.M., Thomas F. (2009) — công thức Tienstra, J. Surv. Eng. 135(4); **Trần Trung Anh (2024)** — thuật toán khối lượng lưới ô vuông (VolMining), ĐH Mỏ - Địa chất; **Thông tư 34/2018/TT-BCT** (mặt cắt, thể trọng, hệ số nở rời); **Thông tư 07/2021/TT-BTNMT** (VBHN 104/2026) Bảng 3 sai số độ cao DEM; Yılmaz N. (2018) FIG Congress; Wen Y., Yao X. và cs. (2026) *Remote Sensing* 18(4):654. Hiển thị công thức: **KaTeX 0.16.47** (MIT) tải từ jsDelivr | Mục 14 |
 | Công thức chuyển đổi | Trần Trung Anh, Quách Mạnh Tuấn — *Công tác tính chuyển toạ độ trong công nghệ máy bay không người lái có định vị tâm chụp chính xác*, Hội nghị KH Quốc gia về Công nghệ Địa không gian | |
 
 Tên nguồn cũng hiện ở **góc dưới phải bản đồ** (nút ⓘ) và cuối bảng điều khiển (*Nguồn dữ liệu bản đồ*).
 
-## 15. Ứng dụng tự nhớ
+## 16. Ứng dụng tự nhớ
 
 Kinh tuyến trục, chiều chuyển đổi, dữ liệu nhập lần trước, nền bản đồ, các ô *Nối điểm*,
-*Chiều dài cạnh*, nút *Quy hoạch* và *Giá đất*, **lớp ẩn / màu đổi của bản vẽ CAD** theo tên file (mục 10), các **hình đã vẽ** (mục 11), **sổ mốc và ảnh mốc** (mục 12), **các lộ trình đã ghi / nhập** và lộ trình đang ghi dở (mục 13), mã truy cập Strava và bộ lọc của mục *Hoạt động Strava* (không lưu hoạt động), **file seed DGN** và tuỳ chọn level khi
+*Chiều dài cạnh*, nút *Quy hoạch* và *Giá đất*, **lớp ẩn / màu đổi của bản vẽ CAD** theo tên file (mục 10), các **hình đã vẽ** (mục 11), thẻ đang mở, mặt chuẩn, σ<sub>h</sub>, thể trọng, hệ số nở rời và số liệu nhập của mục **📐 Trắc địa** (mục 14), **sổ mốc và ảnh mốc** (mục 12), **các lộ trình đã ghi / nhập** và lộ trình đang ghi dở (mục 13), mã truy cập Strava và bộ lọc của mục *Hoạt động Strava* (không lưu hoạt động), **file seed DGN** và tuỳ chọn level khi
 xuất DGN, bảng điều khiển **ẩn / hiện**, phần đầu **thu gọn** được nhớ cho lần mở sau. Dữ liệu chỉ lưu trên máy bạn, không gửi đi đâu
-(riêng việc đếm lượt mở ứng dụng ẩn danh — xem mục 17).
+(riêng việc đếm lượt mở ứng dụng ẩn danh — xem mục 18).
 
-## 16. Xử lý sự cố
+## 17. Xử lý sự cố
 
 | Hiện tượng | Nguyên nhân thường gặp |
 |---|---|
@@ -599,7 +666,7 @@ xuất DGN, bảng điều khiển **ẩn / hiện**, phần đầu **thu gọn*
 | *Tải GPX từ Strava* mở trang đăng nhập Strava / không tải | Trình duyệt chưa đăng nhập strava.com — đăng nhập rồi bấm lại; trên điện thoại nên làm trên máy tính |
 | Không thấy nút *Google*, hoặc báo "hết hạn mức" | Chủ ứng dụng chưa cài khoá Google, hoặc ảnh Google đã dùng hết hạn mức miễn phí trong ngày — dùng *Vệ tinh* (Esri), hôm sau thử lại |
 
-## 17. Thống kê truy cập
+## 18. Thống kê truy cập
 
 Khi chủ ứng dụng đã bật (dòng ghi chú ở cuối bảng điều khiển cho biết), mỗi lần mở ứng dụng được đếm **1 lượt
 ẩn danh** qua máy chủ Cloudflare của chủ ứng dụng: chỉ ghi ngày, quốc gia, thành phố (do Cloudflare ước tính theo

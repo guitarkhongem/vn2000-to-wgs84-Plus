@@ -158,6 +158,7 @@
   function luu() {
     try { localStorage.setItem(KHOA, JSON.stringify({ seq: S.seq, ds: S.ds })); }
     catch (_) { S.h.toast("Không lưu được hình vẽ trên máy này (bộ nhớ trình duyệt đầy?)"); }
+    try { document.dispatchEvent(new Event("vn-hinhve")); } catch (_) { /* bỏ qua */ }   // tracdia.js cập nhật danh sách vùng
   }
   function docMay() {
     try {
@@ -512,5 +513,5 @@
 
     veLai();
   }
-  Object.assign(VN, { hinhVeInit: init, hinhVeDs: () => S.ds });
+  Object.assign(VN, { hinhVeInit: init, hinhVeDs: () => S.ds, hinhVeBatDau: (loai) => batDau(loai || "vung") });
 })(typeof window !== "undefined" ? window : globalThis);

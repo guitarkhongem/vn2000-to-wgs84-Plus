@@ -32,6 +32,10 @@ Repo này phát triển tiếp từ
 - **Lớp từ file**: mở KML / KMZ, DWG / DXF (AutoCAD; DWG qua LibreDWG — GPL, tải từ CDN khi cần), DGN MicroStation V7 và V8 chồng lên bản đồ; file CAD VN-2000 hỏi kinh tuyến trục mỗi lần mở, chữ TCVN3 tự đổi Unicode; bản vẽ DWG / DXF / DGN hiện **màu, kiểu nét, lực nét, mặt tô như trong AutoCAD / MicroStation**, danh sách lớp bật / tắt, đổi màu, chỉ hiện một lớp;
 - **Thống kê truy cập** (chỉ chủ ứng dụng, mở bằng `?thongke`): lượt xem theo ngày, quốc gia, thành phố —
   máy chủ Cloudflare Workers + D1 miễn phí, ẩn danh, không lưu IP (cách dựng: [cloudflare/HUONG_DAN.md](cloudflare/HUONG_DAN.md));
+- **Công cụ trắc địa** (mục 📐): khối lượng đào / đắp từ DEM theo vùng vẽ hoặc ranh thửa (mặt phẳng qua mép, cao trình cố định…),
+  khối lượng thay đổi giữa 2 DEM (khác kinh tuyến trục, cỡ ô), sai số khối lượng theo σ<sub>h</sub> của DEM, thể trọng,
+  hệ số nở rời; bài toán thuận / nghịch, giao hội góc, cạnh, nghịch (Tienstra), đo cao lượng giác, diện tích Gauss,
+  khối lượng theo mặt cắt (TT 34/2018/TT-BCT) — mỗi kết quả kèm công thức và số thay vào (KaTeX);
 - **Giá đất 2026** (NQ 12/2025/NQ-HĐND, 78 xã phường): đoạn đường dò theo mạng đường OSM, tô màu theo giá;
   giá các đoạn gần thửa sau khi chuyển đổi; tra cứu theo xã / tên đường.
 
@@ -52,6 +56,7 @@ Repo này phát triển tiếp từ
 | Bảng màu AutoCAD (ACI) cho bản vẽ DWG / DXF | Màu 1–249 theo bảng của thư viện ezdxf (MIT); xám 250–255 theo hộp chọn màu AutoCAD; luật màu theo Autodesk DXF Reference |
 | Lộ trình nhập từ file | File GPX / KML của người dùng (vd *Export GPX* của Strava, GPSLogger) — chỉ đọc trên máy |
 | Vị trí lượt truy cập (tab Thống kê) | Cloudflare — quốc gia, thành phố ước tính theo địa chỉ mạng (`request.cf`) |
+| Công thức mục 📐 Trắc địa | Ghilani & Wolf, *Elementary Surveying* (Pearson); Porta & Thomas (2009), J. Surv. Eng. 135(4) — Tienstra; Trần Trung Anh (2024), ĐH Mỏ - Địa chất — khối lượng lưới ô vuông (VolMining); Thông tư 34/2018/TT-BCT — mặt cắt, thể trọng, hệ số nở rời; Thông tư 07/2021/TT-BTNMT (VBHN 104/2026) — sai số độ cao DEM; Yılmaz (2018) FIG Congress; Wen, Yao và cs. (2026) *Remote Sensing* 18(4):654. Hiển thị công thức: KaTeX 0.16.47 (MIT) |
 | Tham số VN-2000 ⇄ WGS84 (7 tham số) | Quyết định số 05/2007/QĐ-BTNMT ngày 27/02/2007 của Bộ Tài nguyên và Môi trường: Về sử dụng hệ thống tham số tính chuyển giữa Hệ tọa độ quốc tế WGS-84 và Hệ tọa độ quốc gia VN-2000 (cũng là bộ EPSG:6960) |
 
 Chi tiết: mục *Nguồn dữ liệu* trong [docs/HUONG_DAN.md](docs/HUONG_DAN.md).

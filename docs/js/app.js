@@ -940,6 +940,9 @@
     // Quản lý mốc: sổ mốc trên máy, ảnh hiện trạng, nhập / xuất theo kinh tuyến trục (docs/js/mocdo.js)
     if (VN.mocDoInit) VN.mocDoInit(map, { escapeHtml, fmt, toast, getLon0, store, viTri: () => geoPos,
       getKq: () => ({ rows: state.rows, lon0: state.lon0, dir: state.dirKq || state.dir }) });
+    // Công cụ trắc địa: khối lượng đào đắp từ DEM, so 2 DEM, bài toán thuận nghịch, giao hội, mặt cắt — công thức KaTeX (docs/js/tracdia.js)
+    if (VN.tracDiaInit) VN.tracDiaInit(map, { escapeHtml, fmt, toast, getLon0, store,
+      getKq: () => ({ rows: state.rows, lon0: state.lon0, dir: state.dirKq || state.dir }) });
     // Ghi lộ trình (tracklog) bằng GPS; xong hiện diện tích ở cột trái, lưu file / gửi Gmail, Zalo (docs/js/lotrinh.js)
     if (VN.loTrinhInit) VN.loTrinhInit(map, { escapeHtml, fmt, toast, getLon0, store });
     // Hoạt động Strava của chính chủ tài khoản: đường đi, diện tích; chỉ hiển thị, không lưu — chế độ ẩn (docs/js/strava.js)

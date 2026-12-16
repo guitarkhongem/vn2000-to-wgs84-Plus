@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.16p">
+<link rel="stylesheet" href="css/style.css?v=2026.12.16q">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
@@ -18,13 +18,13 @@
 <script src="js/giadat.js?v=2026.12.12b"></script>
 <script src="js/lopfile.js?v=2026.12.16p"></script>
 <script src="js/xuatdgn.js?v=2026.12.16h"></script>
-<script src="js/hinhve.js?v=2026.12.12b"></script>
+<script src="js/hinhve.js?v=2026.12.16q"></script>
 <script src="js/mocdo.js?v=2026.12.12b"></script>
 <script src="js/lotrinh.js?v=2026.12.12b"></script>
 <script src="js/mymaps.js?v=2026.12.12b"></script>
 <script src="js/strava.js?v=2026.12.12b"></script>
 <script src="js/khungtrai.js?v=2026.12.16k"></script>
-<script src="js/anhbay.js?v=2026.12.16p"></script>
+<script src="js/anhbay.js?v=2026.12.16q"></script>
 <script src="js/goianh.js?v=2026.12.12b"></script>
 <script src="js/thuadat-config.js?v=2026.12.12b"></script>
 <script src="js/thuadat.js?v=2026.12.16k"></script>
@@ -37,7 +37,8 @@
 <script src="js/thongke.js?v=2026.12.12b"></script>
 <script src="js/google.js?v=2026.12.12b"></script>
 <script src="js/wayback.js?v=2026.12.16m"></script>
-<script src="js/diahinh3d.js?v=2026.12.16p"></script>
+<script src="js/diahinh3d.js?v=2026.12.16q"></script>
+<script src="js/tracdia.js?v=2026.12.16a"></script>
 </head>
 <body>
 <div class="layout">
@@ -52,6 +53,7 @@
     <button type="button" class="ray-nut" data-nhom="lotrinh" data-ten="Ghi lộ trình" title="Ghi lộ trình bằng GPS, nhập GPX / KML"><span class="ray-ico" aria-hidden="true">👣</span><span class="ray-chu">Lộ trình</span></button>
     <button type="button" class="ray-nut" data-nhom="strava" data-ten="Hoạt động Strava" title="Hoạt động Strava" hidden><span class="ray-ico" aria-hidden="true">🏃</span><span class="ray-chu">Strava</span></button>
     <button type="button" class="ray-nut" data-nhom="ve" data-ten="Vẽ vùng, đường" title="Vẽ vùng, đường như Google Earth; xuất KML, DXF, DGN"><span class="ray-ico" aria-hidden="true">✏️</span><span class="ray-chu">Vẽ hình</span></button>
+    <button type="button" class="ray-nut" data-nhom="tracdia" data-ten="Công cụ trắc địa" title="Trắc địa: khối lượng đào đắp từ DEM, so 2 DEM, bài toán thuận nghịch, giao hội — có công thức"><span class="ray-ico" aria-hidden="true">📐</span><span class="ray-chu">Trắc địa</span></button>
     <button type="button" class="ray-nut" data-nhom="file" data-ten="Lớp từ file" title="Lớp từ file: KML, DWG, DXF, DGN, ảnh trực giao"><span class="ray-ico" aria-hidden="true">📂</span><span class="ray-chu">Lớp file</span><span class="ray-so" hidden></span></button>
     <span class="ray-gian"></span>
     <a class="ray-nut ray-hd" href="huong-dan.html" title="Hướng dẫn sử dụng"><span class="ray-ico" aria-hidden="true">❓</span><span class="ray-chu">Hướng dẫn</span></a>
@@ -350,6 +352,73 @@
       </div>
     </section>
 
+    <section class="card" id="tdg-card" data-nhom="tracdia">
+      <h2>Công cụ trắc địa</h2>
+      <div class="segmented tdg-tab" role="tablist" aria-label="Chọn công cụ">
+        <button type="button" role="tab" data-tdg="kl" aria-selected="true">⛏ Khối lượng</button>
+        <button type="button" role="tab" data-tdg="hai" aria-selected="false">⇄ So 2 DEM</button>
+        <button type="button" role="tab" data-tdg="bt" aria-selected="false">📐 Bài toán</button>
+      </div>
+      <p id="tdg-chua-dem" class="muted small tdg-chua" hidden>Chưa mở DEM nào. Mở file DEM (GeoTIFF độ cao — Metashape, Pix4D…) ở mục <b>📂 Lớp file</b>, rồi quay lại đây.</p>
+      <div id="tdg-kl" class="tdg-phan">
+        <p class="muted small">Khối lượng đào / đắp trong một vùng so với mặt chuẩn, tính trên từng ô DEM (phương pháp lưới ô vuông). Vùng: hình vẽ bằng <b>✏️ Vẽ vùng</b> hoặc ranh thửa ở bảng Kết quả.</p>
+        <label class="field"><span>DEM</span><select id="tdg-dem"></select></label>
+        <div class="row tdg-vung-dong"><label class="field grow"><span>Vùng tính</span><select id="tdg-vung"></select></label>
+          <button type="button" id="tdg-ve" class="btn small" title="Vẽ vùng tính trên bản đồ">⬠ Vẽ vùng</button></div>
+        <label class="field"><span>Mặt chuẩn</span><select id="tdg-chuan">
+          <option value="phang">Mặt phẳng qua mép vùng (bình phương nhỏ nhất)</option>
+          <option value="co">Cao độ cố định (nhập)</option>
+          <option value="min">Cao độ thấp nhất trên mép vùng</option>
+          <option value="tb">Cao độ trung bình mép vùng</option></select></label>
+        <label class="field" id="tdg-z0-o" hidden><span>Cao độ mặt chuẩn z₀ (m)</span><input id="tdg-z0" inputmode="decimal" placeholder="vd 412,50"></label>
+        <label class="field"><span>Cỡ ô tính (mức chi tiết của DEM)</span><select id="tdg-muc"></select></label>
+        <button type="button" id="tdg-tinh" class="btn primary">Tính khối lượng</button>
+      </div>
+      <div id="tdg-hai" class="tdg-phan" hidden>
+        <p class="muted small">So hai lần bay (trước / sau): phần bị hạ thấp (đào, khai thác) và phần bồi thêm (đắp, đổ thải). Hai DEM có thể khác kinh tuyến trục, khác cỡ ô — DEM sau được nội suy vào ô của DEM trước.</p>
+        <label class="field"><span>DEM trước</span><select id="tdg-truoc"></select></label>
+        <label class="field"><span>DEM sau</span><select id="tdg-sau"></select></label>
+        <div class="row tdg-vung-dong"><label class="field grow"><span>Vùng tính</span><select id="tdg-vung2"></select></label>
+          <button type="button" id="tdg-ve2" class="btn small" title="Vẽ vùng tính trên bản đồ">⬠ Vẽ vùng</button></div>
+        <label class="field"><span>Cỡ ô tính (theo DEM trước)</span><select id="tdg-muc2"></select></label>
+        <button type="button" id="tdg-tinh2" class="btn primary">Tính khối lượng thay đổi</button>
+      </div>
+      <details id="tdg-qd" class="tdg-qd">
+        <summary>Sai số độ cao DEM, thể trọng, hệ số nở rời</summary>
+        <label class="field"><span>Sai số trung phương độ cao DEM σ<sub>h</sub> — Bảng 3, Điều 9 TT 07/2021/TT-BTNMT (UAV)</span>
+          <select id="tdg-sh">
+            <option value="">Không tính sai số</option>
+            <option value="0.125">0,125 m — khoảng cao đều 0,5 m</option>
+            <option value="0.25">0,25 m — khoảng cao đều 1 m</option>
+            <option value="0.8">0,80 m — khoảng cao đều 2,5 m</option>
+            <option value="1.7">1,70 m — khoảng cao đều 5 m</option>
+            <option value="tu">Tự nhập (theo kết quả kiểm tra DEM)</option></select></label>
+        <input id="tdg-sh-tu" inputmode="decimal" placeholder="σh (m), vd 0,05" aria-label="Sai số trung phương độ cao DEM tự nhập (m)" hidden>
+        <div class="row wrap">
+          <label class="field grow"><span>Thể trọng nguyên khối D (t/m³)</span><input id="tdg-d" inputmode="decimal" placeholder="vd 2,45"></label>
+          <label class="field grow"><span>Hệ số nở rời K<sub>nr</sub></span><input id="tdg-knr" inputmode="decimal" placeholder="vd 1,3"></label>
+        </div>
+        <p class="muted small">Để trống ô nào thì bỏ qua mục đó. Thể trọng, hệ số nở rời: định nghĩa ở Điều 3 Thông tư 34/2018/TT-BCT — lấy theo tài liệu cơ lý đá của mỏ.</p>
+      </details>
+      <div id="tdg-bt" class="tdg-phan" hidden>
+        <label class="field"><span>Bài toán</span><select id="tdg-loai">
+          <option value="thuan">Bài toán thuận (toạ độ từ phương vị, khoảng cách)</option>
+          <option value="nghich">Bài toán nghịch (phương vị, khoảng cách)</option>
+          <option value="goc">Giao hội góc (thuận)</option>
+          <option value="canh">Giao hội cạnh</option>
+          <option value="nghich3">Giao hội nghịch (Tienstra)</option>
+          <option value="caoluong">Đo cao lượng giác</option>
+          <option value="dientich">Diện tích theo toạ độ (Gauss)</option>
+          <option value="matcat">Khối lượng theo mặt cắt (TT 34/2018/TT-BCT)</option>
+          <option value="doigoc">Đổi đơn vị góc</option></select></label>
+        <form id="tdg-form" class="tdg-form" onsubmit="return false"></form>
+        <button type="button" id="tdg-giai" class="btn primary">Giải</button>
+      </div>
+      <div id="tdg-tien" class="tdg-tien" hidden><b></b><div><span></span></div></div>
+      <div id="tdg-kq" class="tdg-kq" aria-live="polite"></div>
+      <p class="muted small tdg-nguon">Nguồn công thức: Ghilani &amp; Wolf, <i>Elementary Surveying: An Introduction to Geomatics</i> (Pearson); Tienstra — Porta &amp; Thomas (2009), J. Surv. Eng. 135(4); khối lượng lưới ô vuông — Trần Trung Anh (2024), ĐH Mỏ - Địa chất; mặt cắt, thể trọng, hệ số nở rời — Thông tư 34/2018/TT-BCT; sai số độ cao DEM — Thông tư 07/2021/TT-BTNMT (VBHN 104/2026); hai DEM đầu – cuối — Wen, Yao và cs. (2026), <i>Remote Sensing</i> 18(4):654. Hiển thị công thức: KaTeX (MIT). Toạ độ đổi bằng thuật toán chuyển đổi của ứng dụng.</p>
+    </section>
+
     <section class="card" id="lf-card" data-nhom="file">
       <h2>Lớp từ file</h2>
       <p class="muted small">Mở file <b>KML, KMZ</b> (Google Earth), <b>DWG, DXF</b> (AutoCAD), <b>DGN</b> (MicroStation V7, V8) hoặc <b>ảnh bay / ảnh trực giao</b> (<b>GeoTIFF</b> .tif; ảnh .tif/.jpg/.png kèm file world .tfw/.jgw/.pgw, overview .ovr — chọn cùng lúc; hoặc <b>gói ảnh .pmtiles</b> xuất bằng nút 📦 — nhẹ, mở nhanh trên điện thoại), <b>DEM</b> (GeoTIFF độ cao một kênh — Metashape, Pix4D…; tô màu độ cao + bóng đổ, bấm <b>⛰ Xem 3D</b> để thấy ảnh bay phủ lên địa hình như Global Mapper) để chồng lên bản đồ — bấm nút hoặc kéo thả file vào bản đồ. Toạ độ VN-2000: chọn kinh tuyến trục khi mở. File chỉ đọc trên máy bạn, không tải lên đâu cả.</p>
@@ -642,6 +711,7 @@
           <li><b>Nền hành chính</b> (zoom nhỏ, 34 tỉnh, biên giới, QĐ Hoàng Sa, QĐ Trường Sa): Bản đồ hành chính Việt Nam tỷ lệ 1:1.000.000, Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam (02/2025); ranh tỉnh theo Nghị quyết 202/2025/QH15; biên tập: đề tài NV25-44, Trường ĐH Mỏ - Địa chất (chủ nhiệm TS Trần Trung Anh, 10/2025).</li>
           <li><b>Bản đồ đường phố</b>: © OpenStreetMap contributors (giấy phép ODbL).</li>
           <li><b>Ảnh vệ tinh</b>: Esri World Imagery (Esri, Maxar, Earthstar Geographics). <b>Phiên bản ảnh các năm</b> (ô <i>Phiên bản ảnh</i>): <a href="https://livingatlas.arcgis.com/wayback/" target="_blank" rel="noopener">Esri World Imagery Wayback</a> (Esri, Maxar, Earthstar Geographics, and the GIS User Community); ngày chụp, hãng ảnh, vệ tinh, độ phân giải, độ chính xác lấy từ lớp siêu dữ liệu World Imagery Metadata của Esri.</li>
+          <li><b>Công thức mục 📐 Trắc địa</b>: Ghilani &amp; Wolf, <i>Elementary Surveying</i> (Pearson); Porta &amp; Thomas (2009) — Tienstra; Trần Trung Anh (2024), ĐH Mỏ - Địa chất — khối lượng lưới ô vuông; Thông tư 34/2018/TT-BCT; Thông tư 07/2021/TT-BTNMT (VBHN 104/2026); Wen, Yao và cs. (2026), <i>Remote Sensing</i> 18(4):654. Hiển thị công thức: <a href="https://katex.org/" target="_blank" rel="noopener">KaTeX</a> (MIT).</li>
           <li><b>Địa hình 3D ngoài vùng DEM</b>: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (Mapzen, Linux Foundation — Registry of Open Data on AWS); SRTM, GMTED2010 (U.S. Geological Survey), ETOPO1 (NOAA). DEM của bạn chỉ đọc trên máy.</li>
           <li><b>Ảnh bay / ảnh trực giao</b> (mục <i>Lớp từ file</i>): file của chính người dùng, chỉ đọc trên máy; tên file ghi ở góc bản đồ khi bật. Gói ảnh <b>.pmtiles</b> ghi theo đặc tả <a href="https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md" target="_blank" rel="noopener">PMTiles v3</a> (Protomaps).</li>
           <li><b>Ảnh vệ tinh Google</b> (nút <i>Google</i>): Google Maps Platform — Map Tiles API; nguồn ảnh theo từng vùng hiện ở góc dưới trái bản đồ.</li>
@@ -765,6 +835,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.16p"></script>
+<script src="js/app.js?v=2026.12.16q"></script>
 </body>
 </html>
