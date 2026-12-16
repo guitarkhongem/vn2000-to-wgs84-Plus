@@ -51,13 +51,43 @@
   const xuatFix = (diem, kq) => diem.map(([t, e, n, z]) =>
     [t, (e + kq.dE).toFixed(6), (n + kq.dN).toFixed(6), (z + kq.hcZ).toFixed(6)].join("\t")).join("\r\n") + "\r\n";
 
-  // Ô nhập một số: nhận "17.219916739 N", "5.402m", dấu phẩy thập phân
-  function docSo(s) {
-    const t = String(s).trim().replace(/\s*(°|[NEBĐ]|m)$/i, "").replace(/−/g, "-");
-    return t === "" ? NaN : (() => { try { return VN.toFloat(t); } catch (_) { return NaN; } })();
+  // Dọn chữ chép từ màn hình trước khi đưa vào parseWgs84: bỏ N/E/m sau số ("17.21 N 106.66 E 5.4m");
+  // ba dòng một số (vĩ, kinh, cao) → một dòng. Dòng độ-phút-giây giữ nguyên.
+  function donWgs(text) {
+    const ds = String(text).replace(/^\uFEFF/, "").replace(/−/g, "-").split(/\r?\n/).map((l) => /[°º˚]/.test(l) ? l
+      : l.replace(/(\d)\s*[NEBĐnebđm](?=[\s,;]|$)/g, "$1"));
+    const co = ds.filter((l) => l.trim());
+    if (co.length && co.length % 3 === 0 && co.every((l) => /^\s*-?\d+(?:[.,]\d+)?\s*$/.test(l))) {
+      return co.map((l) => l.trim().replace(",", ".")).reduce((a, l, i) => a + (i ? (i % 3 ? " " : "\n") : "") + l, "");
+    }
+    return ds.join("\n");
   }
 
-  Object.assign(VN, { ssDoiDiem: doiDiem, ssSoSanh: soSanh, ssDocTA: docTA, ssXuatFix: xuatFix, ssDocSo: docSo });
+  // Đọc khung nhập theo chiều đang chọn ("vn2wgs" | "wgs2vn", như ứng dụng chính). Chiều đó không ra điểm nào
+  // mà chiều kia đọc được (toạ độ trong Việt Nam) thì tự đổi chiều.
+  function docKhung(text, dir) {
+    const doc = (d) => {
+      if (d === "vn2wgs") return VN.parseCoordinates(String(text).replace(/^\uFEFF/, ""));
+      const r = VN.parseWgs84(donWgs(text));
+      const trong = (p) => p[1] >= 8 && p[1] <= 24 && p[2] >= 102 && p[2] <= 115;
+      return { points: r.points.filter(trong), errors: r.errors.concat(r.points.filter((p) => !trong(p)).map((p) => [p.join(" "), "Vĩ độ / kinh độ nằm ngoài Việt Nam"])) };
+    };
+    const a = doc(dir);
+    if (a.points.length || !String(text).trim()) return { ...a, dir };
+    const kia = dir === "vn2wgs" ? "wgs2vn" : "vn2wgs", b = doc(kia);
+    return b.points.length ? { ...b, dir: kia } : { ...a, dir };
+  }
+
+  // Ảnh tay điều khiển DJI: cột trái là Aircraft, cột phải là D-RTK2 Mobile Station → giữ cặp vĩ–kinh nằm bên phải nhất.
+  // Chỉ đọc được một cặp thì không biết là cột nào: giữ lại và nhắc người dùng xem ảnh.
+  function cotPhai(kq) {
+    if (kq.wgs.length < 2) return kq.wgs.length ? { ...kq, ghiChu: 'Chỉ đọc được một cột: xem khung trên ảnh có đúng là cột "D-RTK2 Mobile Station" bên phải không.' } : kq;
+    const x = (p) => (p.o[0].x0 + p.o[0].x1) / 2;
+    const p = kq.wgs.reduce((a, b) => (x(b) > x(a) ? b : a));
+    return { ...kq, wgs: [p], vn: [], so: p.o, ghiChu: "Đã lấy cột bên phải (D-RTK2 Mobile Station)." + (Number.isFinite(p.h) ? "" : " Chưa đọc được độ cao, hãy sửa số 0 ở cuối dòng.") };
+  }
+
+  Object.assign(VN, { ssCotPhai: cotPhai, ssDoiDiem: doiDiem, ssSoSanh: soSanh, ssDocTA: docTA, ssXuatFix: xuatFix, ssDonWgs: donWgs, ssDocKhung: docKhung });
 
   // ------------------- Giao diện (chỉ ở drtk2.html) -------------------
   if (typeof document === "undefined") return;
@@ -70,46 +100,85 @@
     };
     const so = (v, n) => v.toFixed(n);
     const dau = (v, n) => (v >= 0 ? "+" : "") + v.toFixed(n);
-    const he = (ten) => document.querySelector(`input[name="${ten}"]:checked`).value;
 
-    // kinh tuyến trục
-    const theo = {};
-    for (const [tinh, k] of Object.entries(VN.LON0_BY_PROVINCE)) (theo[k] = theo[k] || []).push(tinh);
-    for (const k of Object.keys(theo).map(Number).sort((a, b) => a - b)) {
-      const o = new Option(`${k}° (${theo[k].join(", ")})`, k);
-      $("ss-ktt").add(o);
+    let toastHen;
+    function toast(t) {
+      $("toast").textContent = t; $("toast").hidden = false;
+      clearTimeout(toastHen); toastHen = setTimeout(() => { $("toast").hidden = true; }, 3000);
     }
+
+    // ---- Kinh tuyến trục: chọn tỉnh hoặc nhập tay, như ứng dụng chính ----
+    Object.keys(VN.LON0_BY_PROVINCE).sort((a, b) => a.localeCompare(b, "vi")).forEach((t) => $("ss-tinh").add(new Option(`${t} (${VN.LON0_BY_PROVINCE[t]}°)`, t)));
+    $("ss-tinh").value = nho.lay("tinh", "");
     $("ss-ktt").value = nho.lay("ktt", "106");
-    if (!$("ss-ktt").value) $("ss-ktt").value = "106";
     $("ss-sao").value = nho.lay("sao", "1.8");
+    const nhoKtt = () => { nho.ghi("tinh", $("ss-tinh").value); nho.ghi("ktt", $("ss-ktt").value); tinh(); };
+    $("ss-tinh").addEventListener("change", () => { if ($("ss-tinh").value) $("ss-ktt").value = VN.LON0_BY_PROVINCE[$("ss-tinh").value]; nhoKtt(); });
+    $("ss-ktt").addEventListener("input", () => {
+      const t = $("ss-tinh").value;
+      if (t && Number($("ss-ktt").value) !== VN.LON0_BY_PROVINCE[t]) $("ss-tinh").value = "";
+      nhoKtt();
+    });
 
-    let diemRtk = [], ta = null, tenTa = "", kq = null;
+    let ta = null, tenTa = "", kq = null, cotAnh = null;
 
-    function nhanO() {
-      const w = he("ss-he-base") === "wgs";
-      $("ss-n1").textContent = w ? "Vĩ độ (Latitude)" : "X (Bắc), m";
-      $("ss-n2").textContent = w ? "Kinh độ (Longitude)" : "Y (Đông), m";
-      $("ss-n3").textContent = w ? "Cao elipxoid (Ellipsoidal Height), m" : "H, m";
-      $("ss-dan").placeholder = he("ss-he-rtk") === "wgs" ? "Tên  Vĩ độ  Kinh độ  H" : "Tên  X(Bắc)  Y(Đông)  H, mỗi điểm một dòng";
+    // ---- Hai cột nhập giống nhau, dựng từ <template id="ss-mau"> ----
+    const VIDU = { vn2wgs: "1 1842173.70 546243.50 10", wgs2vn: "1 16.65562529 106.68535922 -3.617" };
+    function taoCot(k, ten, dirDau) {
+      const goc = $("ss-cot-" + k);
+      goc.append($("ss-mau").content.cloneNode(true));
+      const q = (s) => goc.querySelector(s);
+      const c = { ten, diem: [], dir: nho.lay("dir_" + k, dirDau), dat };
+      const khung = q("textarea"), chon = q(".ss-chon");
+
+      function doc() {
+        const cu = chon.value;
+        const r = docKhung(khung.value, c.dir);
+        if (r.dir !== c.dir) { c.dir = r.dir; toast(`${ten}: toạ độ là ${r.dir === "wgs2vn" ? "WGS84" : "VN-2000"}, đã tự đổi chiều`); }
+        nho.ghi("dir_" + k, c.dir); nho.ghi("nhap_" + k, khung.value);
+        goc.querySelectorAll("[data-dir]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.dir === c.dir)));
+        q(".ss-nhan-o").textContent = c.dir === "vn2wgs" ? "Toạ độ VN-2000 (Tên X Y H, X hướng Bắc)" : "Toạ độ WGS84 (Tên Vĩ-độ Kinh-độ H, hoặc độ-phút-giây)";
+        khung.placeholder = VIDU[c.dir];
+        c.diem = r.points;
+        // nhiều điểm: người dùng phải tự chọn, không đoán
+        const ds = r.points.map((p) => { const t = `${p[0]}: ${p[1]}  ${p[2]}  ${p[3]}`; return new Option(t, t); });
+        chon.replaceChildren(...(ds.length > 1 ? [new Option(`Có ${ds.length} điểm, chọn một điểm`, "")] : []), ...ds);
+        if (ds.some((o) => o.value === cu)) chon.value = cu;
+        q(".ss-chon-o").hidden = ds.length < 2;
+        q(".ss-dao").hidden = !r.daoXY;
+        q(".ss-dao").textContent = r.daoXY ? `${r.daoXY} điểm ghi Đông trước Bắc, đã tự đảo.` : "";
+        const loi = q(".errors");
+        loi.hidden = !r.errors.length;
+        loi.replaceChildren(Object.assign(document.createElement("strong"), { textContent: `Bỏ qua ${r.errors.length} dòng không hợp lệ:` }),
+          ...r.errors.slice(0, 20).map(([d, l]) => Object.assign(document.createElement("div"), { textContent: `${d}: ${l}` })));
+        tinh();
+      }
+      function dat(text, dir) { if (dir) c.dir = dir; khung.value = text; doc(); }
+
+      c.lay = () => {
+        const i = chon.selectedIndex - (c.diem.length > 1 ? 1 : 0);
+        return c.diem[i] || null;
+      };
+      c.bang = (d) => {
+        const v = d ? [so(d.x, 4), so(d.y, 4), so(d.h, 4), so(d.lat, 9), so(d.lon, 9), so(d.hw, 4)] : Array(6).fill("–");
+        goc.querySelectorAll("td").forEach((td, i) => { td.textContent = v[i]; });
+      };
+      c.doc = doc;
+      khung.value = nho.lay("nhap_" + k, "");
+      khung.addEventListener("input", doc);
+      chon.addEventListener("change", () => tinh());
+      goc.querySelectorAll("[data-dir]").forEach((b) => b.addEventListener("click", () => { c.dir = b.dataset.dir; doc(); }));
+      q(".ss-xoa").addEventListener("click", () => dat(""));
+      q(".ss-anh").addEventListener("click", () => { cotAnh = c; $("ocr-file").click(); });
+      q(".ss-file").addEventListener("change", async (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const t = await f.text(); e.target.value = "";
+        dat(t); toast("Đã mở " + f.name);
+      });
+      return c;
     }
-
-    function docRtk() {
-      const cu = $("ss-chon").selectedIndex;
-      const r = (he("ss-he-rtk") === "wgs" ? VN.parseWgs84 : VN.parseCoordinates)($("ss-dan").value.replace(/^\uFEFF/, ""));
-      diemRtk = r.points;
-      $("ss-chon").replaceChildren(...diemRtk.map((p, i) => new Option(`${p[0]}: ${p[1]}; ${p[2]}; ${p[3]}`, i)));
-      if (diemRtk.length) $("ss-chon").selectedIndex = Math.min(Math.max(cu, 0), diemRtk.length - 1);
-      const t = [];
-      if (diemRtk.length) t.push(`Đọc được ${diemRtk.length} điểm.`);
-      if (r.daoXY) t.push(`${r.daoXY} điểm ghi Đông trước Bắc, đã tự đảo.`);
-      if (r.errors.length) t.push(`Bỏ qua ${r.errors.length} dòng: ${r.errors.slice(0, 3).map((e) => `"${String(e[0]).slice(0, 40)}" (${e[1]})`).join("; ")}`);
-      $("ss-doc").textContent = t.join(" ");
-    }
-
-    function bang(id, d) {
-      const v = d ? [so(d.x, 4), so(d.y, 4), so(d.h, 4), so(d.lat, 9), so(d.lon, 9), so(d.hw, 4)] : Array(6).fill("–");
-      $(id).querySelectorAll("td").forEach((td, i) => { td.textContent = v[i]; });
-    }
+    const cot = { base: taoCot("base", "DBASE", "wgs2vn"), rtk: taoCot("rtk", "RTK", "vn2wgs") };
+    VN.ocrInit({ toast, loc: (r) => (cotAnh === cot.base ? cotPhai(r) : r), dua: (dir, txt) => { if (cotAnh) cotAnh.dat(txt, dir); } });
 
     // ---- Bản đồ (Leaflet): hai mốc + đoạn nối. Không tải được thư viện thì phần tính vẫn chạy ----
     let bd = null, lopBd = null, vuaKhung = "";
@@ -155,27 +224,21 @@
     $("ss-ve").addEventListener("click", () => khungBd([tinh.base, tinh.rtk].filter(Boolean).map((d) => [d.lat, d.lon])));
 
     function tinh() {
-      const lon0 = Number($("ss-ktt").value), sao = docSo($("ss-sao").value);
-      const bao = [];
-      let base = null, rtk = null;
-      const o = ["ss-b1", "ss-b2", "ss-b3"].map((i) => $(i).value);
-      const b = o.map(docSo);
-      if (b.every(Number.isFinite)) {
-        const w = he("ss-he-base") === "wgs";
-        const dung = w ? b[0] >= 8 && b[0] <= 24 && b[1] >= 102 && b[1] <= 115
-          : b[0] >= 500000 && b[0] <= 2650000 && b[1] >= 330000 && b[1] <= 670000;
-        if (dung) base = doiDiem(w ? "wgs" : "vn", b[0], b[1], b[2], lon0);
-        else bao.push(w ? "DBASE: vĩ độ / kinh độ nằm ngoài Việt Nam, kiểm tra lại." : "DBASE: X là hướng Bắc, Y là hướng Đông (có 500 000 m), kiểm tra lại.");
-      } else if (o.some((s, i) => s.trim() && !Number.isFinite(b[i]))) bao.push("DBASE: có ô không phải số.");
-      const p = diemRtk[$("ss-chon").selectedIndex];
-      if (p) {
-        rtk = doiDiem(he("ss-he-rtk"), p[1], p[2], p[3], lon0);
-        if (p[3] === 0) bao.push("Điểm RTK có H = 0 hoặc thiếu H, nên ΔH có thể sai.");
-      }
-      bang("ss-kq-base", base); bang("ss-kq-rtk", rtk);
+      const lon0 = $("ss-ktt").valueAsNumber, sao = $("ss-sao").valueAsNumber;
+      const bao = [], okKtt = lon0 >= 102 && lon0 <= 110;
+      if (!okKtt) bao.push("Kinh tuyến trục phải trong khoảng 102° đến 110°.");
+      if (!Number.isFinite(sao)) bao.push("Chưa nhập chiều cao sào.");
+      const doi = (c) => {
+        const p = c.lay();
+        if (c.diem.length > 1 && !p) bao.push(`${c.ten}: có ${c.diem.length} điểm, hãy chọn một điểm.`);
+        if (!p || !okKtt) return null;
+        if (p[3] === 0) bao.push(`${c.ten}: H = 0 hoặc thiếu H, nên ΔH có thể sai.`);
+        return doiDiem(c.dir === "wgs2vn" ? "wgs" : "vn", p[1], p[2], p[3], lon0);
+      };
+      const base = doi(cot.base), rtk = doi(cot.rtk);
+      cot.base.bang(base); cot.rtk.bang(rtk);
 
       kq = base && rtk && Number.isFinite(sao) ? soSanh(base, rtk, sao) : null;
-      if (!Number.isFinite(sao)) bao.push("Chiều cao sào không phải số.");
       const v = kq ? [dau(kq.dE, 4), dau(kq.dN, 4), dau(kq.dH, 4), so(kq.ngang, 4), so(kq.kg, 4), kq.huong === null ? "–" : so(kq.huong, 2) + "°"] : Array(6).fill("–");
       document.querySelectorAll("#ss-hieu [data-v]").forEach((e, i) => { e.textContent = v[i]; });
       $("ss-hc").textContent = kq ? `Số cộng vào toạ độ ảnh:  E ${dau(kq.dE, 4)}   N ${dau(kq.dN, 4)}   Z ${dau(kq.hcZ, 4)}  (ΔH + ${sao} m sào)` : "Nhập đủ hai điểm để so sánh.";
@@ -193,25 +256,7 @@
       veBanDo(base, rtk, kq);
     }
 
-    // dán cả dòng "vĩ kinh cao" vào ô đầu → tự tách ba ô
-    $("ss-b1").addEventListener("paste", (e) => {
-      const t = e.clipboardData.getData("text").trim().split(/[\t\s;]+|,(?=\s)|,(?=-?\d+\.)/).filter((s) => /\d/.test(s));
-      if (t.length !== 3) return;
-      e.preventDefault();
-      t.forEach((s, i) => { $("ss-b" + (i + 1)).value = s; });
-      tinh();
-    });
-    ["ss-b1", "ss-b2", "ss-b3"].forEach((i) => $(i).addEventListener("input", tinh));
-    $("ss-dan").addEventListener("input", () => { docRtk(); tinh(); });
-    $("ss-chon").addEventListener("change", tinh);
-    $("ss-ktt").addEventListener("change", () => { nho.ghi("ktt", $("ss-ktt").value); tinh(); });
     $("ss-sao").addEventListener("input", () => { nho.ghi("sao", $("ss-sao").value); tinh(); });
-    document.querySelectorAll("input[type=radio]").forEach((r) => r.addEventListener("change", () => { nhanO(); docRtk(); tinh(); }));
-    $("ss-file").addEventListener("change", async (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      $("ss-dan").value = await f.text(); e.target.value = "";
-      docRtk(); tinh();
-    });
     $("ss-ta").addEventListener("change", async (e) => {
       const f = e.target.files[0]; if (!f) return;
       ta = docTA(await f.text()); tenTa = f.name; e.target.value = "";
@@ -232,6 +277,6 @@
       $("ss-chep").textContent = ok ? "Đã chép" : "Không chép được";
       setTimeout(() => { $("ss-chep").textContent = "Chép 3 dòng cho Excel"; }, 2000);
     });
-    nhanO(); docRtk(); tinh();
+    cot.base.doc(); cot.rtk.doc();
   });
 })(typeof window !== "undefined" ? window : globalThis);

@@ -228,7 +228,7 @@
       bao("Đang tải bộ nhận dạng chữ (Tesseract.js, chỉ lần đầu)…");
       w = await layWorker((m) => { if (/loading|initializ/i.test(m.status)) bao(`Đang tải bộ nhận dạng chữ… ${Math.round((m.progress || 0) * 100)}%`); });
     } catch (e) { bao(e.message || String(e)); return; }
-    const dong = { wgs: [], vn: [] }, khong = [];
+    const dong = { wgs: [], vn: [] }, khong = [], ghiChu = [];
     for (let i = 0; i < files.length; i++) {
       const f = files[i], ten = f.name.replace(/\.[^.]+$/, "").replace(/[\s,;]+/g, "_") || "anh";
       bao(`Đang nhận dạng ảnh ${i + 1}/${files.length}: ${f.name}…`);
@@ -236,7 +236,8 @@
       try { c = await chuanBi(f); } catch (_) { khong.push(f.name + " (không đọc được ảnh)"); continue; }
       const luot = [];
       for (const cv of [c.A, c.B]) { const r = await w.recognize(cv, {}, { tsv: true }); luot.push(docTsv(r.data.tsv)); }
-      const kq = timToaDo(luot);
+      const kq = S.h.loc ? S.h.loc(timToaDo(luot)) : timToaDo(luot);      // trang drtk2.html: chỉ lấy cột bên phải
+      if (kq.ghiChu) ghiChu.push(kq.ghiChu);
       veKhung(c, kq, f.name);
       const so = (v, n) => (isFinite(v) ? v.toFixed(n) : "0");
       kq.wgs.forEach((p, k) => dong.wgs.push(`${ten}_${k + 1} ${p.lat.toFixed(9)} ${p.lon.toFixed(9)} ${so(p.h, 3)}`));
@@ -249,7 +250,7 @@
     document.getElementById("ocr-ds").value = (chieu === "wgs2vn" ? dong.wgs : dong.vn).join("\n");
     const n = dong.wgs.length + dong.vn.length;
     bao(n ? `Tìm thấy ${dong.wgs.length} điểm Vĩ độ–Kinh độ, ${dong.vn.length} điểm X–Y. Kiểm tra, sửa nếu nhận sai, rồi bấm "Đưa vào khung chuyển đổi".` +
-      (khong.length ? ` Không thấy toạ độ trong: ${khong.join(", ")}.` : "")
+      (khong.length ? ` Không thấy toạ độ trong: ${khong.join(", ")}.` : "") + (ghiChu.length ? " " + ghiChu.join(" ") : "")
       : "Không nhận ra toạ độ nào trong ảnh. Thử ảnh rõ nét hơn, chụp thẳng màn hình, tránh loá.");
   }
 

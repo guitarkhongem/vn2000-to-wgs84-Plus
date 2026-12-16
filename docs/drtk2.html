@@ -11,8 +11,9 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/converter.js?v=2026.12.12b"></script>
 <script src="js/parse.js?v=2026.12.12b"></script>
+<script src="js/ocrtoado.js?v=2026.12.16a"></script>
 <script src="js/geo.js?v=2026.12.12b"></script>
-<script src="js/sosanhbase.js?v=2026.12.16b"></script>
+<script src="js/sosanhbase.js?v=2026.12.16d"></script>
 <style>
   html, body { height: auto; }
   #ss-trang { max-width: 1080px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px; font-variant-numeric: tabular-nums; }
@@ -21,21 +22,10 @@
   #ss-trang p { margin: 0; }
   .ss-hang { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: end; }
   .ss-cot { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .ss-cot > *, .ss-o { min-width: 0; }
+  .ss-cot > * { min-width: 0; }
   .ss-cot .card { align-content: start; justify-content: flex-start; }
   .ss-cot .card table { margin-top: auto; }
-  .ss-o { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
-  #ss-trang input:not([type=radio]), #ss-trang select, #ss-trang textarea {
-    width: 100%; min-height: 40px; padding: 8px 10px; font: inherit; font-size: 16px; color: var(--text);
-    background: var(--input); border: 1px solid var(--line); border-radius: 8px; }
-  #ss-trang textarea { min-height: 112px; resize: vertical; font-size: 14px; }
-  #ss-trang button { min-height: 40px; padding: 8px 14px; font: inherit; font-weight: 600; border-radius: 8px;
-    border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
-  #ss-trang button.chinh { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-  #ss-trang button:disabled { opacity: .45; cursor: not-allowed; }
-  #ss-trang :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 16px; }
-  fieldset label { display: flex; gap: 6px; align-items: center; min-height: 32px; }
+  #ss-trang [hidden] { display: none; }
   #ss-trang table { width: 100%; border-collapse: collapse; font-size: 14px; }
   #ss-trang th { position: static; text-align: left; font-weight: 400; color: var(--muted); padding: 6px 0; border-top: 1px solid var(--line); background: none; }
   #ss-trang td { text-align: right; padding: 6px 0; border-top: 1px solid var(--line); font-weight: 600; }
@@ -47,6 +37,7 @@
   .ss-moc.base, .ss-cham.base { background: #1769e0; } .ss-moc.rtk, .ss-cham.rtk { background: #e0301e; }
   .ss-cham { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; }
   .leaflet-tooltip.ss-nhan { color: #16181d; font: 600 13px system-ui, sans-serif; }
+  #ss-trang .btn:disabled { opacity: .45; cursor: not-allowed; }
   #ss-bao { margin: 0; padding: 10px 14px 10px 30px; background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; }
   #ss-bao[hidden] { display: none; }
   .ss-mo { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
@@ -56,44 +47,44 @@
 <body>
 <main id="ss-trang">
   <h1>So sánh trạm D-RTK2 và máy đo RTK</h1>
-  <div class="ss-hang">
-    <label class="ss-o" style="flex:1 1 320px">Kinh tuyến trục VN-2000, múi 3°<select id="ss-ktt"></select></label>
-    <label class="ss-o" style="flex:0 1 200px">Chiều cao sào cộng vào Z, m<input id="ss-sao" inputmode="decimal"></label>
-  </div>
+  <section class="card">
+    <div class="row wrap">
+      <label class="field grow"><span>Tỉnh / thành phố</span><select id="ss-tinh"><option value="">— Nhập tay —</option></select></label>
+      <label class="field narrow"><span>Kinh tuyến trục (°)</span><input id="ss-ktt" type="number" min="102" max="110" step="0.25" inputmode="decimal"></label>
+      <label class="field narrow"><span>Sào cộng vào Z (m)</span><input id="ss-sao" type="number" step="0.001" inputmode="decimal"></label>
+    </div>
+  </section>
 
   <div class="ss-cot">
-    <section class="card">
+    <section class="card" id="ss-cot-base">
       <h2><span class="ss-cham base"></span>1. Trạm DBASE (D-RTK2)</h2>
-      <fieldset aria-label="Hệ toạ độ DBASE">
-        <label><input type="radio" name="ss-he-base" value="wgs" checked> WGS84</label>
-        <label><input type="radio" name="ss-he-base" value="vn"> VN-2000</label>
-      </fieldset>
-      <label class="ss-o"><span id="ss-n1"></span><input id="ss-b1" inputmode="decimal" autocomplete="off"></label>
-      <label class="ss-o"><span id="ss-n2"></span><input id="ss-b2" inputmode="decimal" autocomplete="off"></label>
-      <label class="ss-o"><span id="ss-n3"></span><input id="ss-b3" autocomplete="off"></label>
-      <p class="ss-mo">Lấy cột "D-RTK2 Mobile Station" trên tay điều khiển, không lấy cột "Aircraft".</p>
-      <table id="ss-kq-base"><tbody>
-        <tr><th scope="row">X (Bắc)</th><td></td></tr><tr><th scope="row">Y (Đông)</th><td></td></tr><tr><th scope="row">H VN-2000</th><td></td></tr>
-        <tr><th scope="row">Vĩ độ WGS84</th><td></td></tr><tr><th scope="row">Kinh độ WGS84</th><td></td></tr><tr><th scope="row">H WGS84</th><td></td></tr>
-      </tbody></table>
+      <p class="ss-mo">Nhập ảnh chụp tay điều khiển: trang tự lấy cột bên phải "D-RTK2 Mobile Station".</p>
     </section>
-
-    <section class="card">
+    <section class="card" id="ss-cot-rtk">
       <h2><span class="ss-cham rtk"></span>2. Máy đo RTK</h2>
-      <fieldset aria-label="Hệ toạ độ máy đo">
-        <label><input type="radio" name="ss-he-rtk" value="vn" checked> VN-2000</label>
-        <label><input type="radio" name="ss-he-rtk" value="wgs"> WGS84</label>
-      </fieldset>
-      <label class="ss-o">Mở file đo (.csv, .txt, .dat)<input id="ss-file" type="file" accept=".csv,.txt,.dat"></label>
-      <label class="ss-o">hoặc dán toạ độ<textarea id="ss-dan" spellcheck="false"></textarea></label>
-      <label class="ss-o">Điểm đo tại vị trí đặt trạm<select id="ss-chon"></select></label>
-      <p class="ss-mo" id="ss-doc" role="status"></p>
-      <table id="ss-kq-rtk"><tbody>
-        <tr><th scope="row">X (Bắc)</th><td></td></tr><tr><th scope="row">Y (Đông)</th><td></td></tr><tr><th scope="row">H VN-2000</th><td></td></tr>
-        <tr><th scope="row">Vĩ độ WGS84</th><td></td></tr><tr><th scope="row">Kinh độ WGS84</th><td></td></tr><tr><th scope="row">H WGS84</th><td></td></tr>
-      </tbody></table>
+      <p class="ss-mo">Lấy điểm đo tại vị trí đặt trạm D-RTK2.</p>
     </section>
   </div>
+
+  <template id="ss-mau">
+    <div class="segmented" role="tablist" aria-label="Chiều chuyển đổi">
+      <button type="button" role="tab" data-dir="vn2wgs">VN2000 → WGS84</button>
+      <button type="button" role="tab" data-dir="wgs2vn">WGS84 → VN2000</button>
+    </div>
+    <label class="field"><span class="ss-nhan-o"></span><textarea rows="5" spellcheck="false"></textarea></label>
+    <div class="row wrap">
+      <label class="btn ghost file">Mở file TXT/CSV/DAT<input class="ss-file" type="file" accept=".txt,.csv,.dat,text/plain,text/csv" hidden></label>
+      <button class="btn ghost ss-anh" type="button">Nhận dạng toạ độ từ ảnh</button>
+      <button class="btn ghost ss-xoa" type="button">Xoá</button>
+    </div>
+    <p class="ss-mo ss-dao" hidden></p>
+    <div class="errors" hidden></div>
+    <label class="field ss-chon-o" hidden><span>Điểm dùng để so sánh</span><select class="ss-chon"></select></label>
+    <table><tbody>
+      <tr><th scope="row">X (Bắc)</th><td></td></tr><tr><th scope="row">Y (Đông)</th><td></td></tr><tr><th scope="row">H VN-2000</th><td></td></tr>
+      <tr><th scope="row">Vĩ độ WGS84</th><td></td></tr><tr><th scope="row">Kinh độ WGS84</th><td></td></tr><tr><th scope="row">H WGS84</th><td></td></tr>
+    </tbody></table>
+  </template>
 
   <ul id="ss-bao" role="alert" hidden></ul>
 
@@ -104,12 +95,12 @@
       <div><dt>Khoảng cách ngang</dt><dd data-v></dd></div><div><dt>Khoảng cách 3D</dt><dd data-v></dd></div><div><dt>Phương vị</dt><dd data-v></dd></div>
     </dl>
     <p id="ss-hc"></p>
-    <div><button id="ss-chep" disabled>Chép 3 dòng cho Excel</button></div>
+    <div><button id="ss-chep" class="btn" type="button" disabled>Chép 3 dòng cho Excel</button></div>
   </section>
 
   <section class="card">
     <div class="ss-hang" style="justify-content:space-between;align-items:center">
-      <h2>Bản đồ đối chiếu</h2><button id="ss-ve" disabled>Về hai điểm</button>
+      <h2>Bản đồ đối chiếu</h2><button id="ss-ve" class="btn small" type="button" disabled>Về hai điểm</button>
     </div>
     <div id="ss-map" aria-label="Bản đồ hai điểm DBASE và RTK"></div>
     <p class="ss-mo">Ảnh vệ tinh có thể lệch vài mét so với thực địa. Vị trí hai điểm so với nhau thì đúng theo toạ độ đã tính.</p>
@@ -117,11 +108,32 @@
 
   <section class="card">
     <h2>Hiệu chỉnh toạ độ ảnh: TA.txt → FIX.txt</h2>
-    <label class="ss-o">Mở TA.txt xuất từ Metashape (VN-2000)<input id="ss-ta" type="file" accept=".txt,.csv"></label>
+    <div><label class="btn ghost file">Mở TA.txt xuất từ Metashape (VN-2000)<input id="ss-ta" type="file" accept=".txt,.csv" hidden></label></div>
     <p class="ss-mo" id="ss-ta-tt" role="status"></p>
-    <div><button id="ss-xuat" class="chinh" disabled>Tải FIX.txt</button></div>
+    <div><button id="ss-xuat" class="btn primary" type="button" disabled>Tải FIX.txt</button></div>
   </section>
   <p class="ss-mo">Mọi phép tính chạy trên máy bạn, không gửi file hay toạ độ đi đâu. Ảnh nền bản đồ tải từ Esri / OpenStreetMap theo khu vực đang xem.</p>
 </main>
+<input type="file" id="ocr-file" accept="image/*" multiple hidden>
+<dialog id="ocr-dlg" class="ca-dlg ocr-dlg">
+  <h3>Nhận dạng toạ độ từ ảnh</h3>
+  <p id="ocr-tt" class="muted small"></p>
+  <div id="ocr-anh" class="ocr-anh"></div>
+  <div class="row wrap">
+    <label class="field"><span>Toạ độ nhận được</span>
+      <select id="ocr-chieu">
+        <option value="wgs2vn">Vĩ độ – Kinh độ (WGS84) → VN-2000</option>
+        <option value="vn2wgs">X – Y (VN-2000) → WGS84</option>
+      </select></label>
+  </div>
+  <label class="field"><span>Mỗi dòng: Tên, toạ độ, độ cao — sửa trực tiếp nếu nhận sai</span>
+    <textarea id="ocr-ds" rows="5" spellcheck="false"></textarea></label>
+  <p class="muted small">Khung xanh lá: vĩ độ / X · xanh dương: kinh độ / Y · cam: độ cao (số có chữ "m"). Nhận dạng chữ bằng Tesseract.js (tải lần đầu ~ vài MB); ảnh chỉ xử lý trên máy. Hãy đối chiếu với ảnh trước khi dùng.</p>
+  <div class="row ca-nut-hang">
+    <button type="button" id="ocr-huy" class="btn ghost">Huỷ</button>
+    <button type="button" id="ocr-ok" class="btn primary">Đưa vào khung chuyển đổi</button>
+  </div>
+</dialog>
+<div id="toast" class="toast" role="status" hidden></div>
 </body>
 </html>

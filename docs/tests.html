@@ -19,7 +19,7 @@
 <script src="js/xuatdgn.js?v=2026.12.12b"></script>
 <script src="js/hinhve.js?v=2026.12.12b"></script>
 <script src="js/chupanh.js?v=2026.12.12b"></script>
-<script src="js/ocrtoado.js?v=2026.12.12b"></script>
+<script src="js/ocrtoado.js?v=2026.12.16a"></script>
 <script src="js/thongke.js?v=2026.12.12b"></script>
 <script src="js/google.js?v=2026.12.12b"></script>
 <script src="js/anhbay.js?v=2026.12.12b"></script>
@@ -31,7 +31,7 @@
 <script src="js/lotrinh.js?v=2026.12.12b"></script>
 <script src="js/mymaps.js?v=2026.12.12b"></script>
 <script src="js/strava.js?v=2026.12.12b"></script>
-<script src="js/sosanhbase.js?v=2026.12.16b"></script>
+<script src="js/sosanhbase.js?v=2026.12.16d"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -805,7 +805,16 @@ test("So sánh trạm D-RTK2 và máy đo RTK: hiệu RTK − DBASE, hiệu ch�
   const ta = VN.ssDocTA('# CoordinateSystem: PROJCS["VN-2000",PARAMETER["central_meridian",106.25]]\n#Label\tX/Easting\nA 1.JPG\t546100.5\t1842100.25\t100\t\nhỏng\t1\t2\n');
   eq([ta.ktt, ta.diem, ta.loi.map((l) => l[0])], [106.25, [["A 1.JPG", 546100.5, 1842100.25, 100]], [4]], "đọc TA.txt, báo dòng hỏng");
   eq(VN.ssXuatFix(ta.diem, kq), "A 1.JPG\t546096.500000\t1842097.250000\t96.800000\r\n", "FIX.txt");
-  eq([VN.ssDocSo("17.219 N"), VN.ssDocSo("-13.946m"), VN.ssDocSo("5,4"), Number.isNaN(VN.ssDocSo("abc"))], [17.219, -13.946, 5.4, true], "đọc số có N / m / dấu phẩy");
+  const k1 = VN.ssDocKhung("16.655625290 N 106.685359220 E -3.617m", "wgs2vn"), k2 = VN.ssDocKhung("16.65562529 N\n106.68535922 E\n-3.617m\n", "vn2wgs");
+  eq([k1.dir, k1.points[0].slice(1)], ["wgs2vn", [16.65562529, 106.68535922, -3.617]], "chép từ màn hình: bỏ N / E / m");
+  eq([k2.dir, k2.points.length, k2.points[0].slice(1)], ["wgs2vn", 1, [16.65562529, 106.68535922, -3.617]], "ba dòng vĩ, kinh, cao + tự đổi chiều");
+  eq(VN.ssDocKhung("1 1842173.70 546243.50 10", "wgs2vn").dir, "vn2wgs", "dán VN-2000 ở chiều WGS84: tự đổi chiều");
+  eq(VN.ssDocKhung("16°43'18.2\"N 106°46'00.1\"E", "wgs2vn").points.length, 1, "độ-phút-giây");
+  const cap = (x, lat, h) => ({ lat, lon: 106.5, h, o: [{ x0: x, x1: x + 100 }] });
+  const p1 = VN.ssCotPhai({ wgs: [cap(700, 16.2, 5), cap(250, 16.1, 4)], vn: [], so: [] }), p2 = VN.ssCotPhai({ wgs: [cap(250, 16.1, 4), cap(700, 16.2, NaN)], vn: [], so: [] });
+  eq([p1.wgs.map((p) => p.lat), p2.wgs.map((p) => p.lat), /độ cao/.test(p1.ghiChu), /độ cao/.test(p2.ghiChu)], [[16.2], [16.2], false, true], "ảnh tay điều khiển: lấy cột phải dù thứ tự nào");
+  eq(/một cột/.test(VN.ssCotPhai({ wgs: [cap(250, 16.1, 4)], vn: [], so: [] }).ghiChu), true, "chỉ đọc được một cột: nhắc kiểm tra");
+  eq(VN.ssDocKhung("", "wgs2vn").dir, "wgs2vn", "khung trống: giữ chiều");
 });
 
 Promise.all(choTest).then(() => {
