@@ -16,7 +16,7 @@
 <script src="js/geo.js?v=2026.12.12b"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
 <script src="js/giadat.js?v=2026.12.12b"></script>
-<script src="js/lopfile.js?v=2026.12.16p"></script>
+<script src="js/lopfile.js?v=2026.12.16r"></script>
 <script src="js/xuatdgn.js?v=2026.12.16h"></script>
 <script src="js/hinhve.js?v=2026.12.16q"></script>
 <script src="js/chupanh.js?v=2026.12.12b"></script>
@@ -35,7 +35,8 @@
 <script src="js/mymaps.js?v=2026.12.12b"></script>
 <script src="js/strava.js?v=2026.12.12b"></script>
 <script src="js/sosanhbase.js?v=2026.12.16e"></script>
-<script src="js/tracdia.js?v=2026.12.16c"></script>
+<script src="js/aplas.js?v=2026.12.16d"></script>
+<script src="js/tracdia.js?v=2026.12.16d"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -1197,6 +1198,55 @@ test("Trắc địa: kiểm tra DEM theo Điều 9 TT 07/2021, chuỗi CM / FLSM
   const buf = new ArrayBuffer(h.length + 2 * 28), dv = new DataView(buf); new Uint8Array(buf).set(h);
   [[546243.5, 1842173.7, 10.5], [546252.31, 1842131.17, 11]].forEach(([x, y, z], i) => { const q = h.length + i * 28; dv.setFloat32(q, 0, true); dv.setFloat64(q + 4, x, true); dv.setFloat64(q + 12, y, true); dv.setFloat64(q + 20, z, true); });
   const b = VN.tdgDocPly(buf); near(b.X[1], 1842131.17, 1e-6, "PLY nhị phân"); near(b.Z[0], 10.5, 1e-6, "z");
+});
+
+test("ApLAS: cắt ô theo vùng bao (diện tích, trọng tâm), lưới ô phủ vùng mở rộng D, thứ tự hàng/cột, nhãn ô, số kiểu MATLAB", () => {
+  // tam giác vuông cạnh 4 dời về tâm ô vuông cạnh 4: phần trong ô = cả tam giác
+  const t = VN.aplasCatVuong([[-2, -2], [2, -2], [-2, 2]], 2);
+  near(t.S, 8, 1e-12, "diện tích tam giác"); near(t.cx, -2 / 3, 1e-12, "trọng tâm x"); near(t.cy, -2 / 3, 1e-12, "trọng tâm y");
+  const h = VN.aplasCatVuong([[0, -5], [10, -5], [10, 5], [0, 5]], 2);
+  near(h.S, 8, 1e-12, "nửa ô"); near(h.cx, 1, 1e-12, "trọng tâm nửa ô");
+  // vùng chữ nhật 12 × 7 m, D = 5: lưới phủ [x0 − D, x1 + D] → cột tâm x0 − 2,5 … ; tổng S = 84
+  const L = VN.aplasO([[1000, 2000], [1012, 2000], [1012, 2007], [1000, 2007], [1000, 2000]], 5);
+  near(L.S, 84, 1e-9, "S vùng bao"); near(L.o.reduce((a, c) => a + c.S, 0), 84, 1e-9, "tổng S các ô");
+  eq(L.o.length, 6, "3 cột × 2 hàng ô có phần trong vùng (ô chỉ chạm cạnh vùng bao không tính)");
+  near(L.o[0].x, 1002.5, 1e-9, "tâm cột x0 − D/2 + D"); near(L.o[0].y, 2002.5, 1e-9, "tâm hàng");
+  const z1 = L.o.map(() => 10), z0 = L.o.map(() => 8);
+  const r = VN.aplasKetQua(L, z1, z0, 2);
+  near(r.V, 168, 1e-9, "V = 2 m × 84 m²"); eq([r.vGrid, r.nGrid], [6, 6], "số ô"); eq([r.hang[0][7], r.hang[0][8]], [1, 1], "ô đầu: hàng 1 (trên cùng), cột 1");
+  near(r.hang[0][1], 2007.5, 1e-9, "hàng 1 là hàng trên cùng");
+  eq(VN.aplasTieuDe(1, r), 'Volume1: Cut volume "168m3", Fill volume "0m3", Total Volume "168m3"; Calculation: number cells6/6 ~ eq area "84m2"/84m2"', "dòng tổng hợp DXF như ApLAS");
+  eq(VN.aplasTenSheet(1, r), 'Volume1 "168m3"', "tên sheet");
+  eq([VN.aplasNhan(3, 1), VN.aplasNhan(1, 27), VN.aplasNhan(12, 53)], ["A3", "AA1", "BA12"], "nhãn ô kiểu Excel: cột chữ, hàng số");
+  eq([VN.aplasSo(-58162.069, 2), VN.aplasSo(41.4, 2), VN.aplasSo(-0.004, 2), VN.aplasSo(2.675, 1)], ["-58162.07", "41.4", "0", "2.7"], "num2str(round(x, n))");
+  const dxf = VN.aplasDxf([Object.assign(r, { so: 1 })]);
+  eq([dxf.startsWith("0\nSECTION\n2\nHEADER\n0\nENDSEC\n"), dxf.endsWith("0\nENDSEC\n0\nEOF\n"), (dxf.match(/\nLINE\n/g) || []).length, (dxf.match(/\nCIRCLE\n/g) || []).length], [true, true, 18, 6], "DXF: 3 đường + 1 vòng tròn mỗi ô");
+  // vùng bao từ bảng: STT, x, y; cột đầu là Bắc → đảo về (Đông, Bắc)
+  const p = VN.aplasVungTuBang([["STT", "X", "Y"], ["1", "2270824,6", "591091.3"], ["2", "2270861.5", "591215.3"], ["3", "2271028.2", "590943.0"]]);
+  eq(p.length, 3, "3 dòng số"); const en = VN.aplasVungEN(p); eq(en.dao, true, "cột đầu > 670 000 là Bắc"); near(en.pts[0][0], 591091.3, 1e-9, "Đông"); near(en.pts[0][1], 2270824.6, 1e-9, "Bắc, dấu phẩy thập phân");
+});
+test("ApLAS: nội suy lân cận tự nhiên (Sibson) — tái tạo đúng mặt phẳng, ngoài bao lồi lấy điểm gần nhất, điểm trùng lấy Z trung bình", () => {
+  let s = 7; const ng = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const n = 1500, E = new Float64Array(n + 2), N = new Float64Array(n + 2), Z = new Float64Array(n + 2);
+  for (let i = 0; i < n; i++) { E[i] = 590000 + ng() * 100; N[i] = 2270000 + ng() * 100; Z[i] = 0.02 * (E[i] - 590000) - 0.03 * (N[i] - 2270000) + 40; }
+  // hai điểm trùng toạ độ ở góc ngoài: Z 10 và 20 → 15
+  E[n] = E[n + 1] = 590200; N[n] = N[n + 1] = 2270200; Z[n] = 10; Z[n + 1] = 20;
+  const f = VN.nnTao(E, N, Z, Delaunator);
+  let lon = 0;
+  for (let k = 0; k < 200; k++) { const e = 590010 + ng() * 80, b = 2270010 + ng() * 80, z = f.zTai(e, b), dung = 0.02 * (e - 590000) - 0.03 * (b - 2270000) + 40; lon = Math.max(lon, Math.abs(z - dung)); }
+  near(lon, 0, 1e-8, "độ chính xác tuyến tính của Sibson");
+  near(f.zTai(590200, 2270200), 15, 1e-12, "điểm trùng → Z trung bình");
+  near(f.zTai(590300, 2270300), 15, 1e-12, "ngoài bao lồi → điểm gần nhất");
+  near(f.zTai(E[5], N[5]), Z[5], 1e-12, "đúng tại điểm đo");
+});
+testAsync("ApLAS: ghi Excel .xlsx (ô số, tên sheet) đọc lại bằng bộ đọc bảng tính", async () => {
+  const u8 = VN.xlsxGhi([{ ten: 'Volume1 "-58162.07m3"', hang: [[590905.707508, 2271037.147598, 41.436954289042454, -2.6814459652449427], [1, 2]] }, { ten: "Volume2", hang: [[3]] }]);
+  const ds = await VN.docBangTinh(u8.buffer, "x.xlsx");
+  eq(ds.map((d) => d.ten), ['Volume1 "-58162.07m3"', "Volume2"], "tên sheet");
+  near(Number(ds[0].hang[0][0]), 590905.707508, 1e-9, "số đầy đủ"); near(Number(ds[0].hang[0][3]), -2.6814459652449427, 1e-6, "số âm");
+  const z = await VN.mocZipDoc(u8), x = new TextDecoder().decode(z.get("xl/worksheets/sheet1.xml"));
+  eq(x.includes("<v>-2.6814459652449427</v>"), true, "ghi đủ 17 chữ số như ApLAS (writematrix)");
+  eq(ds[1].hang[0][0], "3", "sheet 2");
 });
 
 Promise.all(choTest).then(() => {

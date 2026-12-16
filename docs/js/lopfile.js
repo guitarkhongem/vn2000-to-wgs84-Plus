@@ -1185,6 +1185,11 @@
       await nhuong();
       try {
         if (GOI.test(f.name)) await moGoi(f, td);
+        else if (/\.(las|laz|ply)$/i.test(f.name)) {
+          // đám mây điểm → mục 📐 Trắc địa (dựng bề mặt, tính khối lượng — tracdia.js)
+          if (!root.VN.tdgMoTepDiem) throw new Error("Chưa nạp công cụ trắc địa");
+          await root.VN.tdgMoTepDiem(f);
+        }
         else if (ANH.test(f.name)) {
           const kem = phu.filter((p) => tenGoc(p.name) === tenGoc(f.name) || tenGoc(p.name) === f.name.toLowerCase());
           await moAnh(f, { world: kem.find((p) => !/\.(prj|ovr)$/i.test(p.name)), prj: kem.find((p) => /\.prj$/i.test(p.name)),

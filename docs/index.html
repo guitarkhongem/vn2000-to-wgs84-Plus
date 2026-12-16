@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.16s">
+<link rel="stylesheet" href="css/style.css?v=2026.12.16t">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
@@ -16,7 +16,7 @@
 <script src="js/geo.js?v=2026.12.12b"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
 <script src="js/giadat.js?v=2026.12.12b"></script>
-<script src="js/lopfile.js?v=2026.12.16p"></script>
+<script src="js/lopfile.js?v=2026.12.16r"></script>
 <script src="js/xuatdgn.js?v=2026.12.16h"></script>
 <script src="js/hinhve.js?v=2026.12.16q"></script>
 <script src="js/mocdo.js?v=2026.12.12b"></script>
@@ -38,7 +38,8 @@
 <script src="js/google.js?v=2026.12.12b"></script>
 <script src="js/wayback.js?v=2026.12.16m"></script>
 <script src="js/diahinh3d.js?v=2026.12.16q"></script>
-<script src="js/tracdia.js?v=2026.12.16c"></script>
+<script src="js/aplas.js?v=2026.12.16d"></script>
+<script src="js/tracdia.js?v=2026.12.16d"></script>
 </head>
 <body>
 <div class="layout">
@@ -359,6 +360,7 @@
         <button type="button" role="tab" data-tdg="hai" aria-selected="false">⇄ So DEM</button>
         <button type="button" role="tab" data-tdg="mc" aria-selected="false">✂ Mặt cắt</button>
         <button type="button" role="tab" data-tdg="kt" aria-selected="false">🎯 Kiểm tra DEM</button>
+        <button type="button" role="tab" data-tdg="md" aria-selected="false">☁ Mây điểm</button>
         <button type="button" role="tab" data-tdg="bt" aria-selected="false">📐 Bài toán</button>
       </div>
       <p id="tdg-chua-dem" class="muted small tdg-chua" hidden>Chưa có bề mặt nào. Mở file DEM (GeoTIFF độ cao — Metashape, Pix4D…) ở mục <b>📂 Lớp file</b>, hoặc dựng bề mặt từ điểm đo / đám mây điểm ngay dưới đây.</p>
@@ -366,7 +368,8 @@
         <summary>📍 Bề mặt từ điểm đo / đám mây điểm (TXT, CSV, XYZ, DAT, LAS, LAZ, PLY)</summary>
         <p class="muted small">Như phần mềm <b>VolMining</b> (TS. Trần Trung Anh, ĐH Mỏ - Địa chất): dựng lưới tam giác từ các điểm rồi nội suy tuyến tính độ cao tại tâm từng ô lưới (như <i>griddata</i> "linear").
           File chữ: mỗi dòng có X (Bắc), Y (Đông), Z — tên điểm, mã, thứ tự Đông/Bắc tự nhận (cả file .dat máy đo). LAS 1.0–1.4, LAZ (giải nén bằng laz-perf ngay trên máy), PLY (ascii / nhị phân, toạ độ gốc chưa dời).
-          Toạ độ VN-2000 theo kinh tuyến trục đang chọn ở mục 🧭 Chuyển đổi (<b id="tdg-tin-ktt"></b>). Bề mặt dựng xong có trong danh sách DEM / DEM trước / DEM sau, kèm vùng <i>bao lồi điểm đo</i>. Điểm chỉ đọc trên máy, không tải lên đâu.</p>
+          Bề mặt dựng xong có trong danh sách DEM / DEM trước / DEM sau / Mây điểm, kèm vùng <i>bao lồi điểm đo</i>. File có màu (LAS định dạng 2, 3, 5, 7, 8, 10) hiện màu thật trên bản đồ. Điểm chỉ đọc trên máy, không tải lên đâu.</p>
+        <label class="field"><span>Kinh tuyến trục của file (VN-2000, múi 3°)</span><select id="tdg-tin-lon0"></select></label>
         <div class="row wrap">
           <label class="field grow"><span>Cỡ ô lưới</span><select id="tdg-tin-o">
             <option value="">Tự động (theo mật độ điểm)</option><option value="0.1">0,1 m</option><option value="0.25">0,25 m</option><option value="0.5">0,5 m</option>
@@ -424,6 +427,26 @@
         </div>
         <button type="button" id="tdg-mc-tinh" class="btn primary">Cắt mặt cắt</button>
       </div>
+      <div id="tdg-md" class="tdg-phan" hidden>
+        <p class="muted small">Tính khối lượng từ <b>đám mây điểm</b> (LAS, LAZ, PLY, TXT) theo đúng thuật toán của phần mềm <b>ApLAS 2025</b> (TS. Trần Trung Anh, ĐH Mỏ - Địa chất):
+          lưới ô vuông cạnh D phủ vùng bao, mỗi ô lấy phần nằm trong vùng bao (diện tích S, trọng tâm), độ cao nội suy <i>lân cận tự nhiên</i> (Sibson) tại trọng tâm, V = (Z<sub>hiện trạng</sub> − Z<sub>tham chiếu</sub>)·S.
+          Xuất bảng Excel và bản vẽ DXF giống ApLAS. Vùng bao: file Excel của ApLAS (mỗi sheet một vùng, 2 cột x y), CSV / TXT, DXF hoặc vẽ trên bản đồ.</p>
+        <div class="row tdg-vung-dong"><label class="field grow"><span>Đám mây điểm hiện trạng (Z<sub>ht</sub> — lần đo sau)</span><select id="tdg-md-ht"></select></label>
+          <button type="button" id="tdg-md-mo" class="btn small" title="Mở file đám mây điểm .las .laz .ply .txt (cũng mở được ở 📂 Lớp file hoặc kéo thả vào bản đồ)">📂 Mở .las…</button></div>
+        <label class="field"><span>Tham chiếu (Z<sub>tc</sub>)</span><select id="tdg-md-loai"><option value="dem">Đám mây điểm / bề mặt tham chiếu (lần đo trước)</option><option value="co">Cao trình tham chiếu cố định (thiết kế)</option></select></label>
+        <label class="field" id="tdg-md-tc-o"><span>Đám mây điểm tham chiếu</span><select id="tdg-md-tc"></select></label>
+        <label class="field" id="tdg-md-z0-o" hidden><span>Cao trình tham chiếu (m)</span><input id="tdg-md-z0" inputmode="decimal" placeholder="vd 30,00"></label>
+        <div class="row tdg-vung-dong"><label class="field grow"><span>Vùng bao</span><select id="tdg-md-vung"></select></label>
+          <button type="button" id="tdg-md-nhap" class="btn small" title="Nhập vùng bao: Excel (mỗi sheet một vùng như ApLAS, 2 cột x y), CSV, TXT, DXF">📂 Nhập…</button>
+          <button type="button" id="tdg-md-ve" class="btn small" title="Vẽ vùng bao trên bản đồ">⬠ Vẽ</button></div>
+        <input type="file" id="tdg-md-tep" accept=".xlsx,.xlsm,.csv,.txt,.dat,.dxf" multiple hidden>
+        <ul id="tdg-md-vb-ds" class="tdg-tin-ds"></ul>
+        <div class="row wrap">
+          <label class="field grow"><span>Cạnh ô lưới D (m)</span><input id="tdg-md-d" inputmode="decimal" value="5"></label>
+          <label class="field grow"><span>Làm tròn kết quả</span><select id="tdg-md-fft"><option value="0">0 số lẻ</option><option value="1">1 số lẻ</option><option value="2" selected>2 số lẻ</option><option value="3">3 số lẻ</option><option value="4">4 số lẻ</option></select></label>
+        </div>
+        <button type="button" id="tdg-md-tinh" class="btn primary">Tính khối lượng (ApLAS)</button>
+      </div>
       <div id="tdg-kt" class="tdg-phan" hidden>
         <p class="muted small">So độ cao DEM với điểm đo kiểm tra ngoài thực địa (máy toàn đạc / GNSS) theo Điều 9 khoản 1 điểm đ, e Thông tư 07/2021/TT-BTNMT (VBHN 104/2026):
           sai số trung phương không vượt Bảng 3, sai số giới hạn = 2 lần sai số trung phương, số điểm có sai lệch 70–100 % sai số giới hạn ≤ 10 %.</p>
@@ -473,13 +496,13 @@
 
     <section class="card" id="lf-card" data-nhom="file">
       <h2>Lớp từ file</h2>
-      <p class="muted small">Mở file <b>KML, KMZ</b> (Google Earth), <b>DWG, DXF</b> (AutoCAD), <b>DGN</b> (MicroStation V7, V8) hoặc <b>ảnh bay / ảnh trực giao</b> (<b>GeoTIFF</b> .tif; ảnh .tif/.jpg/.png kèm file world .tfw/.jgw/.pgw, overview .ovr — chọn cùng lúc; hoặc <b>gói ảnh .pmtiles</b> xuất bằng nút 📦 — nhẹ, mở nhanh trên điện thoại), <b>DEM</b> (GeoTIFF độ cao một kênh — Metashape, Pix4D…; tô màu độ cao + bóng đổ, bấm <b>⛰ Xem 3D</b> để thấy ảnh bay phủ lên địa hình như Global Mapper) để chồng lên bản đồ — bấm nút hoặc kéo thả file vào bản đồ. Toạ độ VN-2000: chọn kinh tuyến trục khi mở. File chỉ đọc trên máy bạn, không tải lên đâu cả.</p>
-      <button type="button" id="lf-add" class="btn">Thêm file KML, DWG, DXF, DGN, ảnh trực giao, DEM…</button>
+      <p class="muted small">Mở file <b>KML, KMZ</b> (Google Earth), <b>DWG, DXF</b> (AutoCAD), <b>DGN</b> (MicroStation V7, V8) hoặc <b>ảnh bay / ảnh trực giao</b> (<b>GeoTIFF</b> .tif; ảnh .tif/.jpg/.png kèm file world .tfw/.jgw/.pgw, overview .ovr — chọn cùng lúc; hoặc <b>gói ảnh .pmtiles</b> xuất bằng nút 📦 — nhẹ, mở nhanh trên điện thoại), <b>DEM</b> (GeoTIFF độ cao một kênh — Metashape, Pix4D…; tô màu độ cao + bóng đổ, bấm <b>⛰ Xem 3D</b> để thấy ảnh bay phủ lên địa hình như Global Mapper), <b>đám mây điểm LAS, LAZ, PLY</b> (mở sang mục 📐 Trắc địa để tính khối lượng) để chồng lên bản đồ — bấm nút hoặc kéo thả file vào bản đồ. Toạ độ VN-2000: chọn kinh tuyến trục khi mở. File chỉ đọc trên máy bạn, không tải lên đâu cả.</p>
+      <button type="button" id="lf-add" class="btn">Thêm file KML, DWG, DXF, DGN, ảnh trực giao, DEM, đám mây điểm LAS…</button>
       <div id="lf-tien" class="lf-tien" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến trình thêm file" hidden>
         <div class="lf-tien-dong"><span class="lf-tien-chu"></span><b class="lf-tien-pt"></b><button type="button" class="btn small ghost lf-tien-nut" hidden></button></div>
         <div class="lf-tien-thanh"><span></span></div>
       </div>
-      <input type="file" id="lf-input" accept=".kml,.kmz,.dxf,.dgn,.dwg,.tif,.tiff,.jpg,.jpeg,.png,.tfw,.tifw,.jgw,.jpgw,.pgw,.pngw,.wld,.prj,.ovr,.pmtiles" multiple hidden>
+      <input type="file" id="lf-input" accept=".kml,.kmz,.dxf,.dgn,.dwg,.tif,.tiff,.jpg,.jpeg,.png,.tfw,.tifw,.jgw,.jpgw,.pgw,.pngw,.wld,.prj,.ovr,.pmtiles,.las,.laz,.ply" multiple hidden>
       <div id="lf-loi" class="lf-loi" hidden></div>
       <ul id="lf-ds" class="lf-ds" hidden></ul>
       <button type="button" id="lf-xuat-tat" class="btn small lf-xuat-tat" hidden title="Gộp mọi ảnh trực giao đang mở thành 1 file .pmtiles để mở nhanh trên điện thoại"></button>
@@ -763,7 +786,7 @@
           <li><b>Nền hành chính</b> (zoom nhỏ, 34 tỉnh, biên giới, QĐ Hoàng Sa, QĐ Trường Sa): Bản đồ hành chính Việt Nam tỷ lệ 1:1.000.000, Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam (02/2025); ranh tỉnh theo Nghị quyết 202/2025/QH15; biên tập: đề tài NV25-44, Trường ĐH Mỏ - Địa chất (chủ nhiệm TS Trần Trung Anh, 10/2025).</li>
           <li><b>Bản đồ đường phố</b>: © OpenStreetMap contributors (giấy phép ODbL).</li>
           <li><b>Ảnh vệ tinh</b>: Esri World Imagery (Esri, Maxar, Earthstar Geographics). <b>Phiên bản ảnh các năm</b> (ô <i>Phiên bản ảnh</i>): <a href="https://livingatlas.arcgis.com/wayback/" target="_blank" rel="noopener">Esri World Imagery Wayback</a> (Esri, Maxar, Earthstar Geographics, and the GIS User Community); ngày chụp, hãng ảnh, vệ tinh, độ phân giải, độ chính xác lấy từ lớp siêu dữ liệu World Imagery Metadata của Esri.</li>
-          <li><b>Công thức mục 📐 Trắc địa</b>: Trần Trung Anh (2024), Chuyên đề 1 và 2 (phương pháp tính khối lượng, VolMining), ĐH Mỏ - Địa chất; Ghilani &amp; Wolf, <i>Elementary Surveying</i> (Pearson); Porta &amp; Thomas (2009) — Tienstra; Trần Trung Anh (2024), ĐH Mỏ - Địa chất — khối lượng lưới ô vuông; Thông tư 34/2018/TT-BCT; Thông tư 07/2021/TT-BTNMT (VBHN 104/2026); Wen, Yao và cs. (2026), <i>Remote Sensing</i> 18(4):654. Hiển thị công thức: <a href="https://katex.org/" target="_blank" rel="noopener">KaTeX</a> (MIT); lưới tam giác từ điểm đo: <a href="https://github.com/mapbox/delaunator" target="_blank" rel="noopener">Delaunator</a> (ISC); giải nén LAZ: <a href="https://github.com/hobuinc/laz-perf" target="_blank" rel="noopener">laz-perf</a> (Apache-2.0).</li>
+          <li><b>Công thức mục 📐 Trắc địa</b>: Trần Trung Anh (2024), Chuyên đề 1 và 2 (phương pháp tính khối lượng, VolMining), ĐH Mỏ - Địa chất; Ghilani &amp; Wolf, <i>Elementary Surveying</i> (Pearson); Porta &amp; Thomas (2009) — Tienstra; Trần Trung Anh (2024), ĐH Mỏ - Địa chất — khối lượng lưới ô vuông; Thông tư 34/2018/TT-BCT; Thông tư 07/2021/TT-BTNMT (VBHN 104/2026); Wen, Yao và cs. (2026), <i>Remote Sensing</i> 18(4):654. Hiển thị công thức: <a href="https://katex.org/" target="_blank" rel="noopener">KaTeX</a> (MIT); lưới tam giác từ điểm đo: <a href="https://github.com/mapbox/delaunator" target="_blank" rel="noopener">Delaunator</a> (ISC); giải nén LAZ: <a href="https://github.com/hobuinc/laz-perf" target="_blank" rel="noopener">laz-perf</a> (Apache-2.0). Khối lượng đám mây điểm (☁ Mây điểm): thuật toán <b>ApLAS 2025</b> — TS. Trần Trung Anh, ĐH Mỏ - Địa chất.</li>
           <li><b>Địa hình 3D ngoài vùng DEM</b>: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (Mapzen, Linux Foundation — Registry of Open Data on AWS); SRTM, GMTED2010 (U.S. Geological Survey), ETOPO1 (NOAA). DEM của bạn chỉ đọc trên máy.</li>
           <li><b>Ảnh bay / ảnh trực giao</b> (mục <i>Lớp từ file</i>): file của chính người dùng, chỉ đọc trên máy; tên file ghi ở góc bản đồ khi bật. Gói ảnh <b>.pmtiles</b> ghi theo đặc tả <a href="https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md" target="_blank" rel="noopener">PMTiles v3</a> (Protomaps).</li>
           <li><b>Ảnh vệ tinh Google</b> (nút <i>Google</i>): Google Maps Platform — Map Tiles API; nguồn ảnh theo từng vùng hiện ở góc dưới trái bản đồ.</li>

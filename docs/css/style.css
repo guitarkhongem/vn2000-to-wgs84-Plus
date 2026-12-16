@@ -1109,8 +1109,9 @@ tbody tr:hover { background: var(--accent-soft); }
 .tdg-pop tr.tdg-pop-h td { font-size: 1.1em; }
 .tdg-tin[hidden] { display: none; }
 .tdg-chk { display: flex; gap: 6px; align-items: center; font-size: .85em; margin: 4px 0 6px; }
+#tdg-card .tdg-chk input { width: auto; flex: none; margin: 0; accent-color: var(--accent); }
 .tdg-tin-ds { list-style: none; margin: 6px 0 0; padding: 0; font-size: .85em; display: flex; flex-direction: column; gap: 4px; }
-.tdg-tin-ds li { border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; position: relative; padding-right: 64px; }
+.tdg-tin-ds li { border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; position: relative; padding-right: 98px; }
 .tdg-tin-nut { position: absolute; right: 4px; top: 3px; display: flex; gap: 2px; }
 /* Trắc địa — chuỗi DEM, mặt cắt theo tuyến, kiểm tra DEM */
 .tdg-tab button { white-space: nowrap; }
@@ -1129,6 +1130,13 @@ tbody tr:hover { background: var(--accent-soft); }
 .tdg-pc tbody tr.tdg-vuot td { color: #c62828; font-weight: 600; }
 .tdg-pc-mc { max-height: none; }
 .tdg-pc-ky th:first-child { width: 40%; }
+.tdg-pc-md th:first-child, .tdg-pc-md td:first-child { width: 14%; }
+.tdg-pc tr.tdg-tong td { font-weight: 700; border-top: 2px solid var(--line); }
+.tdg-pc tbody tr[data-md-o] { cursor: pointer; }
+.tdg-pc tbody tr[data-md-o]:hover { background: var(--accent-soft); }
+.tdg-md-nhan { pointer-events: none; display: flex; flex-direction: column; align-items: center; font: 600 11px/1.15 system-ui, sans-serif; color: #111;
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; white-space: nowrap; }
+.tdg-md-nhan b { font-size: 10px; color: #2e7d32; }
 .tdg-pc-ky td:not(:first-child) { white-space: nowrap; overflow-wrap: normal; }
 .tdg-mc-hinh { margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; padding: 6px; background: var(--card); }
 .tdg-mc-tieu { font-size: .88em; margin-bottom: 4px; }

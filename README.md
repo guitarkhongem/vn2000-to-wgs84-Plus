@@ -34,7 +34,7 @@ Repo này phát triển tiếp từ
   máy chủ Cloudflare Workers + D1 miễn phí, ẩn danh, không lưu IP (cách dựng: [cloudflare/HUONG_DAN.md](cloudflare/HUONG_DAN.md));
 - **Công cụ trắc địa** (mục 📐): khối lượng đào / đắp từ DEM **hoặc từ điểm đo / đám mây điểm** (TXT, CSV, DAT, LAS — lưới tam giác như VolMining) theo vùng vẽ hoặc ranh thửa (mặt phẳng qua mép, cao trình cố định…),
   LAZ, PLY; **chuỗi nhiều lần đo** (cộng dồn CM / đầu – cuối FLSM); **mặt cắt tự động theo tuyến** (trắc dọc, mặt cắt ngang, khối lượng TT 34/2018, đối chiếu lưới ô);
-  **kiểm tra độ chính xác DEM bằng điểm đo** (Điều 9 TT 07/2021); **phân vùng đào / đắp theo cấp trên bản đồ** (diện tích, khối lượng từng cấp; đường đồng mức Δz / cos; lưới ô vuông cos ghi đào/đắp, TK, TN; bấm bản đồ xem cos tại điểm), so sánh phương pháp (đường đồng mức, lưới ô vuông),
+  **kiểm tra độ chính xác DEM bằng điểm đo** (Điều 9 TT 07/2021); **khối lượng từ đám mây điểm theo thuật toán ApLAS** (LAS/LAZ/PLY, vùng bao Excel/DXF, nội suy lân cận tự nhiên, xuất Excel + DXF giống ApLAS); **phân vùng đào / đắp theo cấp trên bản đồ** (diện tích, khối lượng từng cấp; đường đồng mức Δz / cos; lưới ô vuông cos ghi đào/đắp, TK, TN; bấm bản đồ xem cos tại điểm), so sánh phương pháp (đường đồng mức, lưới ô vuông),
   khối lượng thay đổi giữa 2 DEM (khác kinh tuyến trục, cỡ ô), sai số khối lượng theo σ<sub>h</sub> của DEM, thể trọng,
   hệ số nở rời; bài toán thuận / nghịch, giao hội góc, cạnh, nghịch (Tienstra), đo cao lượng giác, diện tích Gauss,
   khối lượng theo mặt cắt (TT 34/2018/TT-BCT) — mỗi kết quả kèm công thức và số thay vào (KaTeX);
@@ -59,6 +59,7 @@ Repo này phát triển tiếp từ
 | Lộ trình nhập từ file | File GPX / KML của người dùng (vd *Export GPX* của Strava, GPSLogger) — chỉ đọc trên máy |
 | Vị trí lượt truy cập (tab Thống kê) | Cloudflare — quốc gia, thành phố ước tính theo địa chỉ mạng (`request.cf`) |
 | Công thức mục 📐 Trắc địa | Trần Trung Anh (2024), Chuyên đề 1 và 2 (phương pháp tính khối lượng, VolMining), ĐH Mỏ - Địa chất; Ghilani & Wolf, *Elementary Surveying* (Pearson); Porta & Thomas (2009), J. Surv. Eng. 135(4) — Tienstra; Trần Trung Anh (2024), ĐH Mỏ - Địa chất — khối lượng lưới ô vuông (VolMining); Thông tư 34/2018/TT-BCT — mặt cắt, thể trọng, hệ số nở rời; Thông tư 07/2021/TT-BTNMT (VBHN 104/2026) — sai số độ cao DEM; Yılmaz (2018) FIG Congress; Wen, Yao và cs. (2026) *Remote Sensing* 18(4):654. Hiển thị công thức: KaTeX 0.16.47 (MIT); lưới tam giác: Delaunator 5.1.0 (ISC); giải nén LAZ: laz-perf 0.0.7 (Apache-2.0) |
+| Thuật toán khối lượng đám mây điểm (☁ Mây điểm) | ApLAS 2025 — TS. Trần Trung Anh, ĐH Mỏ - Địa chất (mã nguồn hàm tính khối lượng do chủ ứng dụng cung cấp, làm lại trong `docs/js/aplas.js`) |
 | Tham số VN-2000 ⇄ WGS84 (7 tham số) | Quyết định số 05/2007/QĐ-BTNMT ngày 27/02/2007 của Bộ Tài nguyên và Môi trường: Về sử dụng hệ thống tham số tính chuyển giữa Hệ tọa độ quốc tế WGS-84 và Hệ tọa độ quốc gia VN-2000 (cũng là bộ EPSG:6960) |
 
 Chi tiết: mục *Nguồn dữ liệu* trong [docs/HUONG_DAN.md](docs/HUONG_DAN.md).

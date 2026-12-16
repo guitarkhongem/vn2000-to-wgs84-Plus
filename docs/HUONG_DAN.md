@@ -271,6 +271,7 @@ Mục **Lớp từ file** trong bảng điều khiển: bấm **Thêm file KML, 
 | **.dwg** (AutoCAD R13 – 2018+) | Như DXF — file DWG được thư viện mở **LibreDWG** đổi sang DXF ngay trong trình duyệt, rồi đọc như DXF | Hỏi hệ toạ độ |
 | **Ảnh bay / ảnh trực giao**: **.tif GeoTIFF** (kể cả BigTIFF), hoặc **.tif / .jpg / .png kèm file world** (.tfw / .jgw / .pgw / .wld), **.ovr**, **.prj** cùng tên | Ảnh RGB / RGBA / xám / bảng màu, 8–16 bit; nén LZW, Deflate, JPEG, PackBits hoặc không nén; dạng ô hoặc dải; overview trong file hoặc file .ovr; vùng trong suốt (kênh alpha, mặt nạ, NoData) | Đọc trong file (EPSG VN-2000 TM-3 9205–9218, TM tự khai báo, .prj), rồi hỏi xác nhận |
 | **DEM / DSM** (mô hình số độ cao): **.tif GeoTIFF một kênh** — Metashape, Pix4D, DJI Terra, Global Mapper, QGIS xuất | Số thực 32/64 bit hoặc số nguyên 8–32 bit có dấu; nén LZW, Deflate, PackBits hoặc không nén; predictor 2 / 3; overview; NoData | Như ảnh trực giao |
+| **Đám mây điểm .las, .laz, .ply** (LiDAR, Metashape, Pix4D, CloudCompare) | Mở sang mục **📐 Trắc địa** (khung *Bề mặt từ điểm đo / đám mây điểm*): dựng bề mặt, hiện màu thật / màu độ cao trên bản đồ, tính khối lượng (thẻ ☁ Mây điểm theo thuật toán ApLAS, ⛏, ⇄, ✂) — xem mục 14 | VN-2000, kinh tuyến trục chọn ở mục 📐 Trắc địa |
 
 - **Mỗi lần mở file CAD** (DXF, DGN) ứng dụng hỏi: toạ độ trong file là **VN-2000** (x = Đông/Y, y = Bắc/X như
   AutoCAD, MicroStation), **VN-2000 đảo trục** hay **WGS84** (độ), và **kinh tuyến trục** (chọn tỉnh hoặc gõ số).
@@ -547,7 +548,7 @@ Trang không chứa dữ liệu: hồ sơ nằm trong kho GitHub **riêng tư** 
 
 ## 14. Công cụ trắc địa (khối lượng, bài toán, công thức)
 
-Bấm biểu tượng **📐 Trắc địa**. Có năm thẻ (⛏ Khối lượng, ⇄ So DEM, ✂ Mặt cắt, 🎯 Kiểm tra DEM, 📐 Bài toán); kết quả nào cũng kèm **công thức và số thay vào** (hiển thị bằng KaTeX —
+Bấm biểu tượng **📐 Trắc địa**. Có sáu thẻ (⛏ Khối lượng, ⇄ So DEM, ✂ Mặt cắt, 🎯 Kiểm tra DEM, ☁ Mây điểm, 📐 Bài toán); kết quả nào cũng kèm **công thức và số thay vào** (hiển thị bằng KaTeX —
 cần mạng lần đầu để tải; không tải được thì công thức hiện dạng chữ).
 
 **⛏ Khối lượng** — khối lượng đào / đắp trong một vùng so với một mặt chuẩn, từ **DEM** đã mở ở mục *Lớp file*:
@@ -635,6 +636,30 @@ tối đa 10 m với bản đồ 1/500, 20 m với 1/1000) và bề rộng mỗi
 - ⬇ CSV mặt cắt (lý trình, toạ độ tim, diện tích đào / đắp, cos tim); **➜ Đưa sang bài toán Mặt cắt** để thử công thức khác
   (lăng trụ, trung bình).
 
+**☁ Mây điểm — khối lượng từ đám mây điểm theo thuật toán ApLAS** (phần mềm ApLAS 2025 của TS. Trần Trung Anh, ĐH Mỏ - Địa chất;
+làm lại đúng theo mã nguồn hàm tính khối lượng của ApLAS):
+
+1. Chọn **Kinh tuyến trục của file** (ô trong khung *📍 Bề mặt từ điểm đo / đám mây điểm*) — để đặt đám mây điểm đúng chỗ trên bản đồ.
+2. Mở các file đám mây điểm **.las / .laz / .ply / .txt** bằng **📂 Mở .las…** (hoặc ở mục 📂 Lớp file, hoặc kéo thả vào bản đồ).
+   Mở **lần đo trước rồi lần đo sau**: file mở sau tự làm *hiện trạng*, file trước làm *tham chiếu*. File có màu (LAS định dạng 2, 3, 5, 7, 8, 10)
+   hiện màu thật trên bản đồ; nút 🎨 / ⛰ / 🙈 đổi giữa màu thật, màu độ cao, ẩn.
+3. **Tham chiếu**: đám mây điểm lần đo trước, hoặc **cao trình cố định** (thiết kế).
+4. **Vùng bao**: **📂 Nhập…** file Excel như ApLAS (mỗi sheet một vùng bao, 2 cột x y — thứ tự Đông/Bắc tự nhận), CSV / TXT, DXF (đường khép kín),
+   hoặc **⬠ Vẽ** trên bản đồ. File Excel nhiều sheet → chọn *tất cả vùng bao* để tính một lượt như ApLAS.
+5. **Cạnh ô lưới D** (mặc định 5 m) và số chữ số làm tròn → **Tính khối lượng (ApLAS)**.
+
+Cách tính (giống ApLAS): lưới ô vuông cạnh D phủ vùng bao mở rộng thêm D mỗi phía; mỗi ô lấy phần nằm trong vùng bao (diện tích S, trọng tâm);
+độ cao hiện trạng / tham chiếu **nội suy lân cận tự nhiên (Sibson)** tại trọng tâm — ngoài bao lồi các điểm lấy điểm gần nhất, điểm trùng toạ độ lấy Z trung bình
+(như MATLAB `scatteredInterpolant(…, 'natural', 'nearest')`); ΔZ = Z<sub>ht</sub> − Z<sub>tc</sub>, V = ΔZ·S. **Đào** = tổng V dương, **Đắp** = tổng V âm,
+sai lệch diện tích (ΣS − S vùng bao)/S vùng bao. Với hai lần đo: *Đắp (âm)* là khối lượng bị hạ thấp — đã khai thác; *Đào (dương)* là phần bồi thêm.
+
+- Bảng từng ô (tên ô kiểu Excel A1, B1…), ô lưới tô màu trên bản đồ (đỏ ΔZ ≥ 0, xanh ΔZ < 0, đậm theo |ΔZ|), phóng to thấy tên ô và V; bấm ô xem chi tiết.
+- **⬇ Excel (ApLAS)** — bảng 9 cột như ApLAS (X tâm ô, Y tâm ô, Z<sub>ht</sub>, Z<sub>tc</sub>, ΔZ, S, V, hàng, cột), mỗi vùng bao một sheet tên `Volume1 "…m3"`;
+  **⬇ DXF (ApLAS)** — bản vẽ ô lưới lớp `V1_region`, `V1_Cell`, `V1_Volume` như ApLAS; **⬇ CSV**.
+- Dòng **Đối chiếu**: cùng vùng bao tính bằng lưới mịn của ứng dụng (lưới tam giác, nội suy tuyến tính, ô có tâm trong vùng) — để thấy mức chênh do cách nội suy và cỡ ô.
+- Kiểm chứng với bộ dữ liệu mẫu ApLAS (2 chu kỳ LAS, vùng bao 9 đỉnh, D = 5 m): 1 239 / 1 239 ô trùng bảng kết quả ApLAS (lệch < 0,0000001 m),
+  tổng −58 162,07 m³, đào 392,96 m³, đắp −58 555,03 m³; file DXF xuất ra giống hệt file của ApLAS.
+
 **🎯 Kiểm tra DEM** — so độ cao DEM với **điểm đo kiểm tra** ngoài thực địa (các điểm có H ở bảng Kết quả, hoặc file TXT / CSV /
 DAT X Y Z theo kinh tuyến trục đang chọn) theo **Điều 9 khoản 1 điểm đ, e, g TT 07/2021/TT-BTNMT** (VBHN 104/2026):
 - số chênh vᵢ = Z<sub>DEM</sub> − Z<sub>đo</sub> (DEM lấy song tuyến ở mức chi tiết nhất), **sai số trung phương** m = √([vv]/n) so với
@@ -698,7 +723,8 @@ của ngành và đơn vị.
 | Hoạt động trong mục *Hoạt động Strava* (chỉ chủ ứng dụng) | **Strava** — Strava API v3 (`/athlete/activities`, `/activities/{id}/streams`), dữ liệu của chính tài khoản đã kết nối; đăng nhập OAuth 2 của Strava | Theo Strava API Agreement và API Policy: chỉ hiển thị cho chính người kết nối, không lưu / tích luỹ toạ độ; liên kết về Strava ghi *View on Strava* (Strava API Brand Guidelines). Mục 13 |
 | Công thức của mục 📐 Trắc địa | **Trần Trung Anh (2024), Chuyên đề 1 và 2** (phương pháp tính khối lượng; VolMining — lưới tam giác, nội suy tuyến tính tại tâm ô, bảng TT/X/Y/Zht/Ztc/Vi), ĐH Mỏ - Địa chất; Ghilani C.D., Wolf P.R., *Elementary Surveying: An Introduction to Geomatics* (Pearson); Porta J.M., Thomas F. (2009) — công thức Tienstra, J. Surv. Eng. 135(4); **Trần Trung Anh (2024)** — thuật toán khối lượng lưới ô vuông (VolMining), ĐH Mỏ - Địa chất; **Thông tư 34/2018/TT-BCT** (mặt cắt, thể trọng, hệ số nở rời); **Thông tư 07/2021/TT-BTNMT** (VBHN 104/2026) Bảng 3 sai số độ cao DEM; Yılmaz N. (2018) FIG Congress; Wen Y., Yao X. và cs. (2026) *Remote Sensing* 18(4):654. Hiển thị công thức: **KaTeX 0.16.47** (MIT) tải từ jsDelivr; lưới tam giác từ điểm đo: **Delaunator 5.1.0** (ISC, Mapbox) tải từ jsDelivr; giải nén LAZ: **laz-perf 0.0.7** (Apache-2.0, Hobu Inc.) tải từ jsDelivr | Mục 14 |
 | Điểm kiểm tra DEM | **Điểm đo của chính người dùng** (bảng Kết quả hoặc file) — chỉ đọc trên máy | Mục 14 |
-| Bề mặt từ điểm đo / đám mây điểm | **File của chính người dùng** (TXT, CSV, XYZ, DAT, LAS) — chỉ đọc trên máy | Mục 14 |
+| Bề mặt từ điểm đo / đám mây điểm, vùng bao | **File của chính người dùng** (TXT, CSV, XYZ, DAT, LAS, LAZ, PLY; vùng bao Excel / CSV / DXF) — chỉ đọc trên máy | Mục 14 |
+| Thuật toán khối lượng đám mây điểm (thẻ ☁ Mây điểm) | **ApLAS 2025** — TS. Trần Trung Anh, nhóm Địa tin học, Trường ĐH Mỏ - Địa chất: mã nguồn hàm tính khối lượng do chủ ứng dụng cung cấp, làm lại bằng JavaScript (`docs/js/aplas.js`) | Mục 14 |
 | Công thức chuyển đổi | Trần Trung Anh, Quách Mạnh Tuấn — *Công tác tính chuyển toạ độ trong công nghệ máy bay không người lái có định vị tâm chụp chính xác*, Hội nghị KH Quốc gia về Công nghệ Địa không gian | |
 
 Tên nguồn cũng hiện ở **góc dưới phải bản đồ** (nút ⓘ) và cuối bảng điều khiển (*Nguồn dữ liệu bản đồ*).
