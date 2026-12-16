@@ -430,16 +430,20 @@
     for (const i of ds) { const d = S.diem[i]; w = Math.min(w, d.lon); e = Math.max(e, d.lon); s = Math.min(s, d.lat); n = Math.max(n, d.lat); }
     S.map.fitBounds([[w, s], [e, n]], { padding: 60, maxZoom: 17, duration: 800 });
   }
-  // khung "Kết quả tìm thửa" ở đầu bảng bên trái: hiện khi có kết quả tìm (#td-kq) hoặc kết quả lọc tờ / thửa (#ht-lt-kq)
-  const hepManHinh = () => !!(root.matchMedia && root.matchMedia("(max-width: 820px)").matches);
+  // khung "Kết quả tìm thửa" ngay dưới thanh tìm ở đầu bản đồ (#td-thanh): hiện khi có kết quả tìm (#td-kq) hoặc kết quả
+  // lọc tờ / thửa (#ht-lt-kq); có nút thu gọn để thấy bản đồ — kết quả mới thì tự mở lại
+  function thuKq(thu) {
+    const the = $("td-kq-the"), nut = $("td-kq-thu"); if (!the) return;
+    the.classList.toggle("thu", thu);
+    if (nut) { nut.textContent = thu ? "▾ Mở danh sách" : "▴ Thu gọn"; nut.setAttribute("aria-expanded", String(!thu)); }
+  }
   function theKq(cuon) {
     const the = $("td-kq-the"); if (!the) return;
     const truoc = the.hidden, lt = $("ht-lt-kq");
     the.hidden = $("td-kq").hidden && (!lt || lt.hidden);
-    // máy tính: cuộn bảng bên trái tới khung (điện thoại: khung nằm dưới bản đồ, không kéo trang đi)
-    if (!the.hidden && (truoc || cuon) && !hepManHinh() && the.scrollIntoView) the.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!the.hidden && (truoc || cuon)) thuKq(false);
   }
-  const noiKq = () => (hepManHinh() ? "dưới bản đồ" : "bên trái");
+  const noiKq = () => "dưới ô tìm";
   // bay: được dời bản đồ khi kết quả đổi; ep: dời cả khi kết quả không đổi (bấm Enter)
   function timKiem(bay = true, ep = false) {
     const kq = $("td-kq"), tom = $("td-kq-tom"), q = boDau($("td-tim").value.trim());
@@ -497,6 +501,7 @@
     nut.setAttribute("aria-pressed", bat ? "true" : "false");
     nut.classList.toggle("dang", S.dang);
     hop.hidden = !bat && !S.dang;
+    const thanh = $("td-thanh"); if (thanh) thanh.hidden = hop.hidden;   // ô tìm tên, tờ / thửa ở đầu bản đồ
     const tt = $("td-tt"), an = $("td-an");
     if (S.dang) tt.textContent = S.dang;
     else if (S.diem.length) {
@@ -754,6 +759,7 @@
     $("td-tim").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); clearTimeout(hen); timKiem(true, true); } });
     $("td-kq").addEventListener("click", (ev) => { if (ev.target.closest("[data-bo-loc]")) { $("td-tim").value = ""; timKiem(); } });
     $("td-kq-dong").addEventListener("click", () => { $("td-tim").value = ""; timKiem(); if (VN.hinhThuaBoLoc) VN.hinhThuaBoLoc(); theKq(); });
+    if ($("td-kq-thu")) $("td-kq-thu").addEventListener("click", () => thuKq(!$("td-kq-the").classList.contains("thu")));
     $("td-xoa").addEventListener("click", async () => {
       await dbXoa(); S.token = null; S.hien = false; LS.set("hien", "0"); LS.set("link", null);
       $("td-tim").value = ""; timKiem(); apDung(null);

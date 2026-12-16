@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.16f">
+<link rel="stylesheet" href="css/style.css?v=2026.12.16k">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
@@ -23,11 +23,11 @@
 <script src="js/lotrinh.js?v=2026.12.12b"></script>
 <script src="js/mymaps.js?v=2026.12.12b"></script>
 <script src="js/strava.js?v=2026.12.12b"></script>
-<script src="js/khungtrai.js?v=2026.12.12b"></script>
+<script src="js/khungtrai.js?v=2026.12.16k"></script>
 <script src="js/anhbay.js?v=2026.12.12b"></script>
 <script src="js/goianh.js?v=2026.12.12b"></script>
 <script src="js/thuadat-config.js?v=2026.12.12b"></script>
-<script src="js/thuadat.js?v=2026.12.12b"></script>
+<script src="js/thuadat.js?v=2026.12.16k"></script>
 <script src="js/bangtinh.js?v=2026.12.12b"></script>
 <script src="js/hinhthua.js?v=2026.12.12b"></script>
 <script src="js/trolyhoso.js?v=2026.12.12b"></script>
@@ -39,6 +39,21 @@
 </head>
 <body>
 <div class="layout">
+  <!-- Thanh biểu tượng: mỗi nút mở một mục của bảng điều khiển (docs/js/khungtrai.js) -->
+  <nav id="ray" class="ray" aria-label="Các mục của bảng điều khiển">
+    <a class="ray-logo" href="./" title="VN2000 ⇄ WGS84 — Bất động sản huyện Hướng Hóa"><img src="assets/logo.jpg" alt="VN2000 ⇄ WGS84" width="38" height="38"></a>
+    <button type="button" class="ray-nut" data-nhom="bando" data-ten="Lớp bản đồ" title="Lớp bản đồ: nền, quy hoạch, giá đất, thửa đất"><span class="ray-ico" aria-hidden="true">🗺️</span><span class="ray-chu">Bản đồ</span></button>
+    <button type="button" class="ray-nut" data-nhom="nhap" data-ten="Chuyển đổi toạ độ" title="Kinh tuyến trục và nhập toạ độ để chuyển đổi"><span class="ray-ico" aria-hidden="true">🧭</span><span class="ray-chu">Chuyển đổi</span></button>
+    <button type="button" class="ray-nut" data-nhom="ketqua" data-luon data-ten="Kết quả chuyển đổi" title="Kết quả chuyển đổi, diện tích thửa, xuất file"><span class="ray-ico" aria-hidden="true">📋</span><span class="ray-chu">Kết quả</span><span class="ray-so" hidden></span></button>
+    <button type="button" class="ray-nut" data-nhom="giadat" data-ten="Bảng giá đất 2026" title="Tra cứu bảng giá đất 2026" hidden><span class="ray-ico" aria-hidden="true">💰</span><span class="ray-chu">Giá đất</span></button>
+    <button type="button" class="ray-nut" data-nhom="moc" data-ten="Quản lý mốc" title="Quản lý mốc: thêm, nhập, xuất mốc"><span class="ray-ico" aria-hidden="true">🔺</span><span class="ray-chu">Mốc</span></button>
+    <button type="button" class="ray-nut" data-nhom="lotrinh" data-ten="Ghi lộ trình" title="Ghi lộ trình bằng GPS, nhập GPX / KML"><span class="ray-ico" aria-hidden="true">👣</span><span class="ray-chu">Lộ trình</span></button>
+    <button type="button" class="ray-nut" data-nhom="strava" data-ten="Hoạt động Strava" title="Hoạt động Strava" hidden><span class="ray-ico" aria-hidden="true">🏃</span><span class="ray-chu">Strava</span></button>
+    <button type="button" class="ray-nut" data-nhom="ve" data-ten="Vẽ vùng, đường" title="Vẽ vùng, đường như Google Earth; xuất KML, DXF, DGN"><span class="ray-ico" aria-hidden="true">✏️</span><span class="ray-chu">Vẽ hình</span></button>
+    <button type="button" class="ray-nut" data-nhom="file" data-ten="Lớp từ file" title="Lớp từ file: KML, DWG, DXF, DGN, ảnh trực giao"><span class="ray-ico" aria-hidden="true">📂</span><span class="ray-chu">Lớp file</span><span class="ray-so" hidden></span></button>
+    <span class="ray-gian"></span>
+    <a class="ray-nut ray-hd" href="huong-dan.html" title="Hướng dẫn sử dụng"><span class="ray-ico" aria-hidden="true">❓</span><span class="ray-chu">Hướng dẫn</span></a>
+  </nav>
   <aside class="panel" id="panel" aria-label="Bảng điều khiển">
     <header class="brand">
       <img src="assets/logo.jpg" alt="" width="44" height="44">
@@ -49,12 +64,16 @@
       <a class="btn small help" href="huong-dan.html" title="Hướng dẫn sử dụng">?<span class="help-chu"> Hướng dẫn</span></a>
       <button type="button" id="dau-nut" class="btn small dau-nut" aria-expanded="true" title="Thu gọn phần đầu (tên ứng dụng, cỡ chữ)" aria-label="Thu gọn phần đầu">⌃</button>
     </header>
-    <div class="fs-ctl" role="group" aria-label="Cỡ chữ">
-      <span>Cỡ chữ</span>
-      <button type="button" class="btn small" id="fs-down" title="Chữ nhỏ hơn">A−</button>
-      <span id="fs-val" class="muted">100%</span>
-      <button type="button" class="btn small" id="fs-up" title="Chữ to hơn">A+</button>
+    <div class="ngan-dau">
+      <span id="ngan-ico" class="ngan-ico" aria-hidden="true">🧭</span><h2 id="ngan-ten" class="ngan-ten">Chuyển đổi</h2>
+      <div class="fs-ctl" role="group" aria-label="Cỡ chữ">
+        <button type="button" class="btn small" id="fs-down" title="Chữ nhỏ hơn">A−</button>
+        <span id="fs-val" class="muted">100%</span>
+        <button type="button" class="btn small" id="fs-up" title="Chữ to hơn">A+</button>
+      </div>
+      <button type="button" id="ngan-dong" class="btn small ngan-dong" title="Đóng bảng — bản đồ rộng hết màn hình (bấm lại biểu tượng để mở)" aria-label="Đóng bảng">✕</button>
     </div>
+    <p id="ngan-trong" class="muted ngan-trong" hidden></p>
 
     <!-- Thông tin khi bấm trên bản đồ, Vị trí của tôi: hiện ở cột trái (docs/js/khungtrai.js) -->
     <div id="tt-vung" class="tt-vung">
@@ -74,13 +93,7 @@
     </div>
     </div>
 
-    <section class="card td-kq-the" id="td-kq-the" hidden aria-live="polite">
-      <div class="td-kq-the-dau"><h2>🔎 Kết quả tìm thửa</h2><button type="button" id="td-kq-dong" class="btn small" title="Xoá ô tìm và bộ lọc tờ / thửa, hiện lại mọi thửa">✕ Bỏ tìm</button></div>
-      <div id="ht-lt-kq" class="ht-lt-kq" hidden></div>
-      <div id="td-kq" class="td-kq" hidden></div>
-    </section>
-
-    <section id="map-ctl" class="card map-ctl" aria-label="Lớp bản đồ">
+    <section id="map-ctl" class="card map-ctl" data-nhom="bando" aria-label="Lớp bản đồ">
     <button type="button" id="ctl-toggle" class="ctl-toggle" aria-expanded="true" aria-controls="ctl-body"
             title="Thu gọn / mở các tuỳ chọn bản đồ"><span class="ctl-ico" aria-hidden="true">🗺</span><span class="ctl-ten">Lớp bản đồ</span><span class="ctl-chev" aria-hidden="true">▾</span></button>
     <div id="ctl-body" class="ctl-body">
@@ -103,14 +116,6 @@
       <div class="td-dong"><span id="ht-tt" class="td-tt"></span><button type="button" id="ht-nap" class="td-nut" title="Nạp hình thửa (.json.gz tạo từ Shapefile VBDLIS) — chọn 1 hoặc nhiều file xã, hoặc file đã gộp nhiều xã; chỉ lưu trên máy này, không gửi đi đâu" aria-label="Nạp file hình thửa">📂</button></div>
       <input type="file" id="ht-input" accept=".gz,.json,application/gzip,application/json" multiple hidden>
       <div id="ht-xa" class="ht-xa" hidden></div>
-      <div id="ht-lt" class="ht-lt" hidden>
-        <div class="ht-lt-dong">
-          <label title="Số tờ bản đồ — nhiều tờ cách nhau dấu phẩy, khoảng dùng gạch ngang: 28, 30-32">Tờ <input type="text" id="ht-lt-to" inputmode="numeric" autocomplete="off" placeholder="vd 28"></label>
-          <label title="Số thửa — nhiều thửa cách nhau dấu phẩy, khoảng dùng gạch ngang: 377, 400-420">Thửa <input type="text" id="ht-lt-th" inputmode="numeric" autocomplete="off" placeholder="377 / 10-20"></label>
-          <button type="button" id="ht-lt-xoa" class="ht-lt-xoa" title="Bỏ lọc tờ / thửa" aria-label="Bỏ lọc tờ / thửa" hidden>✕</button>
-        </div>
-        <div id="ht-lt-tom" class="td-kq-tom" hidden></div>
-      </div>
       <div class="td-dong"><span id="hb-tt" class="td-tt"></span><button type="button" id="hb-nap" class="td-nut" title="Nhập bảng Excel (.xlsx/.csv) — chọn 1 hoặc nhiều tệp (ứng dụng tự gộp), tự nhận cột Tờ/Thửa làm khoá và cột Nhóm để tô màu, chọn xã trước khi nhập. Chỉ lưu trên máy này" aria-label="Nhập bảng Excel">📑</button></div>
       <input type="file" id="hb-input" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" multiple hidden>
       <details id="hb-ct" class="hb-ct" hidden></details>
@@ -118,8 +123,7 @@
       <input type="file" id="tl-input" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
       <div id="ht-nhom" class="ht-nhom" hidden></div>
       <button type="button" id="td-them" class="td-them">＋ Thêm thửa mới</button>
-      <input id="td-tim" type="search" placeholder="Tìm tên, tờ, thửa…" autocomplete="off" aria-label="Tìm thửa đất">
-      <div id="td-kq-tom" class="td-kq-tom" hidden></div>
+      <small class="muted td-thanh-goi">🔎 Ô tìm tên, tờ / thửa nằm ở đầu bản đồ</small>
       <button type="button" id="td-xoa" class="td-xoa">Xoá dữ liệu khỏi máy này</button>
       <button type="button" id="ht-xoa" class="td-xoa" hidden>Xoá hình thửa khỏi máy này</button>
       <button type="button" id="hb-xoa" class="td-xoa" hidden>Xoá bảng Excel khỏi máy này</button>
@@ -140,7 +144,7 @@
     </div>
     </section>
 
-    <section class="card">
+    <section class="card" data-nhom="nhap">
       <h2>Kinh tuyến trục</h2>
       <div class="row">
         <label class="field grow">
@@ -154,7 +158,7 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" data-nhom="nhap">
       <div class="segmented" role="tablist" aria-label="Chiều chuyển đổi">
         <button role="tab" id="dir-vn" aria-selected="true" data-dir="vn2wgs">VN2000 → WGS84</button>
         <button role="tab" id="dir-wgs" aria-selected="false" data-dir="wgs2vn">WGS84 → VN2000</button>
@@ -178,7 +182,7 @@
       <div id="errors" class="errors" hidden></div>
     </section>
 
-    <section class="card" id="results-card" hidden>
+    <section class="card" id="results-card" data-nhom="ketqua" hidden>
       <div class="row between">
         <h2>Kết quả <span id="count" class="muted"></span></h2>
         <div class="row tight">
@@ -211,7 +215,7 @@
       <div id="circles" class="circles" hidden></div>
     </section>
 
-    <section class="card" id="gd-card" hidden>
+    <section class="card" id="gd-card" data-nhom="giadat" hidden>
       <h2>Bảng giá đất 2026</h2>
       <p class="muted small">Tỉnh Quảng Trị, áp dụng từ 01/01/2026 (Nghị quyết 12/2025/NQ-HĐND) — 78 xã, phường, đặc khu.</p>
       <div class="row wrap">
@@ -222,7 +226,7 @@
       <details class="gd-nguon"><summary>Nguồn dữ liệu giá đất</summary><ul id="gd-nguon"></ul></details>
     </section>
 
-    <section class="card" id="mc-card">
+    <section class="card" id="mc-card" data-nhom="moc">
       <div class="row between">
         <h2>Quản lý mốc <span id="mc-dem" class="muted"></span></h2>
         <div class="row tight">
@@ -251,7 +255,7 @@
       </div>
     </section>
 
-    <section class="card" id="lt-card">
+    <section class="card" id="lt-card" data-nhom="lotrinh">
       <h2>Ghi lộ trình <span id="lt-dem" class="muted"></span></h2>
       <p class="muted small">Đi quanh thửa / theo tuyến, ứng dụng ghi đường đi bằng <b>GPS của điện thoại</b> (hoặc bấm nút <b>●</b> trên bản đồ). Xong hiện chiều dài, <b>diện tích</b> ở khung Thông tin đầu cột trái, rồi chọn <b>lưu file vào máy</b> (KML, GPX, CSV, ảnh sơ đồ) hoặc <b>gửi Gmail, Zalo</b>. Giữ màn hình mở khi ghi — tắt màn hình / chuyển sang ứng dụng khác thì trình duyệt ngừng nhận GPS; muốn tắt màn hình thì ghi bằng Strava, GPSLogger… rồi <b>📂 Nhập GPX, KML</b>. Lộ trình lưu trên máy này, chỉ gửi đi khi bạn bấm Gửi.</p>
       <div class="row wrap lt-tuy">
@@ -266,7 +270,7 @@
       <ul id="lt-ds" class="lt-ds" hidden></ul>
     </section>
 
-    <section class="card" id="sv-card" hidden>
+    <section class="card" id="sv-card" data-nhom="strava" hidden>
       <h2>Hoạt động Strava <span id="sv-dem" class="muted"></span></h2>
       <div id="sv-chua" class="small muted" hidden>Chưa bật: máy chủ của ứng dụng chưa có Client ID, Client Secret của ứng dụng Strava API (xem <code>cloudflare/HUONG_DAN.md</code>, mục <i>Strava</i>).</div>
       <div id="sv-ket" hidden>
@@ -302,7 +306,7 @@
       <p class="muted small sv-nguon">Dữ liệu hoạt động: Strava — chỉ hiển thị cho chính bạn, không lưu lại. Bấm một hoạt động để xem diện tích; <b>View on Strava</b> mở trang hoạt động trên Strava.</p>
     </section>
 
-    <section class="card" id="hv-card">
+    <section class="card" id="hv-card" data-nhom="ve">
       <h2>Vẽ vùng, đường</h2>
       <p class="muted small">Như <i>Add Polygon / Add Path</i> của Google Earth Pro: bấm nút (hoặc nút trên bản đồ) rồi chạm lên bản đồ để thêm đỉnh — tự bắt vào điểm kết quả và đỉnh hình khác; bấm đúp hoặc <b>✓ Xong</b> để kết thúc. Đặt tên, màu, sửa đỉnh bằng nút ✎ (hoặc chuột phải vào hình). Hình lưu trên máy này, không gửi đi đâu. Xuất <b>KML</b> (Google Earth, WGS84), <b>DXF</b> (AutoCAD) hoặc <b>DGN</b> (MicroStation) — DXF, DGN theo VN-2000, kinh tuyến trục đang chọn ở trên.</p>
       <div class="row wrap hv-them">
@@ -318,7 +322,7 @@
       </div>
     </section>
 
-    <section class="card" id="lf-card">
+    <section class="card" id="lf-card" data-nhom="file">
       <h2>Lớp từ file</h2>
       <p class="muted small">Mở file <b>KML, KMZ</b> (Google Earth), <b>DWG, DXF</b> (AutoCAD), <b>DGN</b> (MicroStation V7, V8) hoặc <b>ảnh bay / ảnh trực giao</b> (<b>GeoTIFF</b> .tif; ảnh .tif/.jpg/.png kèm file world .tfw/.jgw/.pgw, overview .ovr — chọn cùng lúc; hoặc <b>gói ảnh .pmtiles</b> xuất bằng nút 📦 — nhẹ, mở nhanh trên điện thoại) để chồng lên bản đồ — bấm nút hoặc kéo thả file vào bản đồ. Toạ độ VN-2000: chọn kinh tuyến trục khi mở. File chỉ đọc trên máy bạn, không tải lên đâu cả.</p>
       <button type="button" id="lf-add" class="btn">Thêm file KML, DWG, DXF, DGN, ảnh trực giao…</button>
@@ -627,6 +631,30 @@
 
   <main class="map-wrap">
     <div id="map" aria-label="Bản đồ"></div>
+    <!-- Tìm thửa đất: hiện khi bật Thửa đất (docs/js/thuadat.js, hinhthua.js) -->
+    <div id="td-thanh" class="td-thanh" role="search" aria-label="Tìm thửa đất" hidden>
+      <div class="td-thanh-hang">
+        <label class="td-thanh-o td-thanh-ten" title="Tìm theo tên chủ, số biên nhận, loại đất… (gõ từ 2 ký tự; Enter: phóng tới kết quả)">
+          <span class="td-thanh-nhan">🔎 Tên</span>
+          <input id="td-tim" type="search" placeholder="Tên chủ, nội dung, tờ/thửa…" autocomplete="off" aria-label="Tìm thửa đất theo tên, nội dung"></label>
+        <div id="ht-lt" class="ht-lt" hidden>
+          <div class="ht-lt-dong">
+            <label class="td-thanh-o" title="Số tờ bản đồ — nhiều tờ cách nhau dấu phẩy, khoảng dùng gạch ngang: 28, 30-32"><span class="td-thanh-nhan xanh">Tờ</span><input type="text" id="ht-lt-to" inputmode="numeric" autocomplete="off" placeholder="vd 28"></label>
+            <label class="td-thanh-o" title="Số thửa — nhiều thửa cách nhau dấu phẩy, khoảng dùng gạch ngang: 377, 400-420"><span class="td-thanh-nhan xanh">Thửa</span><input type="text" id="ht-lt-th" inputmode="numeric" autocomplete="off" placeholder="377 / 10-20"></label>
+            <button type="button" id="ht-lt-xoa" class="ht-lt-xoa" title="Bỏ lọc tờ / thửa" aria-label="Bỏ lọc tờ / thửa" hidden>✕</button>
+          </div>
+          <div id="ht-lt-tom" class="td-kq-tom" hidden></div>
+        </div>
+      </div>
+      <div id="td-kq-tom" class="td-kq-tom" hidden></div>
+      <section class="td-kq-the" id="td-kq-the" hidden aria-live="polite">
+        <div class="td-kq-the-dau"><h2>Kết quả tìm thửa</h2>
+          <button type="button" id="td-kq-thu" class="btn small" aria-expanded="true" title="Thu gọn / mở danh sách kết quả">▴ Thu gọn</button>
+          <button type="button" id="td-kq-dong" class="btn small" title="Xoá ô tìm và bộ lọc tờ / thửa, hiện lại mọi thửa">✕ Bỏ tìm</button></div>
+        <div id="ht-lt-kq" class="ht-lt-kq" hidden></div>
+        <div id="td-kq" class="td-kq" hidden></div>
+      </section>
+    </div>
     <button type="button" id="cot-nut" class="cot-nut" aria-controls="panel" aria-expanded="true" title="Ẩn bảng điều khiển — bản đồ rộng hết màn hình"><span class="cot-ico" aria-hidden="true">◀</span><span class="cot-chu">Ẩn bảng</span></button>
     <div id="lt-thanh" class="hv-thanh lt-thanh" role="status" aria-label="Đang ghi lộ trình" hidden>
       <div class="hv-thanh-dau"><strong id="lt-thanh-tieu">● Đang ghi lộ trình</strong><small id="lt-thanh-gio" class="lt-gio">00:00:00</small></div>

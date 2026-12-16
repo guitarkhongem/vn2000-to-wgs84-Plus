@@ -5,25 +5,25 @@ không cần cài đặt.
 
 ## 1. Bố cục màn hình
 
-- **Máy tính:** bảng điều khiển bên trái, bản đồ bên phải. **Kéo thanh dọc** giữa hai phần để nới / thu
-  bảng điều khiển (bấm đúp thanh để về mặc định; dùng được cả phím ← →).
+- **Thanh biểu tượng:** cạnh trái màn hình (điện thoại: **dải dưới đáy màn hình**, vuốt ngang để thấy hết) là các
+  biểu tượng của từng mục — **🗺️ Bản đồ** (nền, quy hoạch, giá đất, độ đậm, chú giải), **🧭 Chuyển đổi** (kinh tuyến
+  trục + nhập toạ độ), **📋 Kết quả** (bảng điểm, diện tích, xuất file; số đỏ = số điểm), **💰 Giá đất**, **🔺 Mốc**,
+  **👣 Lộ trình**, **✏️ Vẽ hình**, **📂 Lớp file** (số đỏ = số lớp đang mở) và **❓ Hướng dẫn**. Bấm một biểu tượng →
+  bảng điều khiển chỉ hiện mục đó; **bấm lại biểu tượng đang sáng** (hoặc **✕** ở đầu bảng) → đóng bảng cho bản đồ rộng
+  hết màn hình. Bấm **Chuyển đổi** xong ứng dụng tự mở mục **Kết quả**; kéo thả file vào bản đồ thì mở mục **Lớp file**.
+  Ứng dụng nhớ mục đang mở cho lần sau.
+- **Máy tính:** bảng điều khiển nằm giữa thanh biểu tượng và bản đồ. **Kéo thanh dọc** giữa bảng và bản đồ để nới / thu
+  bảng (bấm đúp thanh để về mặc định; dùng được cả phím ← →).
 - **Điện thoại:** bản đồ ở trên, bảng điều khiển bên dưới; **kéo thanh ngang** dưới bản đồ để đổi chiều cao
   bản đồ.
-- **Cỡ chữ:** nút **A−** / **A+** dưới tiêu đề (90 % – 175 %) phóng to chữ trong bảng điều khiển, ô thông
+- **Cỡ chữ:** nút **A−** / **A+** ở đầu bảng điều khiển (90 % – 175 %) phóng to chữ trong bảng điều khiển, ô thông
   tin, chú giải và nhãn trên bản đồ. Lựa chọn được nhớ cho lần sau.
-- **Bản đồ không bị che:** mọi thông tin đều nằm ở **bảng điều khiển** (cột trái; điện thoại dọc: dưới bản đồ), trên bản
-  đồ chỉ còn các nút nhỏ:
+- **Bản đồ không bị che:** mọi thông tin đều nằm ở **bảng điều khiển**, trên bản đồ chỉ còn các nút nhỏ:
   - **📌 Thông tin** — bấm vào thửa đất, điểm, đoạn đường giá đất, vùng quy hoạch, đối tượng của lớp từ file, ảnh 📷…
-    thì ô thông tin hiện ở **đầu bảng điều khiển** (máy tính: luôn dính ở trên dù đang cuộn xuống dưới); trên bản đồ
-    chỉ có **vòng đỏ nhấp nháy** đánh dấu chỗ đang xem. **⌖** đưa bản đồ về chỗ đó, **✕** đóng; bấm chỗ trống trên bản đồ
-    cũng đóng.
-  - **📍 Vị trí của tôi** và khung **🗺 Lớp bản đồ** (Bản đồ / Vệ tinh, Quy hoạch, Giá đất, Thửa đất, độ đậm, chú giải)
-    cũng nằm trong bảng điều khiển; bấm đầu khung *Lớp bản đồ* để thu gọn / mở.
-- **Ẩn / hiện bảng điều khiển:** nút **◀ Ẩn bảng** ở góc trên trái bản đồ (điện thoại dọc: nút **⤢**) giấu hẳn bảng điều
-  khiển cho bản đồ rộng hết màn hình; bấm **☰ Bảng điều khiển** để kéo ra lại. Bảng đang giấu mà bấm vào một thửa / điểm
-  thì bảng **tự kéo ra** và hiện thông tin. Vẫn kéo thanh chia để nới / thu như trên. Ứng dụng nhớ lựa chọn.
-- **Thu gọn phần đầu:** nút **⌃** cạnh *Hướng dẫn* thu phần tên ứng dụng, cỡ chữ còn một dòng (**⌄** để mở lại). Trên
-  điện thoại phần đầu mặc định thu gọn.
+    thì ô thông tin hiện ở **đầu bảng điều khiển** (mục nào cũng thấy; máy tính: luôn dính ở trên dù đang cuộn xuống
+    dưới); trên bản đồ chỉ có **vòng đỏ nhấp nháy** đánh dấu chỗ đang xem. **⌖** đưa bản đồ về chỗ đó, **✕** đóng; bấm
+    chỗ trống trên bản đồ cũng đóng. Bảng đang đóng mà bấm vào một thửa / điểm thì bảng **tự mở ra** và hiện thông tin.
+  - **📍 Vị trí của tôi** cũng hiện ở đầu bảng điều khiển.
 
 Lần đầu mở trang, ứng dụng tự chạy một **ví dụ** (4 góc một thửa đất ở Hướng Hóa) để bạn thấy ngay kết quả.
 
