@@ -15,8 +15,8 @@
 <script src="js/geo.js?v=2026.12.12b"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
 <script src="js/giadat.js?v=2026.12.12b"></script>
-<script src="js/lopfile.js?v=2026.12.16g"></script>
-<script src="js/xuatdgn.js?v=2026.12.12b"></script>
+<script src="js/lopfile.js?v=2026.12.16h"></script>
+<script src="js/xuatdgn.js?v=2026.12.16h"></script>
 <script src="js/hinhve.js?v=2026.12.12b"></script>
 <script src="js/chupanh.js?v=2026.12.12b"></script>
 <script src="js/ocrtoado.js?v=2026.12.16a"></script>
@@ -118,6 +118,28 @@ test("Xuất DGN V8: mã căn lề chữ, màu gần nhất trong bảng màu se
   eq(r2.ents.map((e) => e.t + (e.closed ? "*" : "") + ":" + e.pts.length), ["point:1", "text:1", "line*:3"], "KML: điểm + nhãn, vùng khép kín bỏ đỉnh lặp");
   eq(r2.ents[1].text + " " + r2.ents[0].mau, "Mốc A #ff0000", "nhãn KML và màu riêng");
 });
+test("Xuất DGN giữ ký hiệu: màu đang hiện (màu 7 → màu 0), lực nét, kiểu nét, vùng tô 0x0041, bỏ lớp ẩn", () => {
+  eq(["CONTINUOUS", "DASHED", "HIDDEN2", "CENTER", "DOT", "DASHDOT", "PHANTOM", "ACAD_ISO08W100", "TUYCHON"].map(VN.dgnKieuNet), [0, 2, 5, 7, 1, 4, 6, 7, 2], "kiểu nét DXF → DGN");
+  const sh = new ArrayBuffer(132); const d0 = new DataView(sh); d0.setUint32(8, 64, true); d0.setUint32(12, 64, true);
+  const to = new Uint8Array(VN.dgnThemTo(sh, 3)), d1 = new DataView(to.buffer);
+  eq([to.length, d1.getUint32(8, true), d1.getUint32(12, true)], [148, 72, 64], "độ dài phần tử tính cả liên kết, hết hình học giữ nguyên");
+  eq(VN.dgnMauTo(to, 132, 148), 3, "đọc lại màu tô");
+  const ents = [
+    { t: "line", layer: "A", pts: [[0, 0], [1, 1]], m: "#ff0000", lw: 50, lt: "DASHED", dash: [1, -0.5] },
+    { t: "line", layer: "B", pts: [[0, 0], [1, 0], [1, 1]], closed: true, m7: 1, fill: true, vien: true, fm: "#00ff00", rings: [[[0, 0], [1, 0], [1, 1]]], wt: 3, st: 4 },
+    { t: "line", layer: "H", pts: [[0, 0], [4, 0], [4, 4], [0, 4]], fill: true, solid: true, m: "#0000ff", rings: [[[0, 0], [4, 0], [4, 4], [0, 4]], [[1, 1], [2, 1], [2, 2]]] },
+    { t: "line", layer: "AN", pts: [[0, 0], [1, 1]], m: "#ffffff" }];
+  const f = { cad: { opt: { crs: "vn2000", lon0: 106.25 }, ents }, lop: [], cd: "cad", doi: {}, an: new Set(["AN"]), lwOn: true, hm: "net" };
+  const r = VN.dgnLopRaDgn(f, 106.25, () => 7, (lat, lon) => [lat, lon, 0], { kyHieu: true, boAn: true });
+  eq(r.ents.length, 4, "bỏ lớp ẩn, hatch có lỗ thành 2 shape");
+  eq([r.ents[0].mau, r.ents[0].weight, r.ents[0].style, r.ents[0].level], ["#ff0000", 2, 2, 7], "màu, lực nét 0,50 mm → 2, DASHED → 2, level");
+  eq([r.ents[1].mauSo, r.ents[1].weight, r.ents[1].style, r.ents[1].to.mau], [0, 3, 4, "#00ff00"], "màu 7 → màu 0, DGN Fill giữ màu tô");
+  eq([!!r.ents[2].to, !!r.ents[3].to], [true, false], "hatch đặc: vòng ngoài tô, lỗ chỉ viền");
+  f.cd = "mot"; f.mau = "#123456";
+  eq(VN.dgnLopRaDgn(f, 106.25, () => 0, (a, b) => [a, b, 0], { kyHieu: true, boAn: true }).ents[1].mau, "#123456", "chế độ Một màu: xuất đúng màu đang hiện");
+  eq(VN.dgnLopRaDgn(f, 106.25, () => 0, (a, b) => [a, b, 0], { kyHieu: false }).ents.every((e) => e.mau == null && e.to == null), true, "bỏ chọn giữ ký hiệu: như trước");
+});
+
 test("Vẽ vùng, đường: KML (màu aabbggrr, khép vòng), DXF R12 VN-2000, DGN, số đo mặt phẳng", () => {
   const toVn = (lat, lon) => VN.wgs84ToVn2000(lat, lon, 0, 106.25);
   // 4 điểm mẫu WGS84 = 4 điểm VN-2000 mẫu (KTT 106.25)

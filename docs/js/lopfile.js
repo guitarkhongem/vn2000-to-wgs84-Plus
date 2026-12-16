@@ -2029,6 +2029,7 @@
     if (S.files.some((f) => f.lop && f.moLop)) danhSach();
   }
   root.VN.lopFileNen = doiNen;
+  root.VN.lopFileMau = mauDoiTuong;                 // màu đang hiện của một đối tượng (xuatdgn.js giữ màu khi xuất)
 
   root.VN.lopFileInit = init;
   root.VN.lopFileDs = () => S.files;                    // cho nút Xuất DGN (docs/js/xuatdgn.js)

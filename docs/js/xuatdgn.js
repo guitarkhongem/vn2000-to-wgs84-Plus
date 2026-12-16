@@ -176,6 +176,15 @@
     const r = bb(pts); datPhamVi(d, r[0], r[1], r[2], r[3]);
     return b;
   }
+  // Vùng tô (Fill) như MicroStation: liên kết 0x0041 dài 16 byte ngay sau phần hình học — 07 10 41 00 | 08 00 00 00 |
+  // màu tô u32 | 0 (chép đúng phần tử Shape có tô trong file MicroStation V8i; GDAL dgnlib đọc màu tô ở byte 8).
+  // Độ dài phần tử (@8) tính cả liên kết, "hết hình học" (@12) giữ nguyên.
+  function themTo(buf, mau) {
+    const cu = new Uint8Array(buf), n = cu.length, out = new Uint8Array(n + 16), d = new DataView(out.buffer);
+    out.set(cu); d.setUint32(8, (n + 16 - 4) / 2, true);
+    out.set([0x07, 0x10, 0x41, 0x00, 0x08, 0, 0, 0], n); d.setUint32(n + 8, mau >>> 0, true); d.setUint32(n + 12, 0, true);
+    return out.buffer;
+  }
   // điểm đặt chữ: "bottom-left", "center", "top-right"… → mã căn lề DGN (LT 0, LC 1, LB 2, CT 6, CC 7, CB 8, RT 12, RC 13, RB 14)
   function canLe(anchor) {
     const a = String(anchor || "bottom-left");
@@ -279,16 +288,18 @@
     const bang = await bangMau(cf, inf);
     const luc = Date.now();
     const U = (p) => [p[0] * uor + gx, p[1] * uor + gy];
-    const els = [], tk = { duong: 0, vung: 0, chu: 0, diem: 0, bo: 0 };
+    const els = [], tk = { duong: 0, vung: 0, chu: 0, diem: 0, bo: 0, to: 0 };
     for (const L of lop) {
       const o0 = { level: L.level || 64, color: mauGanNhat(L.mau, bang), weight: L.weight || 0, style: 0, luc, font: L.font || 1024 };
       const mauCache = new Map();
       for (const e of L.ents) {
         let o = o0;
-        if (e.level || e.mau || e.weight != null) {      // level gốc / màu / độ dày riêng của từng đối tượng (bản vẽ DGN, KML, hình vẽ)
+        if (e.level || e.mau || e.mauSo != null || e.weight != null || e.style) {   // level gốc / màu / độ dày / kiểu nét riêng từng đối tượng
           let c = o0.color;
-          if (e.mau) { if (!mauCache.has(e.mau)) mauCache.set(e.mau, mauGanNhat(e.mau, bang)); c = mauCache.get(e.mau); }
-          o = { ...o0, level: e.level || o0.level, color: c, weight: e.weight != null ? Math.max(0, Math.min(31, e.weight | 0)) : o0.weight };
+          if (e.mauSo != null) c = e.mauSo;               // số màu trong bảng màu (vd 0: trắng / đen theo nền)
+          else if (e.mau) { if (!mauCache.has(e.mau)) mauCache.set(e.mau, mauGanNhat(e.mau, bang)); c = mauCache.get(e.mau); }
+          o = { ...o0, level: e.level || o0.level, color: c, weight: e.weight != null ? Math.max(0, Math.min(31, e.weight | 0)) : o0.weight,
+            style: e.style >= 1 && e.style <= 7 ? e.style : o0.style };
         }
         const pts = (e.pts || []).filter((p) => isFinite(p[0]) && isFinite(p[1])).map(U);
         if (!pts.length) { tk.bo++; continue; }
@@ -305,7 +316,15 @@
           }
           if (ps.length === 2) { els.push(ptLine(ps[0], ps[1], { ...o, id: id++ })); tk.duong++; continue; }
           const dong = e.closed && ps.length >= 4 && ps.length <= 5000;
-          if (dong) { els.push(ptChuoi(ps, true, { ...o, id: id++ })); tk.vung++; continue; }
+          if (dong) {
+            let el = ptChuoi(ps, true, { ...o, id: id++ });
+            if (e.to) {                                     // vùng tô: { mauSo } hoặc { mau: "#rrggbb" }
+              let c = e.to.mauSo;
+              if (c == null) { if (!mauCache.has(e.to.mau)) mauCache.set(e.to.mau, mauGanNhat(e.to.mau, bang)); c = mauCache.get(e.to.mau); }
+              el = themTo(el, c); tk.to++;
+            }
+            els.push(el); tk.vung++; continue;
+          }
           for (let k = 0; k < ps.length - 1; k += 4999) { const seg = ps.slice(k, k + 5000); if (seg.length >= 2) els.push(seg.length === 2 ? ptLine(seg[0], seg[1], { ...o, id: id++ }) : ptChuoi(seg, false, { ...o, id: id++ })); }
           tk.duong++;
         }
@@ -386,15 +405,58 @@
     return { u8: cfbGhi(cf, data), thongKe: { ...tk, phanTu: els.length, luong: nhom.length, noiVao: trong.length ? 0 : 1, uor, goc: [gx, gy], idDau: id - els.length, idSau: id, batLv: [...batLv].sort((a, b) => a - b) } };
   }
 
+  // Kiểu nét DXF (tên LTYPE) → kiểu nét chuẩn DGN 0–7 gần nhất theo hình mẫu (DOT 1, DASHED 2, HIDDEN 5, CENTER 7…)
+  function kieuNetDgn(lt) {
+    const t = String(lt || "").toUpperCase();
+    if (!t || t === "CONTINUOUS" || t === "BYLAYER" || t === "BYBLOCK") return 0;
+    const iso = /^ACAD_ISO(\d\d)/.exec(t);
+    if (iso) return { "02": 2, "03": 3, "04": 4, "05": 6, "06": 6, "07": 1, "08": 7, "09": 7, "10": 4, "11": 4, "12": 6, "13": 6, "14": 6, "15": 6 }[iso[1]] || 2;
+    if (/^DOT/.test(t)) return 1;
+    if (/^HIDDEN/.test(t)) return 5;
+    if (/^CENTER/.test(t)) return 7;
+    if (/^DASHDOT|^BORDER/.test(t)) return 4;
+    if (/^PHANTOM|^DIVIDE/.test(t)) return 6;
+    return 2;
+  }
   // Lớp đang mở → dữ liệu ghi DGN (toạ độ VN-2000, mét: [Đông, Bắc]).
-  // Bản vẽ CAD cùng kinh tuyến trục: lấy thẳng toạ độ gốc trong file (không qua WGS84); KML/WGS84 hoặc khác KTT:
-  // đổi từ WGS84 bằng thuật toán của ứng dụng (VN.wgs84ToVn2000).
-  function lopRaDgn(f, ktt, levelGoc, toVn) {
+  // Bản vẽ CAD: lấy đối tượng gốc (cad.ents) — cùng kinh tuyến trục thì giữ nguyên toạ độ, khác thì đổi qua WGS84 bằng thuật toán
+  // của ứng dụng (VN.vn2000ToWgs84 rồi VN.wgs84ToVn2000). KML: đổi WGS84 → VN-2000.
+  // opt.kyHieu: giữ màu đang hiện (màu 7 → màu 0 của bảng màu DGN, cũng đổi theo nền), lực nét (khi đang bật Lực nét),
+  // kiểu nét, vùng tô (HATCH / SOLID đặc, DGN Fill); opt.boAn: bỏ lớp / level đang ẩn trong ☰ Lớp.
+  function lopRaDgn(f, ktt, levelGoc, toVn, opt = {}) {
     const ents = [];
-    if (f.cad && f.cad.opt && f.cad.opt.crs !== "wgs84" && Math.abs(f.cad.opt.lon0 - ktt) < 1e-9) {
-      const dao = f.cad.opt.crs === "vn2000-dao";
-      for (const e of f.cad.ents) ents.push({ t: e.t, pts: dao ? e.pts.map((p) => [p[1], p[0]]) : e.pts, closed: e.closed, text: e.text, h: e.h, rot: e.rot, anchor: e.anchor, level: levelGoc(e.layer) });
-      return { ents, nguon: "toạ độ gốc" };
+    if (f.cad && f.cad.opt && f.cad.ents) {
+      const co = f.cad.opt, cung = co.crs !== "wgs84" && Math.abs(co.lon0 - ktt) < 1e-9, dao = co.crs === "vn2000-dao";
+      const chuyen = cung ? null : VN.cadChuyen(co);
+      const P = cung ? (dao ? (p) => [p[1], p[0]] : (p) => p) : (p) => { const [lon, lat] = chuyen(p), r = toVn(lat, lon, 0, ktt); return [r[1], r[0]]; };
+      const kh = !!opt.kyHieu && !!f.lop && !!VN.lopFileMau;
+      const mauCua = (e, laTo) => {
+        const m = laTo && (e.fm || e.fm7) ? { layer: e.layer, m: e.fm, m7: e.fm7 } : e;
+        if (f.cd === "cad" && !(f.doi && f.doi[e.layer]) && m.m7) return { mauSo: 0 };
+        return { mau: VN.lopFileMau(f, m) };
+      };
+      for (const e of f.cad.ents) {
+        if (opt.boAn && f.an && f.an.has(e.layer)) continue;
+        if (e.fill && e.rings && !e.vien && f.hm === "an" && opt.boAn) continue;   // hatch đang tắt trên bản đồ
+        const base = { level: levelGoc(e.layer) };
+        if (kh) {
+          Object.assign(base, mauCua(e, false));
+          base.weight = !f.lwOn ? 0 : e.wt != null ? e.wt : e.lw > 25 ? Math.min(31, Math.round(2 * (e.lw / 25 - 1))) : 0;
+          const st = e.st || (e.dash ? kieuNetDgn(e.lt) : 0); if (st) base.style = st;
+        }
+        if (e.fill && e.rings && !e.vien) {               // HATCH / SOLID của DXF: vòng ngoài tô (nếu đặc), lỗ chỉ vẽ viền
+          for (const pg of VN.nhomVong(e.rings)) pg.forEach((r, k) => {
+            const o = Object.assign({ t: "line", closed: true, pts: r.map(P) }, base);
+            if (kh && e.solid && k === 0) o.to = mauCua(e, false);
+            ents.push(o);
+          });
+          continue;
+        }
+        const o = Object.assign({ t: e.t, pts: e.pts.map(P), closed: e.closed, text: e.text, h: e.h, rot: e.rot, anchor: e.anchor }, base);
+        if (kh && e.fill && e.vien) o.to = mauCua(e, true);   // DGN Fill: mặt màu tô, viền màu phần tử
+        ents.push(o);
+      }
+      return { ents, nguon: cung ? "toạ độ gốc" : "đổi qua WGS84" };
     }
     const vn = (c) => { const r = toVn(c[1], c[0], 0, ktt); return [r[1], r[0]]; };
     for (const ft of f.feats || []) {
@@ -411,7 +473,7 @@
       else if (g.type === "Polygon") for (const r of g.coordinates) ents.push({ t: "line", closed: true, pts: r.slice(0, -1).map(vn), level: lv, mau });
       else if (g.type === "MultiPolygon") for (const pg of g.coordinates) for (const r of pg) ents.push({ t: "line", closed: true, pts: r.slice(0, -1).map(vn), level: lv, mau });
     }
-    return { ents, nguon: f.cad ? "đổi qua WGS84" : "WGS84 → VN-2000" };
+    return { ents, nguon: "WGS84 → VN-2000" };
   }
 
   // Bảng Kết quả → lớp ghi DGN. rows: [{ name, x: Bắc, y: Đông }] (m) — toạ độ VN-2000 đúng như bảng, không tính lại.
@@ -449,7 +511,7 @@
     ].filter((L) => L.ents.length);
   }
 
-  Object.assign(VN, { cfbDoc, cfbGhi, ghiDgnV8, dgnMauGanNhat: mauGanNhat, dgnBangMau: bangMau, dgnDsLevel: dsLevel, dgnCanLe: canLe, dgnLopRaDgn: lopRaDgn, dgnKetQua: ketQuaRaDgn });
+  Object.assign(VN, { cfbDoc, cfbGhi, ghiDgnV8, dgnMauGanNhat: mauGanNhat, dgnBangMau: bangMau, dgnDsLevel: dsLevel, dgnCanLe: canLe, dgnLopRaDgn: lopRaDgn, dgnKetQua: ketQuaRaDgn, dgnThemTo: themTo, dgnKieuNet: kieuNetDgn });
 
   if (typeof document === "undefined") return;
 
@@ -550,7 +612,7 @@
     const lv = sd ? sd.levels : [];
     const opt = (chon) => lv.map((l) => `<option value="${l.id}" ${l.id === chon ? "selected" : ""}>${l.so}${l.ten && l.ten !== "Level " + l.so ? " · " + e(l.ten) : ""}</option>`).join("");
     const moc = kq && !!T.kq.moTa;                      // Quản lý mốc (mocdo.js) dùng chung chế độ Kết quả
-    for (const [id, hien] of [["dgn-mota-lop", !rieng], ["dgn-ktt-o", !rieng], ["dgn-lop", !rieng], ["dgn-giu-o", !rieng], ["dgn-mota-kq", kq && !moc], ["dgn-mota-moc", moc], ["dgn-mota-hinh", hinh], ["dgn-kq", rieng]]) if ($(id)) $(id).hidden = !hien;
+    for (const [id, hien] of [["dgn-mota-lop", !rieng], ["dgn-ktt-o", !rieng], ["dgn-lop", !rieng], ["dgn-giu-o", !rieng], ["dgn-kh-o", !rieng], ["dgn-an-o", !rieng], ["dgn-mota-kq", kq && !moc], ["dgn-mota-moc", moc], ["dgn-mota-hinh", hinh], ["dgn-kq", rieng]]) if ($(id)) $(id).hidden = !hien;
     if (rieng) {
       if (kq) veKq(lv, opt); else veHinh(lv, opt);
       $("dgn-xuat").disabled = !sd || rong() || T.dang;
@@ -645,7 +707,7 @@
       const lop = [], nguon = [];
       for (const f of ds) {
         const sel = document.querySelector(`[data-dgn-lv="${CSS.escape(f.id)}"]`);
-        const r = lopRaDgn(f, ktt, levelGoc, VN.wgs84ToVn2000);
+        const r = lopRaDgn(f, ktt, levelGoc, VN.wgs84ToVn2000, { kyHieu: $("dgn-giu-kh") ? $("dgn-giu-kh").checked : true, boAn: $("dgn-bo-an") ? $("dgn-bo-an").checked : true });
         lop.push({ ten: f.name, mau: f.mau, level: sel ? Number(sel.value) : 1, ents: r.ents });
         nguon.push(`${f.name}: ${r.nguon}`);
       }
@@ -656,7 +718,7 @@
       VN.download(ten, kq.u8, "application/octet-stream");
       const k = kq.thongKe;
       tt.textContent = `Đã xuất ${ten}: ${k.phanTu.toLocaleString("vi-VN")} phần tử (${k.duong.toLocaleString("vi-VN")} đường, ${k.vung.toLocaleString("vi-VN")} vùng, ` +
-        `${k.chu.toLocaleString("vi-VN")} chữ, ${k.diem.toLocaleString("vi-VN")} điểm) · VN-2000 KTT ${ktt}° · seed ${T.seed.ten}. ${nguon.join("; ")}.` + ghiChuBat(k);
+        `${k.chu.toLocaleString("vi-VN")} chữ, ${k.diem.toLocaleString("vi-VN")} điểm${k.to ? `, ${k.to.toLocaleString("vi-VN")} vùng tô` : ""}) · VN-2000 KTT ${ktt}° · seed ${T.seed.ten}. ${nguon.join("; ")}.` + ghiChuBat(k);
     } catch (err) { tt.textContent = "⚠ Không xuất được: " + ((err && err.message) || err); }
     T.dang = false; veDlg(true);
   }

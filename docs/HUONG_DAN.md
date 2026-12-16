@@ -355,6 +355,13 @@ Mục **Lớp từ file** trong bảng điều khiển: bấm **Thêm file KML, 
 - **Xuất DGN**: nút **⬇ Xuất … lớp ra DGN V8 (theo file seed)** dưới danh sách lớp ghi mọi lớp KML / DWG / DXF / DGN
   đang mở (trừ ảnh trực giao) vào bản sao file seed MicroStation V8 — chọn kinh tuyến trục và level cho từng lớp;
   bản vẽ CAD cùng kinh tuyến trục giữ nguyên toạ độ gốc, lớp KML đổi WGS84 → VN-2000 bằng thuật toán của ứng dụng.
+  Ô **giữ màu, lực nét, kiểu nét, vùng tô** (bật sẵn): bản vẽ DWG / DXF / DGN xuất đúng **màu đang hiện trên bản đồ**
+  (màu gần nhất trong bảng màu của seed; màu 7 / màu 0 trắng – đen ghi thành màu 0, MicroStation cũng đổi theo nền),
+  **lực nét** (khi đang bật ô *Lực nét*; DXF 0,50 mm → lực nét 2, 1,00 mm → 6), **kiểu nét** (DGN giữ kiểu 1–7; DXF đổi
+  sang kiểu chuẩn gần nhất: DOT → 1, DASHED → 2, DASHDOT → 4, HIDDEN → 5, PHANTOM → 6, CENTER → 7) và **vùng tô**
+  (DGN Fill, HATCH / SOLID đặc của DXF → Shape có tô; hatch mẫu chỉ xuất đường biên; lỗ trong hatch xuất thành viền).
+  Bỏ chọn: mỗi lớp một màu như trước. Ô **Bỏ các lớp / level đang ẩn trong ☰ Lớp** (bật sẵn): chỉ xuất phần đang thấy.
+  Bản vẽ khác kinh tuyến trục giờ cũng xuất từ đối tượng gốc (đổi qua WGS84) nên nét đứt, hatch không bị cắt vụn.
 - **File DWG**: lần đầu mở, ứng dụng tải bộ đọc **LibreDWG** (thư viện GNU, giấy phép GPL; bản WebAssembly
   *@mlightcad/libredwg-web 0.9.4*) từ CDN jsDelivr — khoảng 8 MB, cần mạng; trình duyệt lưu lại cho các lần sau.
   File DWG vẫn chỉ xử lý trên máy bạn. Nếu LibreDWG không đọc được một file, mở file trong AutoCAD, *Save As* kiểu
