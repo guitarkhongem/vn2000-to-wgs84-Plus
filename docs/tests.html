@@ -35,7 +35,7 @@
 <script src="js/mymaps.js?v=2026.12.12b"></script>
 <script src="js/strava.js?v=2026.12.12b"></script>
 <script src="js/sosanhbase.js?v=2026.12.16e"></script>
-<script src="js/tracdia.js?v=2026.12.16b"></script>
+<script src="js/tracdia.js?v=2026.12.16c"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -1171,6 +1171,32 @@ testAsync("Trắc địa: bề mặt từ điểm đo (lưới tam giác như Vo
   eq([d.muc[0].w, d.muc[0].h], [240, 240], "lưới 0,5 m"); eq(d.bao.length, 4, "bao lồi 4 đỉnh");
   const r = await VN.tdgTinhKhoiLuong({ dem: d, vungVn: d.bao, li: 0, chuan: { kieu: "co", z0: 400 } });
   near(r.Vdao / (Math.PI * 900 * 6 / 3) - 1, 0, 0.03, "ụ hình nón ~5 655 m³ (TIN từ 3 000 điểm)"); near(r.Vdap, 0, 1e-6, "không đắp");
+});
+
+test("Trắc địa: lý trình, diện tích mặt cắt, trạm mặt cắt dọc tuyến", () => {
+  eq([VN.tdgLyTrinh(0), VN.tdgLyTrinh(10), VN.tdgLyTrinh(1250.5), VN.tdgLyTrinh(2005)], ["Km0+000", "Km0+010", "Km1+250,5", "Km2+005"], "lý trình");
+  // d = [2, 2, −2, −2] bước 1: đào = 2 + 0,5 = 2,5; đắp = 0,5 + 2 = 2,5; NaN bỏ qua
+  const a = VN.tdgDienTichMatCat([2, 2, -2, -2, NaN, 5], 1);
+  near(a.dao, 2.5, 1e-12, "đào"); near(a.dap, 2.5, 1e-12, "đắp"); near(a.rong, 3, 1e-12, "bề rộng có số liệu");
+  // tuyến chữ L: 0→(0,30) Đông, rồi (0,30)→(40,30) Bắc; kc 10 → 0, 10, 20, 30 (đỉnh, phân giác), 40, 50, 60, 70
+  const { L, tram } = VN.tdgTramTuyen([[0, 0], [0, 30], [40, 30]], 10);
+  eq([L, tram.length], [70, 8], "dài 70 m, 8 mặt cắt");
+  near(tram[1].Y, 10, 1e-9, "trạm 10 m"); near(tram[5].X, 20, 1e-9, "trạm 50 m trên đoạn 2"); near(tram[5].Y, 30, 1e-9, "trạm 50 m Y");
+  near(tram[1].nX, -1, 1e-9, "pháp tuyến phải khi đi về Đông là hướng Nam"); near(tram[3].nX, -Math.SQRT1_2, 1e-9, "đỉnh gãy: phân giác");
+});
+test("Trắc địa: kiểm tra DEM theo Điều 9 TT 07/2021, chuỗi CM / FLSM, đọc PLY", () => {
+  const tk = VN.tdgThongKeKiemTra([0.1, -0.1, 0.2, -0.2, 0.45, NaN], 0.25);
+  eq([tk.n, tk.vuot, tk.n70], [5, 0, 1], "đếm"); near(tk.m, Math.sqrt((0.01 + 0.01 + 0.04 + 0.04 + 0.2025) / 5), 1e-12, "m = √([vv]/n)");
+  eq([tk.dat.m, tk.dat.gh, tk.dat.ty], [true, true, false], "m = 0,246 ≤ 0,25 đạt; 1/5 = 20 % điểm trong 70–100 % Δ > 10 % không đạt");
+  const c = VN.tdgTongChuoi([{ Vdao: 100, Vdap: 10 }, { Vdao: 20, Vdap: 60 }], { Vdao: 50, Vdap: 0 });
+  eq([c.cm.dao, c.cm.dap, c.netCM, c.netF], [120, 70, -50, -50], "CM cộng dồn, thuần bằng FLSM"); eq(c.lechTD, 0, "δ = 0");
+  const ply = "ply\nformat ascii 1.0\ncomment thu\nelement vertex 2\nproperty double x\nproperty double y\nproperty float z\nend_header\n546243.5 1842173.7 10.5\n546252.31 1842131.17 11\n";
+  const p = VN.tdgDocPly(new TextEncoder().encode(ply).buffer);
+  eq(p.n, 2, "PLY ascii"); near(p.X[0], 1842173.7, 1e-6, "y PLY → X Bắc"); near(p.Y[1], 546252.31, 1e-6, "x PLY → Y Đông");
+  const h = new TextEncoder().encode("ply\nformat binary_little_endian 1.0\nelement vertex 2\nproperty float nx\nproperty double x\nproperty double y\nproperty double z\nelement face 0\nproperty list uchar int vertex_indices\nend_header\n");
+  const buf = new ArrayBuffer(h.length + 2 * 28), dv = new DataView(buf); new Uint8Array(buf).set(h);
+  [[546243.5, 1842173.7, 10.5], [546252.31, 1842131.17, 11]].forEach(([x, y, z], i) => { const q = h.length + i * 28; dv.setFloat32(q, 0, true); dv.setFloat64(q + 4, x, true); dv.setFloat64(q + 12, y, true); dv.setFloat64(q + 20, z, true); });
+  const b = VN.tdgDocPly(buf); near(b.X[1], 1842131.17, 1e-6, "PLY nhị phân"); near(b.Z[0], 10.5, 1e-6, "z");
 });
 
 Promise.all(choTest).then(() => {

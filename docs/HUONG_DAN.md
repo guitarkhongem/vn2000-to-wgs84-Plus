@@ -547,7 +547,7 @@ Trang không chứa dữ liệu: hồ sơ nằm trong kho GitHub **riêng tư** 
 
 ## 14. Công cụ trắc địa (khối lượng, bài toán, công thức)
 
-Bấm biểu tượng **📐 Trắc địa**. Có ba thẻ; kết quả nào cũng kèm **công thức và số thay vào** (hiển thị bằng KaTeX —
+Bấm biểu tượng **📐 Trắc địa**. Có năm thẻ (⛏ Khối lượng, ⇄ So DEM, ✂ Mặt cắt, 🎯 Kiểm tra DEM, 📐 Bài toán); kết quả nào cũng kèm **công thức và số thay vào** (hiển thị bằng KaTeX —
 cần mạng lần đầu để tải; không tải được thì công thức hiện dạng chữ).
 
 **⛏ Khối lượng** — khối lượng đào / đắp trong một vùng so với một mặt chuẩn, từ **DEM** đã mở ở mục *Lớp file*:
@@ -599,12 +599,23 @@ Mục *Sai số độ cao DEM, thể trọng, hệ số nở rời* (không bắ
 lưới (như `griddata` "linear" của Matlab). File nhận:
 - **TXT / CSV / XYZ / DAT** — mỗi dòng có X (Bắc), Y (Đông), Z; tên điểm, mã điểm, thứ tự Đông trước Bắc (file .dat máy đo),
   dấu phẩy thập phân đều tự nhận; dòng không đọc được bị bỏ và báo số dòng.
-- **LAS 1.0–1.4** không nén (định dạng điểm 0–10). Ô *chỉ lấy điểm mặt đất (lớp 2)* bật sẵn — nên lọc địa vật trước (DEM
-  mặt đất). LAZ: giải nén thành LAS trước (LAStools *laszip*, CloudCompare, PDAL).
+- **LAS 1.0–1.4** (định dạng điểm 0–10) và **LAZ** (LAS nén — giải nén ngay trên máy bằng **laz-perf** WebAssembly,
+  Apache-2.0, tải từ jsDelivr lần đầu; file ≤ 1,5 GB). Ô *chỉ lấy điểm mặt đất (lớp 2)* bật sẵn — nên lọc địa vật trước.
+- **PLY** ascii hoặc nhị phân (phần tử vertex x, y, z; x = Đông, y = Bắc — tự nhận nếu ngược). Toạ độ phải là VN-2000 gốc —
+  nếu phần mềm đã *dời gốc* (global shift) khi xuất, ứng dụng báo để xuất lại.
 Toạ độ theo kinh tuyến trục đang chọn ở mục 🧭 Chuyển đổi. *Cỡ ô lưới* tự động theo mật độ điểm (hoặc chọn 0,1 … 10 m);
 *Cạnh tam giác dài nhất* để bỏ các tam giác bắc ngang chỗ không có điểm. Bề mặt dựng xong có trong các danh sách DEM, kèm
 vùng tính **bao lồi điểm đo**; dùng như DEM: khối lượng so với mặt chuẩn, hoặc so 2 bề mặt (hai lần đo, hiện trạng – tham chiếu).
 Điểm chỉ đọc trên máy. Thư viện lưới tam giác **Delaunator 5.1.0** (ISC, Mapbox) tải từ jsDelivr khi dùng lần đầu.
+
+**⇄ So DEM — chuỗi nhiều lần đo** (khung *📅 Chuỗi nhiều lần đo* trong thẻ ⇄): tích chọn ≥ 3 DEM / bề mặt, xếp theo thứ tự
+thời gian (⬆ ⬇), bấm *Tính chuỗi*:
+- **CM** (cộng dồn) — trừ từng cặp lần đo liên tiếp (kỳ 1, kỳ 2…) rồi cộng hạ thấp / bồi của các kỳ: thấy cả chỗ đào rồi
+  lấp lại giữa các kỳ.
+- **FLSM** (đầu – cuối) — chỉ trừ lần đầu với lần cuối: ít cộng dồn sai số DEM khi không có đào lấp lặp lại.
+- Bảng từng kỳ + hai cách tính, phần *CM − FLSM* (khối lượng đào rồi lấp lại), **độ khớp thay đổi thuần δ** giữa hai cách
+  (về lý thuyết bằng nhau — δ lớn là dấu hiệu DEM lệch nhau). Bấm một kỳ → xem phân vùng của kỳ đó trên bản đồ.
+  Theo Wen Y., Yao X. và cs. (2026), *Remote Sensing* 18(4):654.
 
 **⇄ So 2 DEM** — hai lần bay trước / sau cùng một khu (khai thác mỏ, san lấp, sạt lở): Δz = z<sub>trước</sub> − z<sub>sau</sub>;
 phần **hạ thấp** (đào, mất đi) và **bồi thêm** (đắp, đổ thải). Hai DEM có thể khác kinh tuyến trục, khác cỡ ô — DEM sau
@@ -612,6 +623,26 @@ phần **hạ thấp** (đào, mất đi) và **bồi thêm** (đắp, đổ th�
 hình vẽ, ranh thửa hoặc *toàn bộ DEM trước* (chỗ DEM sau không có số liệu bỏ qua, báo % thiếu). Với chuỗi nhiều lần bay,
 có thể trừ từng cặp liên tiếp rồi cộng dồn (CM) hoặc trừ lần đầu – lần cuối (FLSM) — *Wen, Yao và cs., Remote Sensing
 18(4):654, 2026*: cộng dồn bắt được đào – lấp lặp lại, đầu – cuối ít cộng dồn sai số DEM.
+
+**✂ Mặt cắt** — cắt DEM theo một **tuyến** (đường vẽ ở mục ✏️ Vẽ hình, hoặc bấm **〰 Vẽ tuyến** rồi chạm từ đầu tới cuối
+tuyến): chọn bề mặt, so với **cao trình cố định** hoặc **bề mặt khác** (lần đo sau), khoảng cách mặt cắt (5 … 50 m — TT 34/2018:
+tối đa 10 m với bản đồ 1/500, 20 m với 1/1000) và bề rộng mỗi bên tuyến, bấm *Cắt mặt cắt*:
+- **Trắc dọc** dọc tuyến (nâu: mặt đất; đỏ đứt: cao trình; xanh: bề mặt sau; tô đỏ đào / xanh đắp).
+- **Mặt cắt ngang** vuông góc tuyến (tại đỉnh gãy lấy phân giác), vẽ từ trái sang phải theo hướng tuyến; diện tích đào / đắp
+  từng mặt cắt tính tuyến tính từng đoạn, cắt đúng chỗ Δz = 0; bấm hàng hoặc ◀ ▶ để xem từng mặt cắt (tô đỏ trên bản đồ).
+- **Khối lượng** đào / đắp theo Điều 12 TT 34/2018/TT-BCT từ diện tích các mặt cắt, **đối chiếu** với phương pháp lưới ô trên
+  đúng dải giới hạn bởi hai đầu các mặt cắt (% lệch).
+- ⬇ CSV mặt cắt (lý trình, toạ độ tim, diện tích đào / đắp, cos tim); **➜ Đưa sang bài toán Mặt cắt** để thử công thức khác
+  (lăng trụ, trung bình).
+
+**🎯 Kiểm tra DEM** — so độ cao DEM với **điểm đo kiểm tra** ngoài thực địa (các điểm có H ở bảng Kết quả, hoặc file TXT / CSV /
+DAT X Y Z theo kinh tuyến trục đang chọn) theo **Điều 9 khoản 1 điểm đ, e, g TT 07/2021/TT-BTNMT** (VBHN 104/2026):
+- số chênh vᵢ = Z<sub>DEM</sub> − Z<sub>đo</sub> (DEM lấy song tuyến ở mức chi tiết nhất), **sai số trung phương** m = √([vv]/n) so với
+  Bảng 3 (chọn khoảng cao đều 0,5 / 1 / 2,5 / 5 m → 0,125 / 0,25 / 0,80 / 1,70 m);
+- **sai số giới hạn** Δ = 2·m<sub>cp</sub>: không điểm nào vượt; **số điểm có |v| trong 70–100 % Δ ≤ 10 %**; số trung bình v̄ cho biết
+  DEM có lệch hệ thống không. Mỗi tiêu chí ghi ✓ đạt / ✗ không đạt.
+- Điểm trên bản đồ: xanh lá |v| ≤ m<sub>cp</sub>, cam ≤ Δ, đỏ > Δ (bấm điểm xem số chênh); bảng 30 điểm chênh nhiều nhất; ⬇ CSV.
+- Nút **Dùng m làm σh** đưa sai số trung phương vừa kiểm tra vào ô *Sai số độ cao DEM* để ước sai số khối lượng.
 
 **📐 Bài toán** — nhập toạ độ VN-2000 (X = Bắc, Y = Đông) hoặc chọn điểm từ bảng Kết quả; góc nhập dạng
 `125°30'15"`, `125 30 15,5` hoặc độ thập phân:
@@ -665,7 +696,8 @@ của ngành và đơn vị.
 | Mốc trong *Quản lý mốc* | **Người dùng nhập** (gõ tay, file, bảng Kết quả), **GPS của thiết bị** hoặc **chọn trên bản đồ** — nguồn toạ độ ghi theo từng mốc (ô *Nguồn toạ độ*); cách tổ chức tham khảo trang *Mốc đo* của **App ĐĐBĐ** (TS. Nguyễn Tuấn Anh; tài liệu hội thảo App ĐĐBĐ đăng trên makeinvietnam.mic.gov.vn) | Chỉ lưu trên máy người dùng. Biểu tượng tam giác trong file KML là biểu tượng *shapes/triangle* có sẵn của Google Earth (maps.google.com/mapfiles/kml). Mục 12 |
 | Lộ trình trong *Ghi lộ trình* | **GPS của thiết bị** người dùng (Geolocation API của trình duyệt, độ chính xác cao), hoặc **file GPX / KML của người dùng** (nút *Nhập GPX, KML* — vd file *Export GPX* của Strava, GPSLogger) | Chỉ lưu trên máy người dùng; chỉ ra ngoài khi người dùng bấm Gửi (qua Gmail / Zalo họ chọn). Mục 13 |
 | Hoạt động trong mục *Hoạt động Strava* (chỉ chủ ứng dụng) | **Strava** — Strava API v3 (`/athlete/activities`, `/activities/{id}/streams`), dữ liệu của chính tài khoản đã kết nối; đăng nhập OAuth 2 của Strava | Theo Strava API Agreement và API Policy: chỉ hiển thị cho chính người kết nối, không lưu / tích luỹ toạ độ; liên kết về Strava ghi *View on Strava* (Strava API Brand Guidelines). Mục 13 |
-| Công thức của mục 📐 Trắc địa | **Trần Trung Anh (2024), Chuyên đề 1 và 2** (phương pháp tính khối lượng; VolMining — lưới tam giác, nội suy tuyến tính tại tâm ô, bảng TT/X/Y/Zht/Ztc/Vi), ĐH Mỏ - Địa chất; Ghilani C.D., Wolf P.R., *Elementary Surveying: An Introduction to Geomatics* (Pearson); Porta J.M., Thomas F. (2009) — công thức Tienstra, J. Surv. Eng. 135(4); **Trần Trung Anh (2024)** — thuật toán khối lượng lưới ô vuông (VolMining), ĐH Mỏ - Địa chất; **Thông tư 34/2018/TT-BCT** (mặt cắt, thể trọng, hệ số nở rời); **Thông tư 07/2021/TT-BTNMT** (VBHN 104/2026) Bảng 3 sai số độ cao DEM; Yılmaz N. (2018) FIG Congress; Wen Y., Yao X. và cs. (2026) *Remote Sensing* 18(4):654. Hiển thị công thức: **KaTeX 0.16.47** (MIT) tải từ jsDelivr; lưới tam giác từ điểm đo: **Delaunator 5.1.0** (ISC, Mapbox) tải từ jsDelivr | Mục 14 |
+| Công thức của mục 📐 Trắc địa | **Trần Trung Anh (2024), Chuyên đề 1 và 2** (phương pháp tính khối lượng; VolMining — lưới tam giác, nội suy tuyến tính tại tâm ô, bảng TT/X/Y/Zht/Ztc/Vi), ĐH Mỏ - Địa chất; Ghilani C.D., Wolf P.R., *Elementary Surveying: An Introduction to Geomatics* (Pearson); Porta J.M., Thomas F. (2009) — công thức Tienstra, J. Surv. Eng. 135(4); **Trần Trung Anh (2024)** — thuật toán khối lượng lưới ô vuông (VolMining), ĐH Mỏ - Địa chất; **Thông tư 34/2018/TT-BCT** (mặt cắt, thể trọng, hệ số nở rời); **Thông tư 07/2021/TT-BTNMT** (VBHN 104/2026) Bảng 3 sai số độ cao DEM; Yılmaz N. (2018) FIG Congress; Wen Y., Yao X. và cs. (2026) *Remote Sensing* 18(4):654. Hiển thị công thức: **KaTeX 0.16.47** (MIT) tải từ jsDelivr; lưới tam giác từ điểm đo: **Delaunator 5.1.0** (ISC, Mapbox) tải từ jsDelivr; giải nén LAZ: **laz-perf 0.0.7** (Apache-2.0, Hobu Inc.) tải từ jsDelivr | Mục 14 |
+| Điểm kiểm tra DEM | **Điểm đo của chính người dùng** (bảng Kết quả hoặc file) — chỉ đọc trên máy | Mục 14 |
 | Bề mặt từ điểm đo / đám mây điểm | **File của chính người dùng** (TXT, CSV, XYZ, DAT, LAS) — chỉ đọc trên máy | Mục 14 |
 | Công thức chuyển đổi | Trần Trung Anh, Quách Mạnh Tuấn — *Công tác tính chuyển toạ độ trong công nghệ máy bay không người lái có định vị tâm chụp chính xác*, Hội nghị KH Quốc gia về Công nghệ Địa không gian | |
 
