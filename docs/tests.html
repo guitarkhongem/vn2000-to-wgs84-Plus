@@ -10,6 +10,7 @@
   #summary { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/delaunator@5.1.0/delaunator.min.js"></script>
 <script src="js/converter.js?v=2026.12.12b"></script>
 <script src="js/parse.js?v=2026.12.12b"></script>
 <script src="js/geo.js?v=2026.12.12b"></script>
@@ -34,7 +35,7 @@
 <script src="js/mymaps.js?v=2026.12.12b"></script>
 <script src="js/strava.js?v=2026.12.12b"></script>
 <script src="js/sosanhbase.js?v=2026.12.16e"></script>
-<script src="js/tracdia.js?v=2026.12.16a"></script>
+<script src="js/tracdia.js?v=2026.12.16b"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -1101,6 +1102,75 @@ testAsync("Trắc địa: khối lượng từ DEM — mặt phẳng qua mép, h
   const B = demGia(Yb - 110, Xb + 110, 440, 440, 0.5, 105.75, (N, E) => { const [a, b] = VN.vn2000ToWgs84(N, E, 0, 105.75), [Xa, Ya] = VN.wgs84ToVn2000(a, b, 0, 106.25); return f(Xa, Ya) - ho(Xa, Ya); });
   const r2 = await VN.tdgTinhKhoiLuong({ dem: A, dem2: B, vungVn: vung, li: 0 });
   near(r2.Vdao / (600 * Math.PI) - 1, 0, 2e-3, "khối lượng hạ thấp giữa 2 DEM"); eq(r2.trong, 0, "không thiếu số liệu");
+});
+
+test("Trắc địa: phân cấp đào / đắp theo biểu đồ tần suất 1 cm, khối lượng từng cấp, phương pháp đường đồng mức", () => {
+  // bán cầu R = 200 m trên mặt chuẩn 50 m: đào 0…150 m (phần nhô), đắp 0…50 m (phần thấp hơn chuẩn)
+  const R = 200, n = 404, v = new Float32Array(n * n), x0 = -n / 2;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + i + 0.5, y = x0 + j + 0.5, r2 = x * x + y * y; v[j * n + i] = r2 < R * R ? Math.sqrt(R * R - r2) : 0; }
+  const acc = VN.tdgQuetO({ v, w: n, h: n }, 0, 0, [[0, 0], [n, 0], [n, n], [0, n]], { p0: 50, pc: 0, pr: 0 }, VN.tdgKhoiTao(true));
+  const pc = VN.tdgPhanCap(acc, VN.tdgBuocTuDong(Math.max(acc.dMax, -acc.dMin)), 1);
+  eq(pc.buoc, 25, "bước tự động 150 m / 6 cấp");
+  near(pc.dao.reduce((s, c) => s + c.V, 0), acc.dao, 1e-3 * acc.dao, "tổng các cấp đào = khối lượng đào");
+  near(pc.dap.reduce((s, c) => s + c.V, 0), acc.dap, 1e-6 * acc.dap, "tổng các cấp đắp = khối lượng đắp");
+  eq(pc.dao.reduce((s, c) => s + c.n, 0) + pc.dap.reduce((s, c) => s + c.n, 0) + acc.nKhong, acc.co, "đủ ô");
+  eq([pc.dao.length, pc.dap.length], [6, 2], "6 cấp đào, 2 cấp đắp");
+  // cấp đắp 25–50 m: ô có z ∈ (0, 25] gồm vành ngoài bán cầu và mọi ô z = 0 (ngoài bán cầu, Δz = −50)
+  const dm = VN.tdgTheTichDongMuc(acc, 5, 1), dm1 = VN.tdgTheTichDongMuc(acc, 1, 1);
+  near(dm.dao.V / acc.dao - 1, 0, 3e-3, "đường đồng mức h = 5 m"); near(dm1.dao.V / acc.dao - 1, 0, 2e-4, "h = 1 m sát hơn");
+  // lưới ô vuông 4 góc: mặt phẳng h = 2 m → V = 4 ô × L²/4 × 4h
+  const nut = new Float64Array(9).fill(2);
+  const g4 = VN.tdgLuoi4Goc(nut, 3, 3, 10); eq([g4.so, g4.dao, g4.dap], [4, 800, 0], "4 góc");
+});
+test("Trắc địa: đường đồng mức (marching squares) nối thành vòng kín, điểm trong đa giác", () => {
+  const w = 61, h = 61, g = new Float32Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) g[j * w + i] = 30 - Math.hypot(i + 0.5 - 30.5, j + 0.5 - 30.5);   // nón cao 30
+  const ds = VN.tdgDongMuc(g, w, h, 10);
+  eq(ds.length, 1, "một đường"); const L = ds[0];
+  near(Math.hypot(L[0][0] - L[L.length - 1][0], L[0][1] - L[L.length - 1][1]), 0, 1e-9, "khép kín");
+  near(Math.max(...L.map(([x, y]) => Math.abs(Math.hypot(x - 30.5, y - 30.5) - 20))), 0, 0.15, "bán kính 20");
+  eq([VN.tdgTrongDaGiac([[0, 0], [0, 10], [10, 10], [10, 0]], 5, 5), VN.tdgTrongDaGiac([[0, 0], [0, 10], [10, 10], [10, 0]], 11, 5)], [true, false], "trong / ngoài");
+});
+test("Trắc địa: đọc file điểm (TXT có tên, DAT máy đo Đông trước Bắc, phẩy thập phân) và LAS 1.2", () => {
+  const a = VN.tdgDocDiemChu("# danh sach\n1 1842173.70 546243.50 10.5\n2 1842131.17 546252.31 11\nxx loi\n3 1842104.21 546211.86 9.75\n");
+  eq([a.n, a.loi, a.dao], [3, [4], false], "tên X Y Z"); near(a.Z[2], 9.75, 1e-6, "Z");
+  const b = VN.tdgDocDiemChu("P1,,546243.500,1842173.700,10.500\nP2,,546252.310,1842131.170,11.000\nP3,,546211.860,1842104.210,9.750\n");
+  eq([b.n, b.dao], [3, true], ".dat Đông trước Bắc"); near(b.X[0], 1842173.7, 1e-6, "X = Bắc"); near(b.Y[0], 546243.5, 1e-6, "Y = Đông");
+  const c = VN.tdgDocDiemChu("1842173,70 546243,50 10,5\n1842131,17 546252,31 11\n1842104,21 546211,86 9,75");
+  near(c.Y[1], 546252.31, 1e-6, "phẩy thập phân");
+  // LAS 1.2, định dạng điểm 1 (28 byte), 2 điểm: lớp 2 và lớp 5
+  const off = 227, len = 28, buf = new ArrayBuffer(off + 2 * len), dv = new DataView(buf);
+  "LASF".split("").forEach((ch, i) => dv.setUint8(i, ch.charCodeAt(0)));
+  dv.setUint8(24, 1); dv.setUint8(25, 2); dv.setUint16(94, 227, true); dv.setUint32(96, off, true); dv.setUint8(104, 1); dv.setUint16(105, len, true); dv.setUint32(107, 2, true);
+  [0.001, 0.001, 0.001].forEach((v, i) => dv.setFloat64(131 + 8 * i, v, true)); [546000, 1842000, 0].forEach((v, i) => dv.setFloat64(155 + 8 * i, v, true));
+  [[243500, 173700, 10500, 2], [252310, 131170, 11000, 5]].forEach(([x, y, z, k], i) => { const p = off + i * len; dv.setInt32(p, x, true); dv.setInt32(p + 4, y, true); dv.setInt32(p + 8, z, true); dv.setUint8(p + 15, k); });
+  const dau = VN.tdgDocLasDau(new DataView(buf)); eq([dau.fmt, dau.n, dau.len], [1, 2, 28], "đầu LAS");
+  const X = new Float64Array(2), Y = new Float64Array(2), Z = new Float32Array(2), C = new Uint8Array(2);
+  VN.tdgDocLasDiem(dau, buf.slice(off), X, Y, Z, C, 0);
+  near(X[0], 1842173.7, 1e-6, "LAS Y = Bắc"); near(Y[1], 546252.31, 1e-6, "LAS X = Đông"); eq([...C], [2, 5], "lớp điểm");
+  dv.setUint8(104, 0x81); let loi = ""; try { VN.tdgDocLasDau(new DataView(buf)); } catch (e) { loi = e.message; }
+  eq(/LAZ/.test(loi), true, "LAZ báo giải nén");
+});
+test("Trắc địa: tô lưới tam giác (TIN) tuyến tính, mặt cắt công thức lăng trụ", () => {
+  // 2 tam giác phủ ô vuông 0–4, z = 1 + 2x + 3y
+  const px = Float64Array.from([0, 4, 4, 0]), py = Float64Array.from([0, 0, 4, 4]), pz = Float32Array.from([1, 9, 21, 13]);
+  const v = VN.tdgToTin(px, py, pz, Uint32Array.from([0, 1, 2, 0, 2, 3]), 4, 4);
+  eq([...v].every((z, k) => Math.abs(z - (1 + 2 * ((k % 4) + 0.5) + 3 * (Math.floor(k / 4) + 0.5))) < 1e-4), true, "nội suy đúng mặt phẳng");
+  const r = VN.tdgMatCat([{ l: 0, S: 100 }, { l: 10, S: 150 }, { l: 20, S: 120 }, { l: 35, S: 60 }], null, "lt");
+  eq(r.doan.map((d) => d.ct), ["lt", "chop"], "lăng trụ cho bộ 3 cách đều, khoảng lẻ theo TT 34");
+  near(r.doan[0].V, (20 / 6) * (100 + 600 + 120), 1e-9, "D/6·(A1 + 4M + A2)");
+  near(VN.tdgMatCat([{ l: 0, S: 100 }, { l: 20, S: 50 }], null, "tb").V, 1500, 1e-9, "trung bình hai mặt cắt");
+});
+testAsync("Trắc địa: bề mặt từ điểm đo (lưới tam giác như VolMining) → khối lượng khớp lý thuyết", async () => {
+  // 3 000 điểm ngẫu nhiên trên mặt nón cụt: z = 400 + max(0, 6 − r/5) (ụ đất cao 6 m, bán kính 30 m) quanh (X0, Y0)
+  const X0 = 1842100, Y0 = 546200, n = 3000, X = new Float64Array(n), Y = new Float64Array(n), Z = new Float32Array(n);
+  let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < n; i++) { X[i] = X0 - 60 + 120 * rnd(); Y[i] = Y0 - 60 + 120 * rnd(); const r = Math.hypot(X[i] - X0, Y[i] - Y0); Z[i] = 400 + Math.max(0, 6 - r / 5); }
+  [[X0 + 60, Y0 - 60], [X0 + 60, Y0 + 60], [X0 - 60, Y0 + 60], [X0 - 60, Y0 - 60]].forEach(([a, b], k) => { X[k] = a; Y[k] = b; Z[k] = 400; });
+  const d = await VN.tdgDungBeMat({ X, Y, Z, n, ten: "thu", tong: n, loi: [] }, "0.5", "0", 106.25);
+  eq([d.muc[0].w, d.muc[0].h], [240, 240], "lưới 0,5 m"); eq(d.bao.length, 4, "bao lồi 4 đỉnh");
+  const r = await VN.tdgTinhKhoiLuong({ dem: d, vungVn: d.bao, li: 0, chuan: { kieu: "co", z0: 400 } });
+  near(r.Vdao / (Math.PI * 900 * 6 / 3) - 1, 0, 0.03, "ụ hình nón ~5 655 m³ (TIN từ 3 000 điểm)"); near(r.Vdap, 0, 1e-6, "không đắp");
 });
 
 Promise.all(choTest).then(() => {

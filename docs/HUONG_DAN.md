@@ -552,7 +552,8 @@ cần mạng lần đầu để tải; không tải được thì công thức h
 
 **⛏ Khối lượng** — khối lượng đào / đắp trong một vùng so với một mặt chuẩn, từ **DEM** đã mở ở mục *Lớp file*:
 
-1. Mở DEM (GeoTIFF độ cao một kênh — Metashape, Pix4D…; nên là DEM mặt đất đã lọc nhà cửa, cây cối) ở mục 10.
+1. Mở DEM (GeoTIFF độ cao một kênh — Metashape, Pix4D…; nên là DEM mặt đất đã lọc nhà cửa, cây cối) ở mục 10 — hoặc
+   **dựng bề mặt từ điểm đo / đám mây điểm** ngay trong thẻ (khung *📍 Bề mặt từ điểm đo*, xem dưới).
 2. Chọn **vùng tính**: bấm **⬠ Vẽ vùng** ngay trong thẻ (vẽ xong vùng được chọn sẵn), hoặc chọn một vùng đã vẽ ở mục 11,
    hoặc **ranh thửa ở bảng Kết quả** (các điểm nối theo thứ tự tên điểm).
 3. Chọn **mặt chuẩn**: *mặt phẳng qua mép vùng* (bình phương nhỏ nhất qua độ cao dọc ranh — hợp với đống vật liệu, hố
@@ -560,8 +561,23 @@ cần mạng lần đầu để tải; không tải được thì công thức h
    *trung bình* trên mép vùng.
 4. **Cỡ ô tính**: *Tự chọn* lấy mức chi tiết nhất mà vẫn ≤ 6 triệu ô; chọn mức thô hơn để tính nhanh vùng rộng.
 5. Bấm **Tính khối lượng** → bảng kết quả (khối lượng đào, đắp, chênh lệch, số ô, diện tích, cao độ thấp / cao nhất),
-   bản đồ chênh cao tô **đỏ = đào** (cao hơn mặt chuẩn), **xanh = đắp** (thấp hơn), nút ⤢ phóng tới vùng, 📋 sao chép,
-   ⬇ CSV.
+   nút ⤢ phóng tới vùng, 📋 sao chép, ⬇ CSV, và **phân vùng trên bản đồ**:
+   - Vùng tính tô theo **cấp chiều cao**: đỏ đậm dần = đào sâu dần (cos tự nhiên cao hơn mặt chuẩn), xanh đậm dần = đắp
+     dày dần; bảng các cấp ghi **diện tích và khối lượng từng cấp** (tính đúng tới từng ô DEM). *Phân cấp mỗi*: tự động
+     (≤ 6 cấp mỗi phía) hoặc chọn bước 0,05 m … 500 m.
+   - **Bấm hàng *Đào* hoặc *Đắp*** trong bảng kết quả (hoặc nút *Chỉ đào / Chỉ đắp*) → bản đồ chỉ hiện phần đó; **bấm một
+     cấp** trong bảng các cấp → chỉ cấp đó nổi màu, phần còn lại mờ; bấm lại để bỏ chọn.
+   - **Đường đồng mức**: *chênh cao Δz* (đường đen đứt đậm = **ranh giới đào – đắp**, Δz = 0; nhãn +5, −2… m) hoặc
+     *cos tự nhiên* (đường đồng mức cao độ DEM, nhãn cos).
+   - **Lưới ô vuông cos** (tự động hoặc 1 … 500 m, nút theo toạ độ VN-2000 chẵn): mỗi nút ghi **đào / đắp** (chiều cao
+     thi công), **TK** = cos mặt chuẩn / thiết kế, **TN** = cos tự nhiên — như bản vẽ san nền; phóng to bản đồ để thấy nhãn.
+     ⬇ *CSV lưới cos* xuất bảng TT, X, Y, Zht, Ztc, Vi như bảng kết quả của VolMining.
+   - **Bấm vào bất kỳ chỗ nào trong vùng tính** → ô thông tin (cột trái) ghi cos tự nhiên, cos mặt chuẩn, chiều cao đào /
+     đắp tại điểm và thuộc cấp nào.
+   - 👁 ẩn / hiện toàn bộ lớp phân vùng.
+   - **So sánh phương pháp** (theo Chuyên đề 1 — TS. Trần Trung Anh): lưới ô DEM, đường đồng mức
+     V = h·((S₀ + Sₙ)/2 + S₁ + … + Sₙ₋₁), lưới ô vuông thưa lấy giá trị tại tâm ô (như VolMining với Grid = L) và lưới
+     ô vuông 4 góc V = S/4·(h₁ + h₂ + h₃ + h₄), kèm % lệch.
 
 Cách tính (**phương pháp lưới ô vuông**): mỗi ô DEM có tâm nằm trong vùng là một lăng trụ đáy *a* (= cỡ ô²), cao
 Δz = z − z₀; V<sub>đào</sub> = a·Σ(Δz > 0), V<sub>đắp</sub> = a·Σ|Δz < 0| — như phần mềm *VolMining* của TS. Trần Trung Anh
@@ -577,6 +593,18 @@ Mục *Sai số độ cao DEM, thể trọng, hệ số nở rời* (không bắ
 - **Thể trọng nguyên khối D** (t/m³) → khối lượng đào tính bằng **tấn**; **hệ số nở rời K<sub>nr</sub>** → thể tích ở
   trạng thái nở rời (định nghĩa: Điều 3 Thông tư 34/2018/TT-BCT; lấy theo tài liệu cơ lý đá).
 - Dòng **sai lệch diện tích lưới ô** (N·a − S)/S cho biết lưới ô phủ vùng sát tới đâu (ô càng nhỏ càng sát).
+
+**📍 Bề mặt từ điểm đo / đám mây điểm** (khung ở đầu thẻ ⛏ và ⇄) — như phần mềm **VolMining** (TS. Trần Trung Anh,
+ĐH Mỏ - Địa chất): chọn file điểm → ứng dụng dựng **lưới tam giác** (Delaunay) rồi nội suy tuyến tính độ cao tại tâm từng ô
+lưới (như `griddata` "linear" của Matlab). File nhận:
+- **TXT / CSV / XYZ / DAT** — mỗi dòng có X (Bắc), Y (Đông), Z; tên điểm, mã điểm, thứ tự Đông trước Bắc (file .dat máy đo),
+  dấu phẩy thập phân đều tự nhận; dòng không đọc được bị bỏ và báo số dòng.
+- **LAS 1.0–1.4** không nén (định dạng điểm 0–10). Ô *chỉ lấy điểm mặt đất (lớp 2)* bật sẵn — nên lọc địa vật trước (DEM
+  mặt đất). LAZ: giải nén thành LAS trước (LAStools *laszip*, CloudCompare, PDAL).
+Toạ độ theo kinh tuyến trục đang chọn ở mục 🧭 Chuyển đổi. *Cỡ ô lưới* tự động theo mật độ điểm (hoặc chọn 0,1 … 10 m);
+*Cạnh tam giác dài nhất* để bỏ các tam giác bắc ngang chỗ không có điểm. Bề mặt dựng xong có trong các danh sách DEM, kèm
+vùng tính **bao lồi điểm đo**; dùng như DEM: khối lượng so với mặt chuẩn, hoặc so 2 bề mặt (hai lần đo, hiện trạng – tham chiếu).
+Điểm chỉ đọc trên máy. Thư viện lưới tam giác **Delaunator 5.1.0** (ISC, Mapbox) tải từ jsDelivr khi dùng lần đầu.
 
 **⇄ So 2 DEM** — hai lần bay trước / sau cùng một khu (khai thác mỏ, san lấp, sạt lở): Δz = z<sub>trước</sub> − z<sub>sau</sub>;
 phần **hạ thấp** (đào, mất đi) và **bồi thêm** (đắp, đổ thải). Hai DEM có thể khác kinh tuyến trục, khác cỡ ô — DEM sau
@@ -596,12 +624,16 @@ có thể trừ từng cặp liên tiếp rồi cộng dồn (CM) hoặc trừ l
 - **Khối lượng theo mặt cắt** (**Thông tư 34/2018/TT-BCT, Điều 12**): mỗi dòng một mặt cắt `[tên] lý trình diện_tích`
   (lý trình dạng `20`, `0+020` hoặc `Km1+250`); S<sub>nhỏ</sub>/S<sub>lớn</sub> ≤ 2/3 → V = h/3·(S₁ + S₂ + √(S₁S₂)), lớn hơn →
   V = h/2·(S₁ + S₂); khối ven rìa V = h′/3·S; cảnh báo khi các mặt cắt cách nhau quá 20 m (bản đồ 1/1000) / 10 m (1/500).
+  Ô *Công thức* chọn thêm **lăng trụ** V = D/6·(A₁ + 4M + A₂) (mặt cắt ngang — Chuyên đề 1, mục 1.3.3: mỗi bộ 3 mặt cắt cách
+  đều, mặt cắt giữa M; khoảng lẻ còn lại tính theo TT 34) hoặc trung bình hai mặt cắt.
 - **Đổi đơn vị góc**: độ phút giây ⇄ độ thập phân, radian, grad.
 
 Điểm mới tính được (giao hội, bài toán thuận) có nút **📍 Hiện trên bản đồ** và **➕ Đưa vào ô nhập toạ độ** (rồi bấm
 *Chuyển đổi* để có WGS84, xuất file…).
 
-Nguồn công thức: Ghilani C.D., Wolf P.R., *Elementary Surveying: An Introduction to Geomatics* (Pearson) — bài toán
+Nguồn công thức: Trần Trung Anh (2024), *Chuyên đề 1. Nghiên cứu lựa chọn phương pháp tính toán khối lượng khai thác mỏ
+bằng công nghệ UAV và công nghệ quét LiDAR mặt đất* và *Chuyên đề 2. Xây dựng module phần mềm tính toán khối lượng khai thác
+mỏ…* (VolMining), ĐH Mỏ - Địa chất — mặt cắt ngang, đường đồng mức, lưới ô vuông, đám mây điểm; Ghilani C.D., Wolf P.R., *Elementary Surveying: An Introduction to Geomatics* (Pearson) — bài toán
 thuận nghịch, giao hội, đo cao lượng giác, diện tích Gauss, lưới ô vuông; Porta J.M., Thomas F. (2009), *Concise Proof of
 Tienstra's Formula*, J. Surv. Eng. 135(4):170–172; Trần Trung Anh (2024), *Xây dựng thuật toán tính khối lượng khai thác
 mỏ từ đám mây điểm của LiDAR UAV*, ĐH Mỏ - Địa chất; Yılmaz N. (2018), *Volume Calculation Through Using Digital
@@ -633,7 +665,8 @@ của ngành và đơn vị.
 | Mốc trong *Quản lý mốc* | **Người dùng nhập** (gõ tay, file, bảng Kết quả), **GPS của thiết bị** hoặc **chọn trên bản đồ** — nguồn toạ độ ghi theo từng mốc (ô *Nguồn toạ độ*); cách tổ chức tham khảo trang *Mốc đo* của **App ĐĐBĐ** (TS. Nguyễn Tuấn Anh; tài liệu hội thảo App ĐĐBĐ đăng trên makeinvietnam.mic.gov.vn) | Chỉ lưu trên máy người dùng. Biểu tượng tam giác trong file KML là biểu tượng *shapes/triangle* có sẵn của Google Earth (maps.google.com/mapfiles/kml). Mục 12 |
 | Lộ trình trong *Ghi lộ trình* | **GPS của thiết bị** người dùng (Geolocation API của trình duyệt, độ chính xác cao), hoặc **file GPX / KML của người dùng** (nút *Nhập GPX, KML* — vd file *Export GPX* của Strava, GPSLogger) | Chỉ lưu trên máy người dùng; chỉ ra ngoài khi người dùng bấm Gửi (qua Gmail / Zalo họ chọn). Mục 13 |
 | Hoạt động trong mục *Hoạt động Strava* (chỉ chủ ứng dụng) | **Strava** — Strava API v3 (`/athlete/activities`, `/activities/{id}/streams`), dữ liệu của chính tài khoản đã kết nối; đăng nhập OAuth 2 của Strava | Theo Strava API Agreement và API Policy: chỉ hiển thị cho chính người kết nối, không lưu / tích luỹ toạ độ; liên kết về Strava ghi *View on Strava* (Strava API Brand Guidelines). Mục 13 |
-| Công thức của mục 📐 Trắc địa | Ghilani C.D., Wolf P.R., *Elementary Surveying: An Introduction to Geomatics* (Pearson); Porta J.M., Thomas F. (2009) — công thức Tienstra, J. Surv. Eng. 135(4); **Trần Trung Anh (2024)** — thuật toán khối lượng lưới ô vuông (VolMining), ĐH Mỏ - Địa chất; **Thông tư 34/2018/TT-BCT** (mặt cắt, thể trọng, hệ số nở rời); **Thông tư 07/2021/TT-BTNMT** (VBHN 104/2026) Bảng 3 sai số độ cao DEM; Yılmaz N. (2018) FIG Congress; Wen Y., Yao X. và cs. (2026) *Remote Sensing* 18(4):654. Hiển thị công thức: **KaTeX 0.16.47** (MIT) tải từ jsDelivr | Mục 14 |
+| Công thức của mục 📐 Trắc địa | **Trần Trung Anh (2024), Chuyên đề 1 và 2** (phương pháp tính khối lượng; VolMining — lưới tam giác, nội suy tuyến tính tại tâm ô, bảng TT/X/Y/Zht/Ztc/Vi), ĐH Mỏ - Địa chất; Ghilani C.D., Wolf P.R., *Elementary Surveying: An Introduction to Geomatics* (Pearson); Porta J.M., Thomas F. (2009) — công thức Tienstra, J. Surv. Eng. 135(4); **Trần Trung Anh (2024)** — thuật toán khối lượng lưới ô vuông (VolMining), ĐH Mỏ - Địa chất; **Thông tư 34/2018/TT-BCT** (mặt cắt, thể trọng, hệ số nở rời); **Thông tư 07/2021/TT-BTNMT** (VBHN 104/2026) Bảng 3 sai số độ cao DEM; Yılmaz N. (2018) FIG Congress; Wen Y., Yao X. và cs. (2026) *Remote Sensing* 18(4):654. Hiển thị công thức: **KaTeX 0.16.47** (MIT) tải từ jsDelivr; lưới tam giác từ điểm đo: **Delaunator 5.1.0** (ISC, Mapbox) tải từ jsDelivr | Mục 14 |
+| Bề mặt từ điểm đo / đám mây điểm | **File của chính người dùng** (TXT, CSV, XYZ, DAT, LAS) — chỉ đọc trên máy | Mục 14 |
 | Công thức chuyển đổi | Trần Trung Anh, Quách Mạnh Tuấn — *Công tác tính chuyển toạ độ trong công nghệ máy bay không người lái có định vị tâm chụp chính xác*, Hội nghị KH Quốc gia về Công nghệ Địa không gian | |
 
 Tên nguồn cũng hiện ở **góc dưới phải bản đồ** (nút ⓘ) và cuối bảng điều khiển (*Nguồn dữ liệu bản đồ*).

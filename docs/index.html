@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.16q">
+<link rel="stylesheet" href="css/style.css?v=2026.12.16r">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
@@ -38,7 +38,7 @@
 <script src="js/google.js?v=2026.12.12b"></script>
 <script src="js/wayback.js?v=2026.12.16m"></script>
 <script src="js/diahinh3d.js?v=2026.12.16q"></script>
-<script src="js/tracdia.js?v=2026.12.16a"></script>
+<script src="js/tracdia.js?v=2026.12.16b"></script>
 </head>
 <body>
 <div class="layout">
@@ -359,7 +359,24 @@
         <button type="button" role="tab" data-tdg="hai" aria-selected="false">⇄ So 2 DEM</button>
         <button type="button" role="tab" data-tdg="bt" aria-selected="false">📐 Bài toán</button>
       </div>
-      <p id="tdg-chua-dem" class="muted small tdg-chua" hidden>Chưa mở DEM nào. Mở file DEM (GeoTIFF độ cao — Metashape, Pix4D…) ở mục <b>📂 Lớp file</b>, rồi quay lại đây.</p>
+      <p id="tdg-chua-dem" class="muted small tdg-chua" hidden>Chưa có bề mặt nào. Mở file DEM (GeoTIFF độ cao — Metashape, Pix4D…) ở mục <b>📂 Lớp file</b>, hoặc dựng bề mặt từ điểm đo / đám mây điểm ngay dưới đây.</p>
+      <details id="tdg-tin" class="tdg-qd tdg-tin">
+        <summary>📍 Bề mặt từ điểm đo / đám mây điểm (TXT, CSV, XYZ, DAT, LAS)</summary>
+        <p class="muted small">Như phần mềm <b>VolMining</b> (TS. Trần Trung Anh, ĐH Mỏ - Địa chất): dựng lưới tam giác từ các điểm rồi nội suy tuyến tính độ cao tại tâm từng ô lưới (như <i>griddata</i> "linear").
+          File chữ: mỗi dòng có X (Bắc), Y (Đông), Z — tên điểm, mã, thứ tự Đông/Bắc tự nhận (cả file .dat máy đo). LAS 1.0–1.4 không nén (LAZ: giải nén trước).
+          Toạ độ VN-2000 theo kinh tuyến trục đang chọn ở mục 🧭 Chuyển đổi (<b id="tdg-tin-ktt"></b>). Bề mặt dựng xong có trong danh sách DEM / DEM trước / DEM sau, kèm vùng <i>bao lồi điểm đo</i>. Điểm chỉ đọc trên máy, không tải lên đâu.</p>
+        <div class="row wrap">
+          <label class="field grow"><span>Cỡ ô lưới</span><select id="tdg-tin-o">
+            <option value="">Tự động (theo mật độ điểm)</option><option value="0.1">0,1 m</option><option value="0.25">0,25 m</option><option value="0.5">0,5 m</option>
+            <option value="1">1 m</option><option value="2">2 m</option><option value="5">5 m</option><option value="10">10 m</option></select></label>
+          <label class="field grow"><span>Cạnh tam giác dài nhất</span><select id="tdg-tin-canh">
+            <option value="0">Không giới hạn (như griddata)</option><option value="20">≤ 20 ô lưới</option><option value="50">≤ 50 ô lưới</option><option value="200">≤ 200 ô lưới</option></select></label>
+        </div>
+        <label class="tdg-chk"><input type="checkbox" id="tdg-tin-dat" checked> LAS: chỉ lấy điểm mặt đất (lớp 2) nếu file đã phân loại</label>
+        <button type="button" id="tdg-tin-mo" class="btn small">📂 Chọn file điểm…</button>
+        <input type="file" id="tdg-tin-tep" accept=".txt,.csv,.xyz,.dat,.pts,.asc,.las,.laz" hidden>
+        <ul id="tdg-tin-ds" class="tdg-tin-ds"></ul>
+      </details>
       <div id="tdg-kl" class="tdg-phan">
         <p class="muted small">Khối lượng đào / đắp trong một vùng so với mặt chuẩn, tính trên từng ô DEM (phương pháp lưới ô vuông). Vùng: hình vẽ bằng <b>✏️ Vẽ vùng</b> hoặc ranh thửa ở bảng Kết quả.</p>
         <label class="field"><span>DEM</span><select id="tdg-dem"></select></label>
@@ -416,7 +433,7 @@
       </div>
       <div id="tdg-tien" class="tdg-tien" hidden><b></b><div><span></span></div></div>
       <div id="tdg-kq" class="tdg-kq" aria-live="polite"></div>
-      <p class="muted small tdg-nguon">Nguồn công thức: Ghilani &amp; Wolf, <i>Elementary Surveying: An Introduction to Geomatics</i> (Pearson); Tienstra — Porta &amp; Thomas (2009), J. Surv. Eng. 135(4); khối lượng lưới ô vuông — Trần Trung Anh (2024), ĐH Mỏ - Địa chất; mặt cắt, thể trọng, hệ số nở rời — Thông tư 34/2018/TT-BCT; sai số độ cao DEM — Thông tư 07/2021/TT-BTNMT (VBHN 104/2026); hai DEM đầu – cuối — Wen, Yao và cs. (2026), <i>Remote Sensing</i> 18(4):654. Hiển thị công thức: KaTeX (MIT). Toạ độ đổi bằng thuật toán chuyển đổi của ứng dụng.</p>
+      <p class="muted small tdg-nguon">Nguồn công thức: Trần Trung Anh (2024), Chuyên đề 1, 2 — phương pháp tính khối lượng, VolMining (ĐH Mỏ - Địa chất); Ghilani &amp; Wolf, <i>Elementary Surveying: An Introduction to Geomatics</i> (Pearson); Tienstra — Porta &amp; Thomas (2009), J. Surv. Eng. 135(4); khối lượng lưới ô vuông — Trần Trung Anh (2024), ĐH Mỏ - Địa chất; mặt cắt, thể trọng, hệ số nở rời — Thông tư 34/2018/TT-BCT; sai số độ cao DEM — Thông tư 07/2021/TT-BTNMT (VBHN 104/2026); hai DEM đầu – cuối — Wen, Yao và cs. (2026), <i>Remote Sensing</i> 18(4):654. Hiển thị công thức: KaTeX (MIT). Toạ độ đổi bằng thuật toán chuyển đổi của ứng dụng.</p>
     </section>
 
     <section class="card" id="lf-card" data-nhom="file">
@@ -711,7 +728,7 @@
           <li><b>Nền hành chính</b> (zoom nhỏ, 34 tỉnh, biên giới, QĐ Hoàng Sa, QĐ Trường Sa): Bản đồ hành chính Việt Nam tỷ lệ 1:1.000.000, Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam (02/2025); ranh tỉnh theo Nghị quyết 202/2025/QH15; biên tập: đề tài NV25-44, Trường ĐH Mỏ - Địa chất (chủ nhiệm TS Trần Trung Anh, 10/2025).</li>
           <li><b>Bản đồ đường phố</b>: © OpenStreetMap contributors (giấy phép ODbL).</li>
           <li><b>Ảnh vệ tinh</b>: Esri World Imagery (Esri, Maxar, Earthstar Geographics). <b>Phiên bản ảnh các năm</b> (ô <i>Phiên bản ảnh</i>): <a href="https://livingatlas.arcgis.com/wayback/" target="_blank" rel="noopener">Esri World Imagery Wayback</a> (Esri, Maxar, Earthstar Geographics, and the GIS User Community); ngày chụp, hãng ảnh, vệ tinh, độ phân giải, độ chính xác lấy từ lớp siêu dữ liệu World Imagery Metadata của Esri.</li>
-          <li><b>Công thức mục 📐 Trắc địa</b>: Ghilani &amp; Wolf, <i>Elementary Surveying</i> (Pearson); Porta &amp; Thomas (2009) — Tienstra; Trần Trung Anh (2024), ĐH Mỏ - Địa chất — khối lượng lưới ô vuông; Thông tư 34/2018/TT-BCT; Thông tư 07/2021/TT-BTNMT (VBHN 104/2026); Wen, Yao và cs. (2026), <i>Remote Sensing</i> 18(4):654. Hiển thị công thức: <a href="https://katex.org/" target="_blank" rel="noopener">KaTeX</a> (MIT).</li>
+          <li><b>Công thức mục 📐 Trắc địa</b>: Trần Trung Anh (2024), Chuyên đề 1 và 2 (phương pháp tính khối lượng, VolMining), ĐH Mỏ - Địa chất; Ghilani &amp; Wolf, <i>Elementary Surveying</i> (Pearson); Porta &amp; Thomas (2009) — Tienstra; Trần Trung Anh (2024), ĐH Mỏ - Địa chất — khối lượng lưới ô vuông; Thông tư 34/2018/TT-BCT; Thông tư 07/2021/TT-BTNMT (VBHN 104/2026); Wen, Yao và cs. (2026), <i>Remote Sensing</i> 18(4):654. Hiển thị công thức: <a href="https://katex.org/" target="_blank" rel="noopener">KaTeX</a> (MIT); lưới tam giác từ điểm đo: <a href="https://github.com/mapbox/delaunator" target="_blank" rel="noopener">Delaunator</a> (ISC).</li>
           <li><b>Địa hình 3D ngoài vùng DEM</b>: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (Mapzen, Linux Foundation — Registry of Open Data on AWS); SRTM, GMTED2010 (U.S. Geological Survey), ETOPO1 (NOAA). DEM của bạn chỉ đọc trên máy.</li>
           <li><b>Ảnh bay / ảnh trực giao</b> (mục <i>Lớp từ file</i>): file của chính người dùng, chỉ đọc trên máy; tên file ghi ở góc bản đồ khi bật. Gói ảnh <b>.pmtiles</b> ghi theo đặc tả <a href="https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md" target="_blank" rel="noopener">PMTiles v3</a> (Protomaps).</li>
           <li><b>Ảnh vệ tinh Google</b> (nút <i>Google</i>): Google Maps Platform — Map Tiles API; nguồn ảnh theo từng vùng hiện ở góc dưới trái bản đồ.</li>
