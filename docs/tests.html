@@ -15,7 +15,7 @@
 <script src="js/geo.js?v=2026.12.12b"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
 <script src="js/giadat.js?v=2026.12.12b"></script>
-<script src="js/lopfile.js?v=2026.12.16h"></script>
+<script src="js/lopfile.js?v=2026.12.16p"></script>
 <script src="js/xuatdgn.js?v=2026.12.16h"></script>
 <script src="js/hinhve.js?v=2026.12.12b"></script>
 <script src="js/chupanh.js?v=2026.12.12b"></script>
@@ -23,7 +23,8 @@
 <script src="js/thongke.js?v=2026.12.12b"></script>
 <script src="js/google.js?v=2026.12.12b"></script>
 <script src="js/wayback.js?v=2026.12.16m"></script>
-<script src="js/anhbay.js?v=2026.12.12b"></script>
+<script src="js/diahinh3d.js?v=2026.12.16p"></script>
+<script src="js/anhbay.js?v=2026.12.16p"></script>
 <script src="js/goianh.js?v=2026.12.12b"></script>
 <script src="js/bangtinh.js?v=2026.12.12b"></script>
 <script src="js/hinhthua.js?v=2026.12.12b"></script>
@@ -975,6 +976,44 @@ testAsync("Ảnh Esri Wayback: danh sách phiên bản, ô, lớp siêu dữ li�
   eq([kq, hoi], [[26334, 64776, 10], [3692, 64776, 10]], "các bản khác nhau, nhảy qua bản trùng ảnh");
   eq(await VN.wbThayDoi(ds, async () => ({ data: [0] })), [], "chỗ không có ảnh");
   eq(VN.wbNgayVn("2026-08-05"), "05/08/2026", "ngày kiểu Việt Nam");
+});
+
+
+test("DEM: nhận dạng, giải mã số thực / số nguyên (predictor 1, 2, 3), nodata, tô màu + bóng đổ, Terrarium", () => {
+  eq([VN.abLaDem({ spp: 1, photo: 1, sf: 3, bps: 32 }), VN.abLaDem({ spp: 1, photo: 1, sf: 1, bps: 8 }), VN.abLaDem({ spp: 4, photo: 2, sf: 1, bps: 8 }), VN.abLaDem({ spp: 1, photo: 1, sf: 2, bps: 16 })],
+    [true, false, false, true], "DEM = một kênh số thực / số nguyên có dấu");
+  // float32 little-endian, không predictor, nodata −32767
+  const f = new Float32Array([12.5, -32767, 3.25, 131.28]);
+  const v1 = VN.abGiaiMaSoTho({ bps: 32, sf: 3, spp: 1, planar: 1, pred: 1, le: true, nodata: -32767 }, new Uint8Array(f.buffer.slice(0)), 2, 2);
+  eq([v1[0], Number.isNaN(v1[1]), v1[2], Math.round(v1[3] * 100)], [12.5, true, 3.25, 13128], "float32 + nodata");
+  // predictor 3: mỗi hàng tách thành các mặt byte (byte cao trước) rồi cộng dồn hiệu từng byte
+  const hang = new Float32Array([100.5, 101.25, 99.125]), w = 3, be = new Uint8Array(12), dv = new DataView(be.buffer);
+  hang.forEach((x, i) => dv.setFloat32(i * 4, x, false));
+  const mat = new Uint8Array(12);
+  for (let k = 0; k < w; k++) for (let j = 0; j < 4; j++) mat[j * w + k] = be[k * 4 + j];
+  const hieu = new Uint8Array(12); hieu[0] = mat[0]; for (let i = 1; i < 12; i++) hieu[i] = (mat[i] - mat[i - 1]) & 255;
+  const v3 = VN.abGiaiMaSoTho({ bps: 32, sf: 3, spp: 1, planar: 1, pred: 3, le: true, nodata: null }, hieu, 3, 1);
+  eq([...v3], [100.5, 101.25, 99.125], "predictor 3 (số thực)");
+  // int16 có dấu, predictor 2
+  const i16 = new Int16Array([-5, 3, 10]), d2 = new Int16Array([i16[0], i16[1] - i16[0], i16[2] - i16[1]]);
+  const v2 = VN.abGiaiMaSoTho({ bps: 16, sf: 2, spp: 1, planar: 1, pred: 2, le: true, nodata: null }, new Uint8Array(d2.buffer), 3, 1);
+  eq([...v2], [-5, 3, 10], "int16 + predictor 2");
+  // tô màu: mặt phẳng → hệ số bóng = 1, màu đúng thang; mặt nghiêng về hướng nắng (tây bắc) sáng hơn mặt khuất
+  const N = 4, b = 1, M = N + 2, phang = new Float32Array(M * M).fill(50);
+  const c = VN.abToDem(phang, N, b, 1, 0, 100, "mau"), t = VN.abMauThang(0.5);
+  eq([c[0], c[1], c[2], c[3]], [Math.round(t[0])].concat([Math.round(t[1]), Math.round(t[2]), 255]).map((x) => Math.max(0, Math.min(255, x))), "mặt phẳng: màu thang");
+  const doc = (huong) => { const h = new Float32Array(M * M); for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) h[y * M + x] = huong * (x + y); return h; };
+  // h = x + y: cao dần về đông nam → mặt quay về tây bắc (hướng nắng) → sáng; ngược lại → tối
+  const sang = VN.abToDem(doc(1), N, b, 1, -20, 20, "bong")[0], toi = VN.abToDem(doc(-1), N, b, 1, -20, 20, "bong")[0];
+  eq(sang > toi, true, `mặt quay về tây bắc sáng hơn (${sang} > ${toi})`);
+  const trong = new Float32Array(M * M).fill(NaN);
+  eq(VN.abToDem(trong, N, b, 1, 0, 1, "mau")[3], 0, "điểm trống trong suốt");
+  // Terrarium: mã hoá ↔ giải mã sai < 1/256 m
+  const o = new Uint8ClampedArray(4);
+  for (const h of [0, -95.36, 131.28, 1234.567]) { VN.dhMaTerrarium(h, o, 0); near(VN.dhGiaiTerrarium(o[0], o[1], o[2]), h, 1 / 256 + 1e-9, "Terrarium " + h); }
+  VN.dhMaTerrarium(NaN, o, 0); eq(VN.dhGiaiTerrarium(o[0], o[1], o[2]), 0, "trống → 0 m");
+  eq([VN.dhTrungVi([3, NaN, 1, 2]), VN.dhTrungVi([4, 1, 2, 3]), Number.isNaN(VN.dhTrungVi([NaN]))], [2, 2.5, true], "trung vị");
+  const k = VN.dhKhungO(1, 1, 0); eq([k[0], k[2], Math.round(k[1]), Math.round(k[3])], [0, 180, 0, 85], "khung ô");
 });
 
 Promise.all(choTest).then(() => {

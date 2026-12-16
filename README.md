@@ -16,7 +16,7 @@ Repo này phát triển tiếp từ
 - Chọn kinh tuyến trục theo tỉnh hoặc nhập tay.
 - Nhập toạ độ bằng cách dán hoặc mở file TXT/CSV. Hỗ trợ nhiều định dạng:
   `Tên X Y H`, `X Y H`, `X Y`, `X=… / Y=…`, `N…… E……`; chiều ngược lại `[Tên] Vĩ-độ Kinh-độ [H]` hoặc độ-phút-giây như Google Maps `16°43'18.2"N 106°46'00.1"E`.
-- Bản đồ nền giao thông / vệ tinh (Esri, và **ảnh vệ tinh Google** chính thức qua Map Tiles API), **ảnh Esri các năm (Wayback) kèm ngày chụp**, nối điểm, chiều dài cạnh, chu vi.
+- Bản đồ nền giao thông / vệ tinh (Esri, và **ảnh vệ tinh Google** chính thức qua Map Tiles API), **ảnh Esri các năm (Wayback) kèm ngày chụp**, **xem 3D ảnh bay phủ lên DEM** (như Global Mapper), nối điểm, chiều dài cạnh, chu vi.
 - Diện tích theo VN-2000 (Shoelace) và WGS84 (trắc địa) để so sánh.
 - Lớp quy hoạch Hướng Hóa (Điều chỉnh QHSDĐ đến 2030, ~19 800 thửa): **tô đúng màu bản đồ quy hoạch**,
   có **loại đất** từng thửa và chú giải; cho biết thửa của bạn nằm trong loại đất nào.
@@ -42,6 +42,7 @@ Repo này phát triển tiếp từ
 | Nền hành chính (zoom ≤ 9) | Bản đồ hành chính Việt Nam tỷ lệ 1:1.000.000, Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam (02/2025); ranh tỉnh theo NQ 202/2025/QH15; biên tập: đề tài NV25-44, Trường ĐH Mỏ - Địa chất (chủ nhiệm TS Trần Trung Anh, 10/2025) |
 | Bản đồ đường phố | © OpenStreetMap contributors (ODbL) |
 | Ảnh vệ tinh | Esri World Imagery (Esri, Maxar, Earthstar Geographics) |
+| Địa hình nền 3D (ngoài DEM) | Terrain Tiles — Mapzen (Linux Foundation), Registry of Open Data on AWS; SRTM, GMTED2010 (U.S. Geological Survey), ETOPO1 (NOAA) |
 | Phiên bản ảnh vệ tinh các năm | Esri World Imagery Wayback (Esri, Maxar, Earthstar Geographics, and the GIS User Community); ngày chụp, hãng ảnh, độ phân giải theo lớp siêu dữ liệu World Imagery Metadata của Esri |
 | Ảnh vệ tinh Google | Google Maps Platform — Map Tiles API (2D Tiles); nguồn ảnh từng vùng hiện ở góc dưới trái bản đồ |
 | Quy hoạch Hướng Hóa | Bản đồ điều chỉnh quy hoạch sử dụng đất đến năm 2030 huyện Hướng Hóa |

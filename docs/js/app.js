@@ -924,6 +924,8 @@
   whenStyleReady(() => {
     // Phiên bản ảnh vệ tinh Esri theo năm, ngày chụp tại tâm bản đồ (docs/js/wayback.js) — trước setBase
     if (VN.waybackInit) VN.waybackInit(map, { store, toast, escapeHtml });
+    // Địa hình 3D: ảnh bay phủ lên DEM như Global Mapper (docs/js/diahinh3d.js)
+    if (VN.diaHinh3dInit) VN.diaHinh3dInit(map, { store, toast, escapeHtml });
     setBase(base); addPlanningLayer(); loadBasemap();
     // Lớp giá đất 2026 (docs/js/giadat.js)
     if (VN.giadatInit) VN.giadatInit(map, { store, escapeHtml, fmt, toast, opacity: overlayFactor,

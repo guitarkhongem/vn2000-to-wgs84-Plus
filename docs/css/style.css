@@ -1007,3 +1007,23 @@ tbody tr:hover { background: var(--accent-soft); }
   text-shadow: 0 0 2px #000, 0 0 3px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: auto;
   background: rgba(0,0,0,.35); border-radius: 6px; padding: 2px 7px; }
 .wb-nhan[hidden] { display: none; }
+
+/* ===== Địa hình 3D (diahinh3d.js) + DEM trong Lớp từ file ===== */
+.dh-hop { display: flex; flex-direction: column; gap: 5px; width: 100%; padding: 8px 9px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.dh-dong { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#dh-bat[aria-pressed="true"] { background: #2e7d32; color: #fff; border-color: #2e7d32; }
+.dh-tt { flex: 1 1 160px; font-size: 11.5px; line-height: 1.35; }
+.dh-thiet { display: flex; flex-direction: column; gap: 4px; }
+.dh-thiet[hidden] { display: none; }
+.dh-phong { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.dh-phong input { flex: 1; }
+.dh-ctl .dh-ctl-nut { font: 800 12px/1 system-ui, sans-serif; letter-spacing: .02em; color: #333; }
+.dh-ctl .dh-ctl-nut.dang-bat, .dh-ctl .dh-ctl-nut[aria-pressed="true"] { background: #2e7d32; color: #fff; }
+.dh-doc { clear: both; font: 600 11.5px/1.35 system-ui, sans-serif; color: #fff; text-shadow: 0 0 2px #000, 0 0 3px #000;
+  background: rgba(0,0,0,.4); border-radius: 6px; padding: 2px 7px; max-width: min(70vw, 480px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.dh-doc[hidden] { display: none; }
+.lf-dem { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0 2px; font-size: 12.5px; }
+.lf-dem select { font: inherit; font-size: 12.5px; padding: 2px 4px; }
+.lf-dem-3d { font-weight: 700; }
+.lf-dem-thang { display: flex; align-items: center; gap: 5px; flex: 1 1 100%; font-size: 11px; color: var(--muted, #666); }
+.lf-dem-thang i { flex: 1; height: 9px; border-radius: 5px; border: 1px solid rgba(0,0,0,.15); }

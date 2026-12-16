@@ -273,16 +273,70 @@
     return m;
   }
 
+  // ---------- DEM (mô hình số độ cao): một kênh số nguyên / số thực → Float32Array, NaN = không có số liệu ----------
+  // GeoTIFF một kênh 32/64 bit hoặc số nguyên có dấu (Metashape, Pix4D, Global Mapper, QGIS xuất DEM/DSM)
+  const laDem = (L) => L.spp === 1 && L.photo !== 3 && (L.sf === 3 || L.sf === 2 || L.bps === 32 || L.bps === 64);
+  // predictor 3 (số thực, libtiff fpAcc): cộng dồn từng byte theo hàng rồi ghép lại các mặt byte (mặt đầu = byte cao)
+  // → mỗi số thành dạng big-endian
+  function boPredictorSo(b, n, rows, bps, stride) {
+    const B = bps / 8, rl = n * B, tmp = new Uint8Array(rl);
+    for (let r = 0; r < rows; r++) {
+      const s = r * rl;
+      for (let i = stride; i < rl; i++) b[s + i] = (b[s + i] + b[s + i - stride]) & 255;
+      tmp.set(b.subarray(s, s + rl));
+      for (let k = 0; k < n; k++) for (let j = 0; j < B; j++) b[s + k * B + j] = tmp[j * n + k];
+    }
+  }
+  function giaiMaSoTho(L, b, cw, ch) {
+    const B = L.bps / 8, spp = L.planar === 2 ? 1 : L.spp, n = cw * ch, v = new Float32Array(n);
+    if (L.pred === 3) boPredictorSo(b, cw * spp, ch, L.bps, spp);
+    const le = L.pred === 3 ? false : L.le, dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    const sf = L.sf, bps = L.bps, mask = bps === 32 ? 0 : 2 ** bps;
+    const doc = (p) => {
+      if (sf === 3) return bps === 64 ? dv.getFloat64(p, le) : bps === 32 ? dv.getFloat32(p, le) : NaN;
+      if (bps === 8) return dv.getUint8(p);
+      if (bps === 16) return dv.getUint16(p, le);
+      if (bps === 32) return dv.getUint32(p, le);
+      return NaN;
+    };
+    const coDau = (u) => (sf === 2 ? (bps === 32 ? u | 0 : u >= mask / 2 ? u - mask : u) : u);
+    const nd = L.nodata, ndOk = nd !== null && isFinite(nd), sai = ndOk ? Math.max(1e-6, Math.abs(nd) * 1e-7) : 0;
+    for (let r = 0; r < ch; r++) {
+      let truoc = 0;
+      for (let c = 0; c < cw; c++) {
+        const i = r * cw + c, p = i * spp * B;
+        if (p + B > b.length) { v[i] = NaN; continue; }
+        let x = doc(p);
+        if (L.pred === 2 && sf !== 3) { x = bps === 32 ? (x + truoc) >>> 0 : (x + truoc) % mask; truoc = x; }
+        x = sf === 3 ? x : coDau(x);
+        v[i] = !isFinite(x) || (ndOk && Math.abs(x - nd) <= sai) ? NaN : x;
+      }
+    }
+    return v;
+  }
+  async function giaiMaSo(L, blob, idx) {
+    const cw = L.tw, ch = L.tiled ? L.th : Math.min(L.th, L.h - idx * L.th);
+    if (ch <= 0) return null;
+    if (L.comp === 6 || L.comp === 7) throw new Error("DEM nén JPEG không hợp lệ — xuất lại DEM nén LZW hoặc Deflate");
+    if (![8, 16, 32, 64].includes(L.bps)) throw new Error(`DEM ${L.bps} bit chưa hỗ trợ`);
+    const spp = L.planar === 2 ? 1 : L.spp, B = L.bps / 8;
+    const b = await giaiNen(L, blob, idx, cw * ch * spp * B);
+    if (!b) { const v = new Float32Array(cw * ch); v.fill(NaN); return { w: cw, h: ch, v }; }
+    return { w: cw, h: ch, v: giaiMaSoTho(L, b, cw, ch) };
+  }
+
   // ---------- bộ nhớ đệm các mảnh đã giải mã ----------
   const DEM = new Map(); let demByte = 0, DEM_MAX = 96 * 1024 * 1024;
+  const coByte = (x) => (!x ? 0 : x.rgba ? x.rgba.length : x.v ? x.v.byteLength : 0);
   function xoaDem(id) {
-    for (const [k, p] of [...DEM]) if (k.startsWith(id + ":")) { DEM.delete(k); p.then((x) => { demByte -= x ? x.rgba.length : 0; }).catch(() => {}); }
+    for (const [k, p] of [...DEM]) if (k.startsWith(id + ":")) { DEM.delete(k); p.then((x) => { demByte -= coByte(x); }).catch(() => {}); }
   }
   async function manh(src, li, idx) {
     const k = src.id + ":" + li + ":" + idx;
     if (DEM.has(k)) { const v = DEM.get(k); DEM.delete(k); DEM.set(k, v); return v; }
     const L = src.muc[li];
     const v = (async () => {
+      if (src.loai === "dem") return giaiMaSo(L, src.blob, idx);
       const m = await giaiMaManh(L, src.blob, idx);
       if (m && L.mask) {
         const M = L.mask, mm = await giaiMaMask(M, src.blob, idx);
@@ -293,10 +347,10 @@
     DEM.set(k, v);
     try {
       const m = await v;
-      demByte += m ? m.rgba.length : 0;
+      demByte += coByte(m);
       while (demByte > DEM_MAX && DEM.size > 1) {
         const [k0, p0] = DEM.entries().next().value; DEM.delete(k0);
-        p0.then((x) => { demByte -= x ? x.rgba.length : 0; }).catch(() => {});
+        p0.then((x) => { demByte -= coByte(x); }).catch(() => {});
       }
       return m;
     } catch (e) { DEM.delete(k); throw e; }
@@ -326,6 +380,31 @@
       }
     });
     return { w, h, rgba: out };
+  }
+
+  // Cửa sổ của DEM → {w, h, v: Float32Array (NaN = trống)}; null nếu phải đọc quá nhiều
+  async function docCuaSoSo(src, li, x0, y0, x1, y1) {
+    const L = src.muc[li], w = x1 - x0, h = y1 - y0;
+    if (w <= 0 || h <= 0 || w * h > 2048 * 2048) return null;
+    const ds = [];
+    if (L.tiled) {
+      for (let ty = Math.floor(y0 / L.th); ty <= Math.floor((y1 - 1) / L.th); ty++)
+        for (let tx = Math.floor(x0 / L.tw); tx <= Math.floor((x1 - 1) / L.tw); tx++) ds.push([ty * L.ngang + tx, tx * L.tw, ty * L.th]);
+    } else for (let s = Math.floor(y0 / L.th); s <= Math.floor((y1 - 1) / L.th); s++) ds.push([s, 0, s * L.th]);
+    let byte = 0; for (const [i] of ds) byte += L.cnts[i] || 0;
+    if (ds.length > 400 || byte > 128 * 1024 * 1024) return null;
+    const out = new Float32Array(w * h); out.fill(NaN);
+    const ms = await Promise.all(ds.map(([i]) => manh(src, li, i)));
+    ds.forEach(([, ox, oy], k) => {
+      const m = ms[k]; if (!m) return;
+      const cx0 = Math.max(x0, ox), cx1 = Math.min(x1, ox + m.w, L.w), cy0 = Math.max(y0, oy), cy1 = Math.min(y1, oy + m.h, L.h);
+      if (cx1 <= cx0) return;
+      for (let y = cy0; y < cy1; y++) {
+        const s = (y - oy) * m.w + (cx0 - ox);
+        out.set(m.v.subarray(s, s + (cx1 - cx0)), (y - y0) * w + (cx0 - x0));
+      }
+    });
+    return { w, h, v: out };
   }
 
   // Ảnh thường (JPG / PNG / TIFF trình duyệt đọc được) giải mã một lần; mức giảm ảo 1, 2, 4… (thu nhỏ bằng canvas)
@@ -497,6 +576,137 @@
     return (await cv.convertToBlob(fmt ? { type: fmt, quality: 0.85 } : { type: "image/png" })).arrayBuffer();
   }
 
+  // ---------- DEM: độ cao từng điểm ảnh của ô bản đồ, màu độ cao + bóng đổ ----------
+  // Độ cao trên lưới (N + 2·b)² điểm của ô z/x/y (b điểm viền ngoài ô để tính độ dốc ở mép) → Float32Array, NaN = trống
+  async function doCaoLuoi(lop, z, x, y, N, b, signal) {
+    const G = 8, n = 2 ** z, src = lop.src, W = src.W, H = src.H;
+    const gx = new Float64Array((G + 1) * (G + 1)), gy = new Float64Array((G + 1) * (G + 1));
+    let mnx = Infinity, mny = Infinity, mxx = -Infinity, mxy = -Infinity;
+    for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) {
+      const [cx, cy] = lop.toPx(lonTile(x + i / G, n), latTile(y + j / G, n));
+      const k = j * (G + 1) + i; gx[k] = cx; gy[k] = cy;
+      if (cx < mnx) mnx = cx; if (cx > mxx) mxx = cx; if (cy < mny) mny = cy; if (cy > mxy) mxy = cy;
+    }
+    const bien = ((mxx - mnx) / N) * (b + 1);
+    if (mxx + bien < 0 || mxy + bien < 0 || mnx - bien > W || mny - bien > H || !isFinite(mnx)) return null;
+    const ti = Math.max(mxx - mnx, mxy - mny) / N;
+    let li = 0;
+    for (let k = 1; k < src.muc.length; k++) if (W / src.muc[k].w <= ti * 1.5) li = k;
+    const L = src.muc[li], fx = W / L.w, fy = H / L.h;
+    const x0 = Math.max(0, Math.floor((mnx - bien) / fx) - 1), y0 = Math.max(0, Math.floor((mny - bien) / fy) - 1);
+    const x1 = Math.min(L.w, Math.ceil((mxx + bien) / fx) + 2), y1 = Math.min(L.h, Math.ceil((mxy + bien) / fy) + 2);
+    if (x1 <= x0 || y1 <= y0) return null;
+    if (signal && signal.aborted) throw new DOMException("huỷ", "AbortError");
+    const cs = await docCuaSoSo(src, li, x0, y0, x1, y1);
+    if (!cs) return null;
+    const M = N + 2 * b, out = new Float32Array(M * M), cw = cs.w, chh = cs.h, d = cs.v;
+    out.fill(NaN);
+    let co = false;
+    for (let py = 0; py < M; py++) {
+      const v = ((py - b + 0.5) / N) * G, j = Math.max(0, Math.min(G - 1, Math.floor(v))), fv = v - j;
+      for (let px = 0; px < M; px++) {
+        const u = ((px - b + 0.5) / N) * G, i = Math.max(0, Math.min(G - 1, Math.floor(u))), fu = u - i;
+        const k = j * (G + 1) + i, k2 = k + G + 1;
+        const cx = (gx[k] * (1 - fu) + gx[k + 1] * fu) * (1 - fv) + (gx[k2] * (1 - fu) + gx[k2 + 1] * fu) * fv;
+        const cy = (gy[k] * (1 - fu) + gy[k + 1] * fu) * (1 - fv) + (gy[k2] * (1 - fu) + gy[k2 + 1] * fu) * fv;
+        if (cx < 0 || cy < 0 || cx >= W || cy >= H) continue;
+        const lx = cx / fx - x0 - 0.5, ly = cy / fy - y0 - 0.5;
+        const ix = Math.max(0, Math.min(cw - 1, Math.floor(lx))), iy = Math.max(0, Math.min(chh - 1, Math.floor(ly)));
+        const ix2 = Math.min(cw - 1, ix + 1), iy2 = Math.min(chh - 1, iy + 1);
+        const ax = Math.max(0, Math.min(1, lx - ix)), ay = Math.max(0, Math.min(1, ly - iy));
+        // song tuyến, bỏ điểm trống (NaN) và chia lại trọng số
+        const v00 = d[iy * cw + ix], v10 = d[iy * cw + ix2], v01 = d[iy2 * cw + ix], v11 = d[iy2 * cw + ix2];
+        let s = 0, w = 0, t;
+        t = (1 - ax) * (1 - ay); if (t > 0 && v00 === v00) { s += v00 * t; w += t; }
+        t = ax * (1 - ay); if (t > 0 && v10 === v10) { s += v10 * t; w += t; }
+        t = (1 - ax) * ay; if (t > 0 && v01 === v01) { s += v01 * t; w += t; }
+        t = ax * ay; if (t > 0 && v11 === v11) { s += v11 * t; w += t; }
+        if (w > 1e-6) { out[py * M + px] = s / w; co = true; }
+      }
+    }
+    return co ? out : null;
+  }
+  // thang màu độ cao (kiểu Global Mapper): xanh nước → xanh lá → vàng → nâu → trắng
+  const THANG = [[0, 46, 110, 180], [0.1, 70, 150, 110], [0.3, 150, 200, 110], [0.5, 235, 220, 130], [0.7, 205, 150, 80], [0.87, 150, 100, 70], [1, 245, 245, 245]];
+  function mauThang(t) {
+    if (!(t >= 0)) t = 0; if (t > 1) t = 1;
+    let k = 1; while (k < THANG.length - 1 && THANG[k][0] < t) k++;
+    const a = THANG[k - 1], b = THANG[k], f = (t - a[0]) / (b[0] - a[0] || 1);
+    return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f];
+  }
+  // tô ô DEM: che = "mau" (màu độ cao + bóng đổ) | "bong" (bóng đổ xám) | "thang" (chỉ màu)
+  // mpp: mét / điểm ảnh của ô; nắng từ hướng 315° (tây bắc), cao 45°
+  function toDem(h, N, b, mpp, lo, hi, che) {
+    const M = N + 2 * b, rgba = new Uint8ClampedArray(N * N * 4);
+    const az = (315 * Math.PI) / 180, alt = (45 * Math.PI) / 180;
+    const lx = Math.sin(az) * Math.cos(alt), ly = Math.cos(az) * Math.cos(alt), lz = Math.sin(alt);
+    const kc = hi - lo || 1;
+    for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
+      const k = (py + b) * M + px + b, z0 = h[k];
+      if (z0 !== z0) continue;
+      const o = (py * N + px) * 4;
+      let f = 1;
+      if (che !== "thang") {
+        const tr = h[k - 1], ph = h[k + 1], tren = h[k - M], duoi = h[k + M];
+        const dzdx = ((ph === ph ? ph : z0) - (tr === tr ? tr : z0)) / ((ph === ph && tr === tr ? 2 : 1) * mpp);
+        const dzdy = ((tren === tren ? tren : z0) - (duoi === duoi ? duoi : z0)) / ((tren === tren && duoi === duoi ? 2 : 1) * mpp);
+        const nx = -dzdx, ny = -dzdy, nl = Math.sqrt(nx * nx + ny * ny + 1);
+        const hs = Math.max(0, (nx * lx + ny * ly + lz) / nl);
+        f = hs / lz;                                    // mặt phẳng = 1
+      }
+      if (che === "bong") { const g = 255 * Math.max(0, Math.min(1, 0.12 + 0.62 * f)); rgba[o] = rgba[o + 1] = rgba[o + 2] = g; }
+      else {
+        const c = mauThang((z0 - lo) / kc), m = che === "thang" ? 1 : 0.3 + 0.7 * Math.min(1.35, f);
+        rgba[o] = c[0] * m; rgba[o + 1] = c[1] * m; rgba[o + 2] = c[2] * m;
+      }
+      rgba[o + 3] = 255;
+    }
+    return rgba;
+  }
+  // vẽ ô DEM: che = "dh" → ArrayBuffer Float32 256×256 (độ cao, NaN = trống; dùng cho địa hình 3D); còn lại → PNG
+  async function veDem(lop, z, x, y, signal, che) {
+    const N = 256;
+    if (che === "dh") {
+      const h = await doCaoLuoi(lop, z, x, y, N, 0, signal);
+      return h ? h.buffer : null;
+    }
+    const h = await doCaoLuoi(lop, z, x, y, N, 1, signal);
+    if (!h) return oTrong();
+    const lat = latTile(y + 0.5, 2 ** z), mpp = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (2 ** z * N);
+    const rgba = toDem(h, N, 1, mpp, lop.lo, lop.hi, che || "mau");
+    const cv = new OffscreenCanvas(N, N);
+    cv.getContext("2d").putImageData(new ImageData(rgba, N, N), 0, 0);
+    return (await cv.convertToBlob({ type: "image/png" })).arrayBuffer();
+  }
+  // độ cao tại một điểm (mức chi tiết nhất) — NaN nếu ngoài DEM / trống
+  async function doCaoDiem(lop, lon, lat, li = 0) {
+    const src = lop.src, [cx, cy] = lop.toPx(lon, lat);
+    if (!(cx >= 0 && cy >= 0 && cx < src.W && cy < src.H)) return NaN;
+    const L = src.muc[li], fx = src.W / L.w, fy = src.H / L.h, lx = cx / fx - 0.5, ly = cy / fy - 0.5;
+    const ix = Math.max(0, Math.floor(lx)), iy = Math.max(0, Math.floor(ly));
+    const cs = await docCuaSoSo(src, li, ix, iy, Math.min(L.w, ix + 2), Math.min(L.h, iy + 2));
+    if (!cs) return NaN;
+    const ax = Math.max(0, Math.min(1, lx - ix)), ay = Math.max(0, Math.min(1, ly - iy)), d = cs.v, w0 = cs.w;
+    const g = (i, j) => (i < cs.w && j < cs.h ? d[j * w0 + i] : NaN);
+    let s = 0, w = 0;
+    for (const [i, j, t] of [[0, 0, (1 - ax) * (1 - ay)], [1, 0, ax * (1 - ay)], [0, 1, (1 - ax) * ay], [1, 1, ax * ay]]) {
+      const v = g(i, j); if (t > 0 && v === v) { s += v * t; w += t; }
+    }
+    return w > 1e-6 ? s / w : NaN;
+  }
+  // khoảng độ cao để tô màu: phân vị 1 % – 99 % trên mức overview thô nhất (tránh điểm nhiễu, vd mặt nước)
+  async function khoangDoCao(src) {
+    const li = src.muc.length - 1, L = src.muc[li];
+    const cs = await docCuaSoSo(src, li, 0, 0, Math.min(L.w, 2048), Math.min(L.h, 2048));
+    const a = [];
+    if (cs) for (let i = 0; i < cs.v.length; i += Math.max(1, Math.floor(cs.v.length / 200000))) { const v = cs.v[i]; if (v === v) a.push(v); }
+    if (!a.length) return { lo: 0, hi: 1, min: NaN, max: NaN };
+    a.sort((p, q) => p - q);
+    const pv = (t) => a[Math.min(a.length - 1, Math.max(0, Math.round(t * (a.length - 1))))];
+    const lo = pv(0.01), hi = pv(0.99);
+    return { lo, hi: hi > lo ? hi : lo + 1, min: a[0], max: a[a.length - 1] };
+  }
+
   // Ghép 4 ô con (trên trái, trên phải, dưới trái, dưới phải; Blob ảnh hoặc null) thành ô mức zoom nhỏ hơn — dùng khi xuất gói ảnh
   async function ghep4(con, fmt) {
     const cv = new OffscreenCanvas(256, 256), cx = cv.getContext("2d");
@@ -602,16 +812,17 @@
     const ws = poolTao(); if (!ws || !ws.length) return false;
     const s = lop.src;
     try {
-      for (const o of ws) o.w.postMessage({ t: "mo", id: lop.id, src: { id: s.id, kieu: s.kieu, W: s.W, H: s.H, muc: s.muc, blob: s.blob }, aff, opt: { crs: opt.crs, lon0: opt.lon0 } });
+      for (const o of ws) o.w.postMessage({ t: "mo", id: lop.id, src: { id: s.id, kieu: s.kieu, loai: s.loai, W: s.W, H: s.H, muc: s.muc, blob: s.blob },
+        aff, opt: { crs: opt.crs, lon0: opt.lon0 }, lo: lop.lo, hi: lop.hi });
       return true;
     } catch (_) { return false; }
   }
-  async function veLop(lop, z, x, y, signal, fmt) {
+  async function veLop(lop, z, x, y, signal, fmt, che) {
     if (lop.pool && POOL.ws && !POOL.hong) {
-      const r = await poolGui(poolChon(x, y), { t: "ve", id: lop.id, z, x, y, fmt }, signal);
+      const r = await poolGui(poolChon(x, y), { t: "ve", id: lop.id, z, x, y, fmt, che }, signal);
       if (!r.hong) return r.buf;
     }
-    return veO(lop, z, x, y, signal, fmt);
+    return lop.src.loai === "dem" ? veDem(lop, z, x, y, signal, che) : veO(lop, z, x, y, signal, fmt);
   }
   // kieu "ghep": 4 ô con → ô cha; "chong": các ô cùng vị trí chồng lên nhau
   async function ghepLop(con, fmt, signal, kieu) {
@@ -631,11 +842,11 @@
     daDangKy = true;
     const bao = () => { if (root.VN.anhBayTienDo) root.VN.anhBayTienDo(TDV.tong - TDV.dang, TDV.tong); };
     root.maplibregl.addProtocol("anhbay", async (params, ac) => {
-      const m = /^anhbay:\/\/([^/]+)\/(\d+)\/(\d+)\/(\d+)/.exec(params.url);
+      const m = /^anhbay:\/\/([^/]+)\/(?:([a-z]+)\/)?(\d+)\/(\d+)\/(\d+)/.exec(params.url);
       const lop = m && DS.get(m[1]);
       if (!lop) return { data: await oTrong() };
       TDV.tong++; TDV.dang++; bao();
-      try { return { data: await veLop(lop, +m[2], +m[3], +m[4], ac && ac.signal) }; }
+      try { return { data: (await veLop(lop, +m[3], +m[4], +m[5], ac && ac.signal, undefined, m[2])) || (await oTrong()) }; }
       finally { TDV.dang--; bao(); if (!TDV.dang) TDV.tong = 0; }
     });
   }
@@ -647,7 +858,7 @@
     if (laTiff) {
       const t = await docTiff(file);
       const g = t.muc[0];
-      src = { kieu: "tiff", W: g.w, H: g.h, muc: t.muc, blob: file, tags: t.tags };
+      src = { kieu: "tiff", W: g.w, H: g.h, muc: t.muc, blob: file, tags: t.tags, loai: laDem(g) ? "dem" : "anh" };
       if (kem && kem.ovr) {                              // overview ngoài (QGIS / GDAL: anh.tif.ovr)
         try {
           const o = await docTiff(kem.ovr);
@@ -668,10 +879,14 @@
     const goc = [[0, 0], [src.W, 0], [src.W, src.H], [0, src.H]].map(([c, r]) => [aff[0] + aff[1] * c + aff[2] * r, aff[3] + aff[4] * c + aff[5] * r]);
     const ext = [Math.min(...goc.map((p) => p[0])), Math.min(...goc.map((p) => p[1])), Math.max(...goc.map((p) => p[0])), Math.max(...goc.map((p) => p[1]))];
     const crsDoan = goiY.crs || doanTuPhamVi(ext);
+    const laDemF = src.loai === "dem";
     const kichThuoc = `${src.W.toLocaleString("vi-VN")} × ${src.H.toLocaleString("vi-VN")} điểm ảnh` +
       (src.kieu === "tiff" ? ` · ${src.muc.length > 1 ? (src.muc.length - 1) + " mức overview" + (src.ovr ? " (file .ovr)" : "") : "không có overview"}` : "");
+    let kc = null;
+    if (laDemF) kc = await khoangDoCao(src);
+    const soVn = (v) => (isFinite(v) ? v.toLocaleString("vi-VN", { maximumFractionDigits: 1 }) : "?");
     const opt = await ctx.hoiHeToaDo(ten, null, { ext, crs: crsDoan, lon0: goiY.lon0, tuFile: !!goiY.crs,
-      moTa: `Ảnh ${kichThuoc}. Toạ độ lấy từ ${nguonToaDo}. ${goiY.moTa || ""}` });
+      moTa: `${laDemF ? `DEM (mô hình số độ cao, ${src.muc[0].sf === 3 ? "số thực" : "số nguyên"} ${src.muc[0].bps} bit, độ cao ${soVn(kc.min)} … ${soVn(kc.max)} m)` : "Ảnh"} ${kichThuoc}. Toạ độ lấy từ ${nguonToaDo}. ${goiY.moTa || ""}` });
     if (!opt) { if (src.bmp) src.bmp.close(); return null; }
 
     // hàm đổi: kinh/vĩ độ → điểm ảnh gốc (cột, hàng)
@@ -698,25 +913,35 @@
 
     const tenHe = opt.crs === "wgs84" ? "WGS84" : `VN-2000 KTT ${opt.lon0}°`;
     const lop = { id: src.id, src, toPx, ten, bb, vien, zMin, zMax, gsd, tenHe, kieu: src.kieu };
+    if (laDemF) { lop.lo = kc.lo; lop.hi = kc.hi; }
     DS.set(src.id, lop);
     lop.pool = src.kieu === "tiff" && poolDangKy(lop, aff, opt);   // ảnh TIFF: vẽ trên các worker
     dangKyGiaoThuc();
     const map = ctx.map, id = src.id;
-    map.addSource(id, { type: "raster", tiles: [`anhbay://${id}/{z}/{x}/{y}`], tileSize: 256, minzoom: 0, maxzoom: zMax,
-      bounds: bb, attribution: `Ảnh: ${ctx.h.escapeHtml(ten)} (file trên máy)` });
+    let che = "mau";
+    const urlO = () => (laDemF ? `anhbay://${id}/${che}/{z}/{x}/{y}` : `anhbay://${id}/{z}/{x}/{y}`);
+    map.addSource(id, { type: "raster", tiles: [urlO()], tileSize: 256, minzoom: 0, maxzoom: zMax,
+      bounds: bb, attribution: `${laDemF ? "DEM" : "Ảnh"}: ${ctx.h.escapeHtml(ten)} (file trên máy)` });
     const lopIds = map.getStyle().layers.map((l) => l.id);
-    const truoc = ["nen-ranh-tinh"].find((x) => lopIds.includes(x));
+    // DEM (màu độ cao / bóng đổ) nằm dưới mọi ảnh trực giao đã mở — như Global Mapper: ảnh phủ lên, ngoài ảnh mới thấy màu DEM
+    const anhDau = laDemF ? lopIds.find((x) => /^(ab|pm)\d+-anh$/.test(x) && !(DS.get(x.slice(0, -4)) && DS.get(x.slice(0, -4)).src.loai === "dem")) : null;
+    const truoc = anhDau || ["nen-ranh-tinh"].find((x) => lopIds.includes(x));
     map.addLayer({ id: id + "-anh", type: "raster", source: id, minzoom: zMin, paint: { "raster-fade-duration": 0 } }, truoc);
     map.addSource(id + "-v", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: vien } } });
     map.addLayer({ id: id + "-vien", type: "line", source: id + "-v",
       paint: { "line-color": "#ff7a00", "line-width": 1.5, "line-dasharray": [3, 2], "line-opacity": ["interpolate", ["linear"], ["zoom"], zMin, 1, zMin + 1, 0.35] } });
 
-    return {
-      id, ten, bb, zMin, xuat: true,
-      loai: `${src.kieu === "tiff" ? (kem && kem.world ? "TIFF + world" : "GeoTIFF") : "Ảnh + world"} · ${kichThuoc} · ${(gsd * 100).toFixed(gsd < 1 ? 1 : 0)} cm/điểm ảnh · ${tenHe}`,
-      hien(v) { for (const s of ["-anh", "-vien"]) if (map.getLayer(id + s)) map.setLayoutProperty(id + s, "visibility", v ? "visible" : "none"); },
+    const kq = {
+      id, ten, bb, zMin, zMax, xuat: !laDemF,
+      loai: `${laDemF ? "DEM · " : ""}${src.kieu === "tiff" ? (kem && kem.world ? "TIFF + world" : "GeoTIFF") : "Ảnh + world"} · ${kichThuoc} · ${(gsd * 100).toFixed(gsd < 1 ? 1 : 0)} cm/điểm ảnh · ${tenHe}`,
+      hien(v) {
+        for (const s of ["-anh", "-vien"]) if (map.getLayer(id + s)) map.setLayoutProperty(id + s, "visibility", v && !(s === "-anh" && che === "an") ? "visible" : "none");
+        kq.dangHien = !!v;
+        if (laDemF && root.VN.dh3dCapNhat) root.VN.dh3dCapNhat();
+      },
       datDoRo(v) { if (map.getLayer(id + "-anh")) map.setPaintProperty(id + "-anh", "raster-opacity", v); },
       go() {
+        if (laDemF && root.VN.dh3dBo) root.VN.dh3dBo(id);
         for (const s of ["-anh", "-vien"]) if (map.getLayer(id + s)) map.removeLayer(id + s);
         for (const s of ["", "-v"]) if (map.getSource(id + s)) map.removeSource(id + s);
         DS.delete(id);
@@ -725,9 +950,31 @@
         if (src.bmp) src.bmp.close();
       },
     };
+    kq.dangHien = true;
+    if (laDemF) {
+      // DEM: cách tô (màu độ cao + bóng đổ / bóng đổ / chỉ màu / ẩn — vẫn dùng cho địa hình 3D), khoảng màu, độ cao tại điểm
+      Object.assign(kq, {
+        dem: { lo: kc.lo, hi: kc.hi, min: kc.min, max: kc.max, gsd, thang: THANG },
+        get che() { return che; },
+        datChe(c) {
+          che = c;
+          if (map.getLayer(id + "-anh")) map.setLayoutProperty(id + "-anh", "visibility", kq.dangHien && che !== "an" ? "visible" : "none");
+          const s = map.getSource(id);
+          if (che !== "an" && s && s.setTiles) s.setTiles([urlO()]);
+        },
+        // độ cao (m) tại kinh/vĩ độ; NaN ngoài DEM / ô trống
+        doCao: (lon, lat) => doCaoDiem(lop, lon, lat, 0),
+        doCaoTho: (lon, lat) => doCaoDiem(lop, lon, lat, src.muc.length - 1),     // mức thô nhất — để so với nền thế giới
+        // lưới độ cao ô bản đồ cho địa hình 3D (Float32Array 256×256 hoặc null)
+        luoi: async (z, x, y, signal) => { const b = await veLop(lop, z, x, y, signal, undefined, "dh"); return b ? new Float32Array(b) : null; },
+      });
+      if (root.VN.dh3dThem) root.VN.dh3dThem(kq);
+    }
+    return kq;
   }
 
-  Object.assign(root.VN, { anhBayMo: mo, abDocTiff: docTiff, abDocWorld: docWorld, abDoanCrs: doanCrs, abGeoKeys: geoKeys,
+  Object.assign(root.VN, { anhBayMo: mo, abDocTiff: docTiff, abLaDem: laDem, abGiaiMaSoTho: giaiMaSoTho, abToDem: toDem, abMauThang: mauThang,
+    abDocCuaSoSo: docCuaSoSo, abKhoangDoCao: khoangDoCao, abDocWorld: docWorld, abDoanCrs: doanCrs, abGeoKeys: geoKeys,
     abAffineTiff: affineTiff, abLzw: lzw, abPackbits: packbits, abDoanTuPhamVi: doanTuPhamVi,
     abDocCuaSo: (src, li, x0, y0, x1, y1) => (src.kieu === "anh" ? docCuaSoAnh(src, li, x0, y0, x1, y1) : docCuaSoTiff(src, li, x0, y0, x1, y1)),
     abVeO: (id, z, x, y) => veO(DS.get(id), z, x, y),
@@ -749,7 +996,8 @@
     const HUY = new Map();
     root.onmessage = async (ev) => {
       const m = ev.data;
-      if (m.t === "mo") { DS.set(m.id, { id: m.id, src: m.src, toPx: taoToPx(m.aff, m.opt).toPx }); return; }
+      if (m.t === "mo") { DS.set(m.id, { id: m.id, src: m.src, toPx: taoToPx(m.aff, m.opt).toPx, lo: m.lo, hi: m.hi }); return; }
+      if (m.t === "khoang") { const l = DS.get(m.id); if (l) { l.lo = m.lo; l.hi = m.hi; } return; }
       if (m.t === "dong") { DS.delete(m.id); xoaDem(m.id); return; }
       if (m.t === "huy") { const a = HUY.get(m.q); if (a) a.abort(); return; }
       if (m.t !== "ve" && m.t !== "ghep" && m.t !== "chong") return;
@@ -757,7 +1005,10 @@
       const ac = new AbortController(); HUY.set(m.q, ac);
       try {
         let buf;
-        if (m.t === "ve") { const lop = DS.get(m.id); if (!lop) throw new Error("Ảnh đã bị gỡ khỏi bản đồ"); buf = await veO(lop, m.z, m.x, m.y, ac.signal, m.fmt); }
+        if (m.t === "ve") {
+          const lop = DS.get(m.id); if (!lop) throw new Error("Ảnh đã bị gỡ khỏi bản đồ");
+          buf = lop.src.loai === "dem" ? await veDem(lop, m.z, m.x, m.y, ac.signal, m.che) : await veO(lop, m.z, m.x, m.y, ac.signal, m.fmt);
+        }
         else buf = m.t === "chong" ? await chongO(m.con, m.fmt) : await ghep4(m.con, m.fmt);
         root.postMessage({ q: m.q, buf }, buf ? [buf] : []);
       } catch (e) {

@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.16m">
+<link rel="stylesheet" href="css/style.css?v=2026.12.16p">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
@@ -16,7 +16,7 @@
 <script src="js/geo.js?v=2026.12.12b"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
 <script src="js/giadat.js?v=2026.12.12b"></script>
-<script src="js/lopfile.js?v=2026.12.16h"></script>
+<script src="js/lopfile.js?v=2026.12.16p"></script>
 <script src="js/xuatdgn.js?v=2026.12.16h"></script>
 <script src="js/hinhve.js?v=2026.12.12b"></script>
 <script src="js/mocdo.js?v=2026.12.12b"></script>
@@ -24,7 +24,7 @@
 <script src="js/mymaps.js?v=2026.12.12b"></script>
 <script src="js/strava.js?v=2026.12.12b"></script>
 <script src="js/khungtrai.js?v=2026.12.16k"></script>
-<script src="js/anhbay.js?v=2026.12.12b"></script>
+<script src="js/anhbay.js?v=2026.12.16p"></script>
 <script src="js/goianh.js?v=2026.12.12b"></script>
 <script src="js/thuadat-config.js?v=2026.12.12b"></script>
 <script src="js/thuadat.js?v=2026.12.16k"></script>
@@ -37,6 +37,7 @@
 <script src="js/thongke.js?v=2026.12.12b"></script>
 <script src="js/google.js?v=2026.12.12b"></script>
 <script src="js/wayback.js?v=2026.12.16m"></script>
+<script src="js/diahinh3d.js?v=2026.12.16p"></script>
 </head>
 <body>
 <div class="layout">
@@ -117,6 +118,17 @@
       <small class="muted wb-nguon">Nguồn: <a href="https://livingatlas.arcgis.com/wayback/" target="_blank" rel="noopener">Esri World Imagery Wayback</a>
         (Esri, Maxar, Earthstar Geographics, and the GIS User Community). Ngày chụp, hãng ảnh, độ phân giải, độ chính xác
         lấy từ lớp siêu dữ liệu (metadata) của Esri tại tâm bản đồ — ảnh chỉ để tham khảo, không thay số liệu đo đạc.</small>
+    </div>
+    <!-- Địa hình 3D: ảnh bay phủ lên DEM (docs/js/diahinh3d.js) -->
+    <div id="dh-hop" class="dh-hop">
+      <div class="dh-dong"><button type="button" id="dh-bat" class="btn small" aria-pressed="false" title="Xem 3D: ảnh bay, ảnh vệ tinh phủ lên mặt địa hình (DEM đã mở ở mục Lớp file; ngoài DEM dùng nền thế giới)">⛰ Xem 3D</button>
+        <small id="dh-tt" class="muted dh-tt"></small></div>
+      <div id="dh-thiet" class="dh-thiet" hidden>
+        <label class="dh-phong" title="Phóng đại chiều cao để thấy rõ địa hình thấp">Phóng đại độ cao
+          <input type="range" id="dh-phong" min="1" max="5" step="0.5" value="1"> <b id="dh-phong-so">×1</b></label>
+        <label class="small"><input type="checkbox" id="dh-nen" checked> Nền địa hình thế giới ngoài vùng DEM (Terrain Tiles, ~30 m)</label>
+        <small class="muted">Nghiêng / xoay: giữ chuột phải (hoặc Ctrl) rồi kéo; điện thoại: hai ngón kéo lên / xuống để nghiêng, xoay hai ngón để xoay.</small>
+      </div>
     </div>
     <button type="button" id="qh-toggle" class="overlay-toggle" aria-pressed="true" hidden>
       <span class="swatch" aria-hidden="true"></span>Quy hoạch
@@ -340,8 +352,8 @@
 
     <section class="card" id="lf-card" data-nhom="file">
       <h2>Lớp từ file</h2>
-      <p class="muted small">Mở file <b>KML, KMZ</b> (Google Earth), <b>DWG, DXF</b> (AutoCAD), <b>DGN</b> (MicroStation V7, V8) hoặc <b>ảnh bay / ảnh trực giao</b> (<b>GeoTIFF</b> .tif; ảnh .tif/.jpg/.png kèm file world .tfw/.jgw/.pgw, overview .ovr — chọn cùng lúc; hoặc <b>gói ảnh .pmtiles</b> xuất bằng nút 📦 — nhẹ, mở nhanh trên điện thoại) để chồng lên bản đồ — bấm nút hoặc kéo thả file vào bản đồ. Toạ độ VN-2000: chọn kinh tuyến trục khi mở. File chỉ đọc trên máy bạn, không tải lên đâu cả.</p>
-      <button type="button" id="lf-add" class="btn">Thêm file KML, DWG, DXF, DGN, ảnh trực giao…</button>
+      <p class="muted small">Mở file <b>KML, KMZ</b> (Google Earth), <b>DWG, DXF</b> (AutoCAD), <b>DGN</b> (MicroStation V7, V8) hoặc <b>ảnh bay / ảnh trực giao</b> (<b>GeoTIFF</b> .tif; ảnh .tif/.jpg/.png kèm file world .tfw/.jgw/.pgw, overview .ovr — chọn cùng lúc; hoặc <b>gói ảnh .pmtiles</b> xuất bằng nút 📦 — nhẹ, mở nhanh trên điện thoại), <b>DEM</b> (GeoTIFF độ cao một kênh — Metashape, Pix4D…; tô màu độ cao + bóng đổ, bấm <b>⛰ Xem 3D</b> để thấy ảnh bay phủ lên địa hình như Global Mapper) để chồng lên bản đồ — bấm nút hoặc kéo thả file vào bản đồ. Toạ độ VN-2000: chọn kinh tuyến trục khi mở. File chỉ đọc trên máy bạn, không tải lên đâu cả.</p>
+      <button type="button" id="lf-add" class="btn">Thêm file KML, DWG, DXF, DGN, ảnh trực giao, DEM…</button>
       <div id="lf-tien" class="lf-tien" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến trình thêm file" hidden>
         <div class="lf-tien-dong"><span class="lf-tien-chu"></span><b class="lf-tien-pt"></b><button type="button" class="btn small ghost lf-tien-nut" hidden></button></div>
         <div class="lf-tien-thanh"><span></span></div>
@@ -630,6 +642,7 @@
           <li><b>Nền hành chính</b> (zoom nhỏ, 34 tỉnh, biên giới, QĐ Hoàng Sa, QĐ Trường Sa): Bản đồ hành chính Việt Nam tỷ lệ 1:1.000.000, Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam (02/2025); ranh tỉnh theo Nghị quyết 202/2025/QH15; biên tập: đề tài NV25-44, Trường ĐH Mỏ - Địa chất (chủ nhiệm TS Trần Trung Anh, 10/2025).</li>
           <li><b>Bản đồ đường phố</b>: © OpenStreetMap contributors (giấy phép ODbL).</li>
           <li><b>Ảnh vệ tinh</b>: Esri World Imagery (Esri, Maxar, Earthstar Geographics). <b>Phiên bản ảnh các năm</b> (ô <i>Phiên bản ảnh</i>): <a href="https://livingatlas.arcgis.com/wayback/" target="_blank" rel="noopener">Esri World Imagery Wayback</a> (Esri, Maxar, Earthstar Geographics, and the GIS User Community); ngày chụp, hãng ảnh, vệ tinh, độ phân giải, độ chính xác lấy từ lớp siêu dữ liệu World Imagery Metadata của Esri.</li>
+          <li><b>Địa hình 3D ngoài vùng DEM</b>: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (Mapzen, Linux Foundation — Registry of Open Data on AWS); SRTM, GMTED2010 (U.S. Geological Survey), ETOPO1 (NOAA). DEM của bạn chỉ đọc trên máy.</li>
           <li><b>Ảnh bay / ảnh trực giao</b> (mục <i>Lớp từ file</i>): file của chính người dùng, chỉ đọc trên máy; tên file ghi ở góc bản đồ khi bật. Gói ảnh <b>.pmtiles</b> ghi theo đặc tả <a href="https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md" target="_blank" rel="noopener">PMTiles v3</a> (Protomaps).</li>
           <li><b>Ảnh vệ tinh Google</b> (nút <i>Google</i>): Google Maps Platform — Map Tiles API; nguồn ảnh theo từng vùng hiện ở góc dưới trái bản đồ.</li>
           <li><b>Lớp quy hoạch</b>: Bản đồ điều chỉnh quy hoạch sử dụng đất đến năm 2030 huyện Hướng Hóa.</li>
@@ -752,6 +765,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.16m"></script>
+<script src="js/app.js?v=2026.12.16p"></script>
 </body>
 </html>

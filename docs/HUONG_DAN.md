@@ -256,7 +256,7 @@ bản đồ) chỉ tra cứu được trong bảng.
 > **Lưu ý:** đoạn đường gần nhất chưa chắc là đường mà thửa đất tiếp giáp; vị trí (VT1–VT4) của thửa do cơ
 > quan có thẩm quyền xác định theo quy định kèm Nghị quyết. Thông tin chỉ để tham khảo.
 
-## 10. Lớp từ file (KML, KMZ, DWG, DXF, DGN, ảnh trực giao)
+## 10. Lớp từ file (KML, KMZ, DWG, DXF, DGN, ảnh trực giao, DEM — xem 3D)
 
 Mục **Lớp từ file** trong bảng điều khiển: bấm **Thêm file KML, DWG, DXF, DGN, ảnh trực giao…** (chọn được nhiều file) hoặc
 **kéo thả file vào bản đồ**. File chỉ được đọc trên máy bạn, không tải lên mạng.
@@ -269,6 +269,7 @@ Mục **Lớp từ file** trong bảng điều khiển: bấm **Thêm file KML, 
 | **.dgn MicroStation V8** (V8i, CONNECT) | Line, LineString, Shape, chuỗi / hình phức, Ellipse, Arc, Text, Cell, Text node — model mặc định; lớp = *Level*; **màu, lực nét, kiểu nét (cả *ByLevel* — theo level), vùng tô, level ẩn ở View 1**. Chưa vẽ: kích thước (dimension), shared cell, tag, kiểu nét riêng (custom line style — vẽ liền) | Hỏi hệ toạ độ |
 | **.dwg** (AutoCAD R13 – 2018+) | Như DXF — file DWG được thư viện mở **LibreDWG** đổi sang DXF ngay trong trình duyệt, rồi đọc như DXF | Hỏi hệ toạ độ |
 | **Ảnh bay / ảnh trực giao**: **.tif GeoTIFF** (kể cả BigTIFF), hoặc **.tif / .jpg / .png kèm file world** (.tfw / .jgw / .pgw / .wld), **.ovr**, **.prj** cùng tên | Ảnh RGB / RGBA / xám / bảng màu, 8–16 bit; nén LZW, Deflate, JPEG, PackBits hoặc không nén; dạng ô hoặc dải; overview trong file hoặc file .ovr; vùng trong suốt (kênh alpha, mặt nạ, NoData) | Đọc trong file (EPSG VN-2000 TM-3 9205–9218, TM tự khai báo, .prj), rồi hỏi xác nhận |
+| **DEM / DSM** (mô hình số độ cao): **.tif GeoTIFF một kênh** — Metashape, Pix4D, DJI Terra, Global Mapper, QGIS xuất | Số thực 32/64 bit hoặc số nguyên 8–32 bit có dấu; nén LZW, Deflate, PackBits hoặc không nén; predictor 2 / 3; overview; NoData | Như ảnh trực giao |
 
 - **Mỗi lần mở file CAD** (DXF, DGN) ứng dụng hỏi: toạ độ trong file là **VN-2000** (x = Đông/Y, y = Bắc/X như
   AutoCAD, MicroStation), **VN-2000 đảo trục** hay **WGS84** (độ), và **kinh tuyến trục** (chọn tỉnh hoặc gõ số).
@@ -359,6 +360,25 @@ Mục **Lớp từ file** trong bảng điều khiển: bấm **Thêm file KML, 
     trong của điện thoại trước, hoặc dùng gói .pmtiles (nhỏ hơn nhiều).
   - Ảnh **ECW, MrSID, JPEG 2000** trình duyệt không đọc được — đổi sang GeoTIFF trước (QGIS: *Raster → Conversion →
     Translate*, nén JPEG hoặc LZW, tick *Create overviews* nếu có).
+- **DEM và xem 3D như Global Mapper** (DEM / DSM xuất từ Metashape, Pix4D…, vd `DEM.tif` 6 cm/điểm ảnh cùng bộ ảnh
+  `MD2-0-0.tif …`):
+  - Mở DEM như ảnh trực giao (chọn **cùng lúc** DEM và các tấm ảnh — cùng hệ toạ độ thì chỉ hỏi kinh tuyến trục một lần;
+    file 0,5–1 GB vẫn mở ngay vì chỉ đọc phần đang xem). Ứng dụng tự nhận file **một kênh số thực / số nguyên** là DEM.
+  - Trên bản đồ DEM được tô **màu độ cao + bóng đổ** (nắng từ tây bắc), nằm **dưới** các ảnh trực giao: ảnh phủ lên,
+    ngoài ảnh mới thấy màu DEM. Dòng DEM trong danh sách lớp: ô **Hiển thị** (*Màu độ cao + bóng đổ*, *Bóng đổ (xám)*,
+    *Chỉ màu độ cao*, *Ẩn — chỉ dùng cho 3D*), thang màu (độ cao thấp – cao theo phân vị 1 %–99 %, bỏ điểm nhiễu như
+    mặt nước), **Độ rõ**.
+  - Bấm **⛰ Xem 3D** (ở dòng DEM, mục 🗺️ Bản đồ, hoặc nút **3D** trên bản đồ): bản đồ dựng **mặt địa hình theo DEM**,
+    nghiêng 60° — ảnh trực giao, ảnh vệ tinh, quy hoạch, bản vẽ CAD… đều phủ lên mặt địa hình. Nghiêng / xoay: giữ
+    **chuột phải** (hoặc **Ctrl**) rồi kéo; điện thoại: **hai ngón** kéo lên / xuống để nghiêng, xoay hai ngón để xoay;
+    nghiêng được tới 85°. **Phóng đại độ cao** ×1 – ×5 (mục 🗺️ Bản đồ) để thấy rõ địa hình thấp. Bấm lại để tắt 3D.
+  - **Nền địa hình thế giới ngoài vùng DEM** (bật sẵn): ngoài DEM dùng địa hình toàn cầu *Terrain Tiles* (~30 m) —
+    ứng dụng tự so DEM với nền ở ~150 điểm và **dịch nền lên / xuống cho khớp** (ghi số mét đã dịch) để mép DEM không
+    thành vách. Tắt ô này thì ngoài DEM là mặt phẳng 0 m (mép DEM thành vách như Global Mapper).
+  - Chữ **⛰ H = … m** ở góc dưới trái: độ cao dưới con trỏ chuột (điện thoại: ở tâm bản đồ) theo DEM — đúng giá trị
+    trong file (hệ độ cao của file); ngoài DEM (khi bật 3D) theo nền thế giới.
+  - Mặt 3D dựng tới khoảng 1 m/điểm (zoom 17) cho nhẹ máy; màu / bóng đổ DEM 2D thì đủ chi tiết như file.
+    Đổi toạ độ DEM bằng **đúng thuật toán VN-2000 của ứng dụng** như ảnh trực giao.
 - **Xuất DGN**: nút **⬇ Xuất … lớp ra DGN V8 (theo file seed)** dưới danh sách lớp ghi mọi lớp KML / DWG / DXF / DGN
   đang mở (trừ ảnh trực giao) vào bản sao file seed MicroStation V8 — chọn kinh tuyến trục và level cho từng lớp;
   bản vẽ CAD cùng kinh tuyến trục giữ nguyên toạ độ gốc, lớp KML đổi WGS84 → VN-2000 bằng thuật toán của ứng dụng.
@@ -531,13 +551,14 @@ Trang không chứa dữ liệu: hồ sơ nằm trong kho GitHub **riêng tư** 
 | Nền hành chính (zoom ≤ 9): 34 tỉnh, biên giới, QĐ. Hoàng Sa, QĐ. Trường Sa, nước láng giềng | **Bản đồ hành chính Việt Nam tỷ lệ 1:1.000.000** — Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam (Bộ Nông nghiệp và Môi trường), 02/2025. Ranh giới tỉnh theo **Nghị quyết 202/2025/QH15**. Biên tập: **đề tài KH&CN cấp cơ sở NV25-44** *"Xây dựng chuỗi bản đồ hành chính Việt Nam tỷ lệ nhỏ phục vụ công bố khoa học của Trường Đại học Mỏ - Địa chất"*, chủ nhiệm **TS Trần Trung Anh**, 10/2025 | Chuyển từ hệ Lambert *BD1trieu_VN2000* sang WGS84 bằng chính 7 tham số của ứng dụng; đơn giản hoá ranh ~30 m. Tỷ lệ nhỏ: chỉ để xem tổng quan, **không dùng xác định ranh thửa**. Vị trí các nhãn *Biển Đông* và tên nước láng giềng đặt theo bố cục bản đồ NV25-44 |
 | Bản đồ đường phố | © **OpenStreetMap contributors**, giấy phép ODbL | openstreetmap.org/copyright |
 | Ảnh vệ tinh | **Esri World Imagery** (Esri, Maxar, Earthstar Geographics) | Độ phân giải tuỳ vùng |
+| Địa hình nền 3D (ngoài DEM, khi bật *Xem 3D*) | **Terrain Tiles** — Mapzen (Linux Foundation), Registry of Open Data on AWS (registry.opendata.aws/terrain-tiles), mã hoá Terrarium tới mức 15; dữ liệu SRTM, GMTED2010 (U.S. Geological Survey), ETOPO1 (NOAA)… theo trang ghi công của Tilezen/joerd | ~30 m ở Việt Nam. Chỉ hiển thị, không lưu. Mục 10 |
 | Phiên bản ảnh vệ tinh các năm (ô *Phiên bản ảnh*) | **Esri World Imagery Wayback** — livingatlas.arcgis.com/wayback (Esri, Maxar, Earthstar Geographics, and the GIS User Community): danh sách phiên bản `waybackconfig.json`, ô ảnh và *tilemap* của wayback.maptiles.arcgis.com; ngày chụp, hãng ảnh, vệ tinh, độ phân giải, độ chính xác từ lớp siêu dữ liệu **World Imagery Metadata** của từng phiên bản (metadata.maptiles.arcgis.com) | Chỉ hiển thị, không tải trước / lưu ảnh. Độ chính xác vị trí của ảnh thường vài mét — không dùng thay số liệu đo. Mục 7 |
 | Ảnh vệ tinh Google (nút *Google*) | **Google Maps Platform — Map Tiles API** (2D Tiles, ảnh vệ tinh); nhà cung cấp ảnh từng vùng theo chuỗi bản quyền Google trả về, hiện ở góc dưới trái bản đồ | Dùng theo điều khoản Google Maps Platform: không tải trước / lưu ảnh; khoá của chủ ứng dụng, giới hạn theo trang web và hạn mức theo ngày. Mục 7 |
 | Lớp quy hoạch Hướng Hóa | **Bản đồ điều chỉnh quy hoạch sử dụng đất đến năm 2030 huyện Hướng Hóa** | Chỉ để tham khảo (mục 8) |
 | Giá đất 2026 | **Nghị quyết 12/2025/NQ-HĐND** ngày 11/12/2025 của HĐND tỉnh Quảng Trị — Bảng giá đất áp dụng từ 01/01/2026 (Phụ lục I: đất nông nghiệp; II: đất ở; III: đất TMDV, đất cơ sở SXKD phi nông nghiệp), qua bản tổng hợp Excel *"BANG GIA DAT 2026"* | Liên kết Google Maps điểm đầu – cuối từng đoạn lấy từ bản tổng hợp; hình đoạn đường dò theo mạng đường © **OpenStreetMap contributors** (ODbL) dữ liệu tải qua **Overpass API** (maps.mail.ru), dò tuyến trên máy; một phần bằng **OSRM** (máy chủ routing.openstreetmap.de của FOSSGIS). Mục 9 |
 | Tham số chuyển đổi VN-2000 ⇄ WGS84 (7 tham số) | **Quyết định số 05/2007/QĐ-BTNMT** ngày 27/02/2007 của Bộ Tài nguyên và Môi trường *về sử dụng hệ thống tham số tính chuyển giữa Hệ tọa độ quốc tế WGS-84 và Hệ tọa độ quốc gia VN-2000* | Dịch gốc −191,90441429 m; −39,30318279 m; −111,45032835 m · góc xoay −0,00928836″; 0,01975479″; −0,00427372″ · tỉ lệ k = 1,000000252906278 (cũng là bộ EPSG:6960, Coordinate Frame) |
 | Nhận dạng chữ (OCR) | **Tesseract.js 7.0.0** (Apache-2.0) và dữ liệu tiếng Anh *eng* của Tesseract, tải từ jsDelivr khi dùng | Mục 4 |
-| Ảnh bay / ảnh trực giao | **File của chính người dùng** (mục *Lớp từ file*) — chỉ đọc trên máy, không tải lên mạng; bộ đọc TIFF / GeoTIFF do ứng dụng tự viết (không thư viện ngoài) | Tên file ghi ở góc bản đồ khi bật. Mục 10 |
+| Ảnh bay / ảnh trực giao, DEM | **File của chính người dùng** (mục *Lớp từ file*) — chỉ đọc trên máy, không tải lên mạng; bộ đọc TIFF / GeoTIFF do ứng dụng tự viết (không thư viện ngoài) | Tên file ghi ở góc bản đồ khi bật. Mục 10 |
 | Định dạng gói ảnh .pmtiles | **Đặc tả PMTiles phiên bản 3** của Protomaps — github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md (mã ô theo đường Hilbert, thư mục ô, giá trị thử); bộ ghi / đọc do ứng dụng tự viết theo đặc tả | Ảnh trong gói là ảnh của người dùng, vẽ bằng thuật toán của ứng dụng. Mục 10 |
 | Bảng màu mặc định MicroStation (DGN không có bảng màu), ký hiệu DGN V7, liên kết tô vùng 0x0041 | Thư viện **GDAL / OGR dgnlib** (`dgnhelp.cpp`, `dgnread.cpp`; giấy phép MIT, © 2000 Avenza Systems). DGN V8: ứng dụng tự giải mã (đối chiếu file MicroStation V8i). Tên 8 kiểu nét chuẩn theo tài liệu Bentley MicroStation | Mục 10 |
 | Bảng màu AutoCAD (màu chỉ số ACI 1–255) và luật màu ByLayer / ByBlock | Màu 1–249: bảng màu của thư viện **ezdxf** (Manfred Moitzi, giấy phép MIT), khớp hộp chọn màu AutoCAD; dãy xám 250–255 theo hộp chọn màu AutoCAD (51 / 91 / 132 / 173 / 214 / 255). Luật màu, kiểu nét, lực nét, HATCH theo **Autodesk DXF Reference** | Mục 10 |

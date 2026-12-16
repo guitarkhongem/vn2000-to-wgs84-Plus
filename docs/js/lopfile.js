@@ -1374,7 +1374,8 @@
       n: 0, nVung: 0, chu: [], mau: "#ff7a00" };
     S.files.push(lop);
     S.map.fitBounds([[r.bb[0], r.bb[1]], [r.bb[2], r.bb[3]]], { padding: 30, maxZoom: 19, duration: 600 });
-    S.h.toast(`Đã thêm ${r.goi ? "gói ảnh" : "ảnh"} ${r.ten}` + them, 5000);
+    S.h.toast(r.dem ? `Đã thêm DEM ${r.ten} — bấm ⛰ Xem 3D (hoặc nút 3D trên bản đồ) để xem ảnh bay phủ lên địa hình` + them
+      : `Đã thêm ${r.goi ? "gói ảnh" : "ảnh"} ${r.ten}` + them, 6000);
     danhSach();
   }
 
@@ -1820,14 +1821,30 @@
 
   function danhSach() {
     const ul = document.getElementById("lf-ds"), e = S.h.escapeHtml;
+    // DEM: cách tô, thang màu độ cao, nút xem 3D (docs/js/diahinh3d.js)
+    const htmlDem = (f) => {
+      const d = f.anh.dem, so = (v) => (isFinite(v) ? v.toLocaleString("vi-VN", { maximumFractionDigits: 1 }) : "?");
+      const grad = d.thang.map(([t, r, g, b]) => `rgb(${r},${g},${b}) ${Math.round(t * 100)}%`).join(",");
+      const che = f.anh.che;
+      return `<div class="lf-dem">
+        <label>Hiển thị <select data-act="dche" title="Cách tô DEM trên bản đồ (mặt 3D luôn dùng DEM)">
+          <option value="mau" ${che === "mau" ? "selected" : ""}>Màu độ cao + bóng đổ</option>
+          <option value="bong" ${che === "bong" ? "selected" : ""}>Bóng đổ (xám)</option>
+          <option value="thang" ${che === "thang" ? "selected" : ""}>Chỉ màu độ cao</option>
+          <option value="an" ${che === "an" ? "selected" : ""}>Ẩn — chỉ dùng cho 3D</option></select></label>
+        <button type="button" class="btn small lf-dem-3d" data-act="d3d" title="Xem 3D: ảnh bay phủ lên mặt địa hình của DEM">⛰ ${root.VN.dh3dDangBat && root.VN.dh3dDangBat() ? "Tắt 3D" : "Xem 3D"}</button>
+        <div class="lf-dem-thang" title="Thang màu độ cao (phân vị 1 % – 99 %; thấp nhất ${so(d.min)} m, cao nhất ${so(d.max)} m)">
+          <span>${so(d.lo)} m</span><i style="background:linear-gradient(90deg,${grad})"></i><span>${so(d.hi)} m</span></div></div>`;
+    };
     ul.innerHTML = S.files.map((f) => f.kind === "anh" ? `<li data-id="${f.id}">
         <div class="lf-hang">
         <label class="lf-ten"><input type="checkbox" ${f.visible ? "checked" : ""} data-act="an">
-          <span class="lf-sw lf-sw-anh" aria-hidden="true">🖼</span><span><b>${e(f.name)}</b>
+          <span class="lf-sw lf-sw-anh" aria-hidden="true">${f.anh.dem ? "⛰" : "🖼"}</span><span><b>${e(f.name)}</b>
           <small class="muted">${e(f.loai)}</small></span></label>
         ${f.anh.xuat ? `<button type="button" class="btn small ghost" data-act="goi" title="Xuất gói ảnh .pmtiles (vẽ sẵn, nhẹ) để mở nhanh trên điện thoại — trong hộp thoại chọn thêm ảnh khác để gộp chung 1 file">📦</button>` : ""}
         <button type="button" class="btn small ghost" data-act="zoom" title="Phóng tới ảnh">⤢</button>
         <button type="button" class="btn small ghost" data-act="xoa" title="Gỡ ảnh khỏi bản đồ">×</button></div>
+        ${f.anh.dem ? htmlDem(f) : ""}
         <div class="lf-to"><label class="lf-op" title="Độ rõ của ảnh (giảm để thấy nền bên dưới)">Độ rõ
           <input type="range" min="10" max="100" step="5" value="${f.op}" data-act="op"> <b>${f.op}%</b></label></div></li>` : `<li data-id="${f.id}">
         <div class="lf-hang">
@@ -1865,6 +1882,11 @@
       const act = b.dataset.act;
       if (act === "zoom") S.map.fitBounds([[f.bb[0], f.bb[1]], [f.bb[2], f.bb[3]]], { padding: 40, maxZoom: 18 });
       else if (act === "goi") xuatGoi(f);
+      else if (act === "d3d") {
+        const dang = root.VN.dh3dDangBat && root.VN.dh3dDangBat();
+        if (root.VN.dh3dBat) root.VN.dh3dBat(!dang, true);
+        danhSach();
+      }
       else if (act === "xoa") {
         if (f.kind === "anh") f.anh.go();
         else {
@@ -1898,6 +1920,8 @@
         if (f.kind === "anh") f.anh.hien(f.visible);
         else for (const i of lopCuaFile(f)) S.map.setLayoutProperty(i, "visibility", f.visible ? "visible" : "none");
         veChu(); if (f.coHatch) veHatch(f);
+      } else if (act === "dche") {
+        f.anh.datChe(b.value);
       } else if (act === "mode") {
         f.mode = b.value;
         b.closest("li[data-id]").querySelector(".lf-op").hidden = f.mode !== "overlay";
