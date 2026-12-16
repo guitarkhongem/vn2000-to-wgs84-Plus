@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>So sánh trạm D-RTK2 và máy đo RTK</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/logo.jpg">
+<link rel="stylesheet" href="css/style.css?v=2026.12.12b">
+<script src="js/converter.js?v=2026.12.12b"></script>
+<script src="js/parse.js?v=2026.12.12b"></script>
+<script src="js/geo.js?v=2026.12.12b"></script>
+<script src="js/sosanhbase.js?v=2026.12.16a"></script>
+<style>
+  html, body { height: auto; }
+  #ss-trang { max-width: 1080px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px; font-variant-numeric: tabular-nums; }
+  #ss-trang h1 { font-size: 22px; margin: 0; }
+  #ss-trang h2 { font-size: 16px; }
+  #ss-trang p { margin: 0; }
+  .ss-hang { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: end; }
+  .ss-cot { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .ss-cot > *, .ss-o { min-width: 0; }
+  .ss-cot .card { align-content: start; justify-content: flex-start; }
+  .ss-cot .card table { margin-top: auto; }
+  .ss-o { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  #ss-trang input:not([type=radio]), #ss-trang select, #ss-trang textarea {
+    width: 100%; min-height: 40px; padding: 8px 10px; font: inherit; font-size: 16px; color: var(--text);
+    background: var(--input); border: 1px solid var(--line); border-radius: 8px; }
+  #ss-trang textarea { min-height: 112px; resize: vertical; font-size: 14px; }
+  #ss-trang button { min-height: 40px; padding: 8px 14px; font: inherit; font-weight: 600; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+  #ss-trang button.chinh { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  #ss-trang button:disabled { opacity: .45; cursor: not-allowed; }
+  #ss-trang :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 16px; }
+  fieldset label { display: flex; gap: 6px; align-items: center; min-height: 32px; }
+  #ss-trang table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  #ss-trang th { position: static; text-align: left; font-weight: 400; color: var(--muted); padding: 6px 0; border-top: 1px solid var(--line); background: none; }
+  #ss-trang td { text-align: right; padding: 6px 0; border-top: 1px solid var(--line); font-weight: 600; }
+  #ss-hieu { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin: 0; }
+  #ss-hieu dt { font-size: 13px; color: var(--muted); }
+  #ss-hieu dd { margin: 0; font-size: 20px; font-weight: 650; }
+  #ss-bao { margin: 0; padding: 10px 14px 10px 30px; background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; }
+  #ss-bao[hidden] { display: none; }
+  .ss-mo { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  @media (max-width: 760px) { .ss-cot { grid-template-columns: 1fr; } #ss-hieu { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<main id="ss-trang">
+  <h1>So sánh trạm D-RTK2 và máy đo RTK</h1>
+  <div class="ss-hang">
+    <label class="ss-o" style="flex:1 1 320px">Kinh tuyến trục VN-2000, múi 3°<select id="ss-ktt"></select></label>
+    <label class="ss-o" style="flex:0 1 200px">Chiều cao sào cộng vào Z, m<input id="ss-sao" inputmode="decimal"></label>
+  </div>
+
+  <div class="ss-cot">
+    <section class="card">
+      <h2>1. Trạm DBASE (D-RTK2)</h2>
+      <fieldset aria-label="Hệ toạ độ DBASE">
+        <label><input type="radio" name="ss-he-base" value="wgs" checked> WGS84</label>
+        <label><input type="radio" name="ss-he-base" value="vn"> VN-2000</label>
+      </fieldset>
+      <label class="ss-o"><span id="ss-n1"></span><input id="ss-b1" inputmode="decimal" autocomplete="off"></label>
+      <label class="ss-o"><span id="ss-n2"></span><input id="ss-b2" inputmode="decimal" autocomplete="off"></label>
+      <label class="ss-o"><span id="ss-n3"></span><input id="ss-b3" autocomplete="off"></label>
+      <p class="ss-mo">Lấy cột "D-RTK2 Mobile Station" trên tay điều khiển, không lấy cột "Aircraft".</p>
+      <table id="ss-kq-base"><tbody>
+        <tr><th scope="row">X (Bắc)</th><td></td></tr><tr><th scope="row">Y (Đông)</th><td></td></tr><tr><th scope="row">H VN-2000</th><td></td></tr>
+        <tr><th scope="row">Vĩ độ WGS84</th><td></td></tr><tr><th scope="row">Kinh độ WGS84</th><td></td></tr><tr><th scope="row">H WGS84</th><td></td></tr>
+      </tbody></table>
+    </section>
+
+    <section class="card">
+      <h2>2. Máy đo RTK</h2>
+      <fieldset aria-label="Hệ toạ độ máy đo">
+        <label><input type="radio" name="ss-he-rtk" value="vn" checked> VN-2000</label>
+        <label><input type="radio" name="ss-he-rtk" value="wgs"> WGS84</label>
+      </fieldset>
+      <label class="ss-o">Mở file đo (.csv, .txt, .dat)<input id="ss-file" type="file" accept=".csv,.txt,.dat"></label>
+      <label class="ss-o">hoặc dán toạ độ<textarea id="ss-dan" spellcheck="false"></textarea></label>
+      <label class="ss-o">Điểm đo tại vị trí đặt trạm<select id="ss-chon"></select></label>
+      <p class="ss-mo" id="ss-doc" role="status"></p>
+      <table id="ss-kq-rtk"><tbody>
+        <tr><th scope="row">X (Bắc)</th><td></td></tr><tr><th scope="row">Y (Đông)</th><td></td></tr><tr><th scope="row">H VN-2000</th><td></td></tr>
+        <tr><th scope="row">Vĩ độ WGS84</th><td></td></tr><tr><th scope="row">Kinh độ WGS84</th><td></td></tr><tr><th scope="row">H WGS84</th><td></td></tr>
+      </tbody></table>
+    </section>
+  </div>
+
+  <ul id="ss-bao" role="alert" hidden></ul>
+
+  <section class="card">
+    <h2>Chênh lệch RTK − DBASE (m)</h2>
+    <dl id="ss-hieu">
+      <div><dt>ΔE (Đông)</dt><dd data-v></dd></div><div><dt>ΔN (Bắc)</dt><dd data-v></dd></div><div><dt>ΔH</dt><dd data-v></dd></div>
+      <div><dt>Khoảng cách ngang</dt><dd data-v></dd></div><div><dt>Khoảng cách 3D</dt><dd data-v></dd></div><div><dt>Phương vị</dt><dd data-v></dd></div>
+    </dl>
+    <p id="ss-hc"></p>
+    <div><button id="ss-chep" disabled>Chép 3 dòng cho Excel</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Hiệu chỉnh toạ độ ảnh: TA.txt → FIX.txt</h2>
+    <label class="ss-o">Mở TA.txt xuất từ Metashape (VN-2000)<input id="ss-ta" type="file" accept=".txt,.csv"></label>
+    <p class="ss-mo" id="ss-ta-tt" role="status"></p>
+    <div><button id="ss-xuat" class="chinh" disabled>Tải FIX.txt</button></div>
+  </section>
+  <p class="ss-mo">Mọi phép tính chạy trên máy bạn, không gửi toạ độ đi đâu.</p>
+</main>
+</body>
+</html>

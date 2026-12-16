@@ -31,6 +31,7 @@
 <script src="js/lotrinh.js?v=2026.12.12b"></script>
 <script src="js/mymaps.js?v=2026.12.12b"></script>
 <script src="js/strava.js?v=2026.12.12b"></script>
+<script src="js/sosanhbase.js?v=2026.12.16a"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -793,6 +794,18 @@ test("Strava: giải polyline, rút gọn hoạt động, điểm GPS chi tiết
   eq(VN.svDocCallback("?state=ab12&error=access_denied", "ab12"), { loi: "access_denied" }, "người dùng không cho phép");
   eq([VN.svDocCallback("?thongke", "ab12"), VN.svDocCallback("?qh=a.geojson&code=1", "ab12")], [null, null], "không phải lượt đăng nhập Strava");
   eq([VN.svBoThamSo("?thongke&code=x&state=y&scope=read"), VN.svBoThamSo("?code=x&state=y")], ["?thongke=", ""], "bỏ tham số đăng nhập khỏi địa chỉ");
+});
+
+test("So sánh trạm D-RTK2 và máy đo RTK: hiệu RTK − DBASE, hiệu chỉnh TA.txt → FIX.txt", () => {
+  const base = VN.ssDoiDiem("vn", 1842003, 546004, 20, 106.25), rtk = VN.ssDoiDiem("vn", 1842000, 546000, 15, 106.25);
+  const kq = VN.ssSoSanh(base, rtk, 1.8);
+  eq([kq.dN, kq.dE, kq.dH, kq.ngang, kq.hcZ], [-3, -4, -5, 5, -3.2], "hiệu (2-1), Z cộng thêm sào");
+  const w = VN.ssDoiDiem("wgs", base.lat, base.lon, base.hw, 106.25);
+  near(w.x, 1842003, 0.002, "WGS84 → X"); near(w.y, 546004, 0.002, "WGS84 → Y"); near(w.h, 20, 0.002, "WGS84 → H");
+  const ta = VN.ssDocTA('# CoordinateSystem: PROJCS["VN-2000",PARAMETER["central_meridian",106.25]]\n#Label\tX/Easting\nA 1.JPG\t546100.5\t1842100.25\t100\t\nhỏng\t1\t2\n');
+  eq([ta.ktt, ta.diem, ta.loi.map((l) => l[0])], [106.25, [["A 1.JPG", 546100.5, 1842100.25, 100]], [4]], "đọc TA.txt, báo dòng hỏng");
+  eq(VN.ssXuatFix(ta.diem, kq), "A 1.JPG\t546096.500000\t1842097.250000\t96.800000\r\n", "FIX.txt");
+  eq([VN.ssDocSo("17.219 N"), VN.ssDocSo("-13.946m"), VN.ssDocSo("5,4"), Number.isNaN(VN.ssDocSo("abc"))], [17.219, -13.946, 5.4, true], "đọc số có N / m / dấu phẩy");
 });
 
 Promise.all(choTest).then(() => {
