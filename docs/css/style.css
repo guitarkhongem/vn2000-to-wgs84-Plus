@@ -346,6 +346,25 @@ tbody tr:hover { background: var(--accent-soft); }
 .lf-pop table { border-collapse: collapse; margin: 4px 0; font-size: 12px; }
 .lf-pop th { text-align: left; padding: 1px 8px 1px 0; color: var(--muted); font-weight: 600; vertical-align: top; }
 .lf-pop td { padding: 1px 0; overflow-wrap: anywhere; }
+/* bản vẽ CAD: màu theo bản vẽ, danh sách lớp / level (docs/js/lopfile.js) */
+.lf-lop-nut { padding: 1px 8px; font-size: 12px; }
+.lf-lop-nut[aria-expanded="true"] { background: var(--accent); color: #fff; }
+.lf-hn-gc:empty { display: none; }
+.lf-lop { margin: 2px 0 2px 22px; border: 1px solid var(--line); border-radius: 8px; padding: 6px; font-size: 12px; }
+.lf-lop-dau { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-bottom: 5px; }
+.lf-lop-dau input[type=search] { flex: 1 1 120px; min-width: 0; font: inherit; padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; }
+.lf-lop-dau label { display: inline-flex; align-items: center; gap: 4px; }
+.lf-lop-ds { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow: auto; display: flex; flex-direction: column; gap: 1px; }
+.lf-lop-ds li { display: flex; flex-direction: row; align-items: center; gap: 4px; min-height: 22px; }
+.lf-lop-ds li[hidden] { display: none; }
+.lf-lop-ds input[type=color] { width: 22px; height: 18px; padding: 0; border: 1px solid var(--line); border-radius: 3px; background: none; flex: none; cursor: pointer; }
+.lf-lop-ten { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lf-lop-ten em { color: var(--muted); font-style: normal; font-size: 11px; }
+.lf-lop-ds small { color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+.lf-lop-ds .btn { padding: 0 4px; font-size: 12px; line-height: 1.5; flex: none; }
+.lf-pop-mau { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; border: 1px solid rgba(0,0,0,.25); }
+.lf-pop-nut { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+#map.lf-nen-toi .lf-chu span { text-shadow: 0 0 2px #000, 0 0 2px #000; }
 .map-wrap #map.lf-drop { outline: 3px dashed var(--accent); outline-offset: -6px; }
 
 /* Chụp ảnh có toạ độ */

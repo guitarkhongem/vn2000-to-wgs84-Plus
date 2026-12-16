@@ -414,6 +414,7 @@
     // nền Google: ảnh Esri vẫn bật bên dưới để chỗ Google chưa có ảnh / đang tải không bị trống
     map.setLayoutProperty("sat", "visibility", b === "sat" || b === "gsat" ? "visible" : "none");
     if (VN.googleBat) VN.googleBat(b === "gsat");
+    if (VN.lopFileNen) VN.lopFileNen(b);             // màu 7 của bản vẽ CAD: trắng trên nền ảnh, đen trên nền sáng
   }
   document.querySelectorAll(".basemap button").forEach((b) => b.addEventListener("click", () => setBase(b.dataset.base)));
 
@@ -926,7 +927,7 @@
       attribution: '<a href="huong-dan.html#nguon-du-lieu" target="_blank">Giá đất: NQ 12/2025/NQ-HĐND tỉnh Quảng Trị; vị trí đoạn đường dò theo OSM/OSRM</a>' });
     // Lớp từ file KML / KMZ / DXF / DGN (docs/js/lopfile.js)
     if (VN.lopFileInit) VN.lopFileInit(map, { escapeHtml, fmt, toast, getLon0,
-      provinces: VN.LON0_BY_PROVINCE, provinceValue: () => provinceSel.value });
+      provinces: VN.LON0_BY_PROVINCE, provinceValue: () => provinceSel.value, nen: () => store.get("base", "osm") });
     // Xuất các lớp đang mở (trừ ảnh trực giao) ra DGN MicroStation V8 theo file seed của người dùng (docs/js/xuatdgn.js)
     if (VN.xuatDgnInit) VN.xuatDgnInit({ escapeHtml, fmt, toast, getLon0 });
     // Vẽ vùng, đường như Google Earth Pro; xuất KML, DXF, DGN (docs/js/hinhve.js)

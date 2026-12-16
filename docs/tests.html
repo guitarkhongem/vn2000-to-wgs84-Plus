@@ -15,7 +15,7 @@
 <script src="js/geo.js?v=2026.12.12b"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
 <script src="js/giadat.js?v=2026.12.12b"></script>
-<script src="js/lopfile.js?v=2026.12.12b"></script>
+<script src="js/lopfile.js?v=2026.12.16f"></script>
 <script src="js/xuatdgn.js?v=2026.12.12b"></script>
 <script src="js/hinhve.js?v=2026.12.12b"></script>
 <script src="js/chupanh.js?v=2026.12.12b"></script>
@@ -474,6 +474,97 @@ test("Lớp từ file: TCVN3 → Unicode, DXF (đường, cung bulge, chữ, kh�
   const g = VN.cadToGeojson([{ t: "point", layer: "0", pts: [[546243.50, 1842173.70]] }], { crs: "vn2000", lon0: 106.25 });
   const [lat, lon] = VN.vn2000ToWgs84(1842173.70, 546243.50, 0, 106.25);
   near(g[0].geometry.coordinates[0], lon, 0, "kinh độ"); near(g[0].geometry.coordinates[1], lat, 0, "vĩ độ");
+});
+
+test("Lớp từ file: màu như AutoCAD (ByLayer, ByBlock, lớp 0 trong khối, màu thật), lớp tắt / đóng băng, khối lật gương, kiểu nét", () => {
+  const D = (a) => a.join("\n");
+  const dxf = D(["0","SECTION","2","HEADER","9","$LTSCALE","40","2","9","$LWDISPLAY","70","1","0","ENDSEC",
+    "0","SECTION","2","TABLES","0","TABLE","2","LTYPE",
+    "0","LTYPE","2","DASHED","70","0","73","2","40","0.75","49","0.5","49","-0.25","0","ENDTAB",
+    "0","TABLE","2","LAYER",
+    "0","LAYER","2","0","70","0","62","7","6","CONTINUOUS",
+    "0","LAYER","2","RANH","70","0","62","1","6","DASHED","370","50",
+    "0","LAYER","2","KHOI","70","0","62","3","6","CONTINUOUS",
+    "0","LAYER","2","TAT","70","0","62","-4","6","CONTINUOUS",
+    "0","LAYER","2","BANG","70","1","62","5","6","CONTINUOUS",
+    "0","LAYER","2","THAT","70","0","62","7","420","13137960","6","CONTINUOUS","0","ENDTAB","0","ENDSEC",
+    "0","SECTION","2","BLOCKS",
+    "0","BLOCK","2","B1","10","0","20","0",
+    "0","LINE","8","0","62","256","10","0","20","0","11","1","21","0",
+    "0","LINE","8","0","62","0","10","0","20","0","11","0","21","1",
+    "0","LINE","8","RANH","62","256","6","CONTINUOUS","10","0","20","0","11","-1","21","0",
+    "0","TEXT","8","0","10","0","20","0","40","1","50","0","1","A",
+    "0","ENDBLK","0","ENDSEC",
+    "0","SECTION","2","ENTITIES",
+    "0","LINE","8","RANH","10","0","20","0","11","3","21","0",
+    "0","LINE","8","THAT","10","0","20","0","11","1","21","1",
+    "0","LINE","8","TAT","62","2","10","0","20","0","11","1","21","1",
+    "0","LINE","8","BANG","420","255","62","5","10","0","20","0","11","1","21","1",
+    "0","INSERT","8","KHOI","62","6","2","B1","10","10","20","10","50","90",
+    "0","INSERT","8","KHOI","2","B1","10","10","20","0","230","-1",
+    "0","ENDSEC","0","EOF"]);
+  const e = VN.parseDxf(dxf), lop = e.cad.lop;
+  eq(e.cad.hdr.LTSCALE, 2, "đọc $LTSCALE"); eq(e.cad.hdr.LWDISPLAY, 1, "đọc $LWDISPLAY");
+  eq(e[0].m, "#ff0000", "ByLayer → màu lớp RANH (1)"); eq(e[0].lw, 50, "lực nét theo lớp");
+  eq(e[0].dash.map((x) => +x.toFixed(3)).join(","), "1,-0.5", "kiểu nét DASHED × $LTSCALE");
+  eq(e[1].m, "#c87828", "màu thật của lớp (420)"); eq(e[2].m, "#ffff00", "màu chỉ số 2");
+  eq(e[3].m, "#0000ff", "màu thật thực thể (420) ưu tiên hơn 62");
+  eq(lop.TAT.off, true, "lớp tắt (62 âm)"); eq(lop.BANG.frozen, true, "lớp đóng băng (70 & 1)"); eq(lop["0"].m7, 1, "lớp 0 màu 7");
+  // khối 1: chèn lớp KHOI (màu 3), màu 6, xoay 90°
+  const k1 = e.slice(4, 8);
+  eq(k1[0].layer, "KHOI", "lớp 0 trong khối → lớp của khối chèn"); eq(k1[0].m, "#00ff00", "ByLayer lớp 0 trong khối → màu lớp KHOI");
+  eq(k1[1].m, "#ff00ff", "ByBlock → màu của khối chèn (6)"); eq(k1[2].layer, "RANH", "lớp riêng trong khối giữ nguyên");
+  eq(k1[2].m, "#ff0000", "ByLayer lớp riêng trong khối");
+  near(k1[0].pts[1][0], 10, 1e-9, "khối xoay 90°: x"); near(k1[0].pts[1][1], 11, 1e-9, "khối xoay 90°: y");
+  near(k1[3].rot, 90, 1e-9, "chữ trong khối xoay theo khối");
+  // khối 2: pháp tuyến (0,0,−1) = lật gương → x đổi dấu
+  const k2 = e.slice(8, 12);
+  near(k2[0].pts[0][0], -10, 1e-9, "khối lật gương: điểm chèn x = −10"); near(k2[0].pts[1][0], -11, 1e-9, "khối lật gương: hướng x ngược");
+  eq(k2[1].m, "#00ff00", "ByBlock + khối chèn ByLayer → màu lớp của khối chèn");
+  near(k2[3].rot, 180, 1e-9, "chữ trong khối lật gương quay ngược");
+});
+
+test("Lớp từ file: HATCH (biên cung, lỗ, nét mẫu như CAD), SOLID, cắt kiểu nét, hệ toạ độ theo đa số đối tượng", () => {
+  const D = (a) => a.join("\n");
+  const dxf = D(["0","SECTION","2","ENTITIES",
+    // hatch mẫu: vòng ngoài 0..10 × 0..10, lỗ 4..6 × 4..6, đường ngang bước 1
+    "0","HATCH","8","H","62","1","10","0","20","0","30","0","210","0","220","0","230","1","2","TEST","70","0","71","0","91","2",
+    "92","3","72","0","73","1","93","4","10","0","20","0","10","10","20","0","10","10","20","10","10","0","20","10","97","0",
+    "92","2","72","0","73","1","93","4","10","4","20","4","10","6","20","4","10","6","20","6","10","4","20","6","97","0",
+    "75","0","76","1","52","0","41","1","77","0","78","1","53","0","43","0","44","0.5","45","0","46","1","79","0","98","0",
+    // hatch đặc: biên gồm cạnh thẳng + nửa cung tròn
+    "0","HATCH","8","H","62","3","10","0","20","0","30","0","2","SOLID","70","1","71","0","91","1",
+    "92","1","93","2","72","1","10","20","20","0","11","30","21","0","72","2","10","25","20","0","40","5","50","0","51","180","73","1","97","0",
+    "75","0","76","1","98","0",
+    "0","SOLID","8","S","62","1","10","0","20","0","11","1","21","0","12","0","22","1","13","1","23","1",
+    "0","ENDSEC","0","EOF"]);
+  const e = VN.parseDxf(dxf);
+  eq(e.length, 3, "2 hatch + 1 solid");
+  eq(e[0].fill && !e[0].solid, true, "hatch mẫu"); eq(e[0].rings.length, 2, "2 vòng biên");
+  near(e[0].sp, 1, 1e-12, "bước mẫu 1");
+  const net = VN.hatchNet(e[0].hl.rings, e[0].hl.defs);
+  eq(net.length, 10 + 2, "10 đường ngang, 2 đường cắt qua lỗ thành 2 đoạn");
+  const qua = net.filter((s) => near5(s[0][1]));
+  function near5(y) { return Math.abs(y - 4.5) < 1e-9 || Math.abs(y - 5.5) < 1e-9; }
+  eq(qua.length, 4, "đường qua lỗ bị cắt"); near(Math.max(...qua.map((s) => Math.min(s[0][0], s[1][0]))), 6, 1e-9, "lỗ để trống (x 4–6)");
+  eq(VN.hatchNet(e[0].hl.rings, e[0].hl.defs, { khung: [0, 0, 10, 2.2] }).length, 2, "chỉ sinh trong khung nhìn");
+  eq(e[1].solid, true, "hatch đặc"); near(Math.min(...e[1].rings[0].map((p) => p[1])), 0, 1e-9, "cung trên trục");
+  near(Math.max(...e[1].rings[0].map((p) => p[1])), 5, 1e-6, "nửa cung bán kính 5");
+  eq(e[2].rings[0].map((p) => p.join(" ")).join(","), "0 0,1 0,1 1,0 1", "SOLID: đỉnh 1-2-4-3");
+  const pg = VN.nhomVong(e[0].rings);
+  eq(pg.length + "/" + pg[0].length, "1/2", "vòng trong là lỗ");
+  const g = VN.cadToGeojson(e, { crs: "wgs84" });
+  eq(g[0].properties.kind + g[0].properties.hp + g[0].geometry.type, "to1Polygon", "GeoJSON mặt hatch có lỗ");
+  const seg = VN.catNet([[0, 0], [10, 0]], [2, -1]);
+  eq(seg.length, 4, "cắt nét 2 / hở 1 trên đoạn 10"); near(seg[3][1][0], 10, 1e-9, "nét cuối tới hết đoạn");
+  // hệ toạ độ: 8 đối tượng VN-2000 + 2 đối tượng khung tên gần gốc
+  const ds = [];
+  for (let k = 0; k < 8; k++) ds.push({ t: "point", layer: "0", pts: [[549000 + k, 1841000 + k]] });
+  ds.push({ t: "line", layer: "KHUNG", pts: [[0, 0], [100, 50]] }, { t: "text", layer: "KHUNG", pts: [[10, 10]] });
+  const pl = VN.phanLoaiHe(ds);
+  eq(pl.doan + " " + pl.ngoai + " " + pl.ext[0], "vn2000 2 549000", "đoán theo đa số, phạm vi bỏ khung tên");
+  eq(VN.locPhamVi(ds, "vn2000").bo, 2, "bỏ đối tượng ngoài phạm vi");
+  eq(VN.locPhamVi(ds, "wgs84").bo, 0, "chọn hệ khác đa số → giữ nguyên");
 });
 
 test("DGN V8: chữ trong phần tử (8 bit TCVN3, Unicode), TCVN3 chữ hoa", () => {

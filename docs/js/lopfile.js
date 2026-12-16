@@ -188,10 +188,218 @@
   };
   const JUST_MTEXT = ["top-left", "top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right"];
 
+  // ---------------------------------------------------------------- màu, kiểu nét, lực nét như AutoCAD
+  // Bảng màu chỉ số ACI → RGB. 1–249: bảng của ezdxf (MIT, © Manfred Moitzi), khớp hộp chọn màu AutoCAD (vd 42 = 165,124,0);
+  // 250–255 (dãy xám): 51 / 91 / 132 / 173 / 214 / 255 như hộp chọn màu AutoCAD trên nền đen.
+  const ACI = "0,ff0000,ffff00,ff00,ffff,ff,ff00ff,ffffff,808080,c0c0c0,ff0000,ff7f7f,a50000,a55252,7f0000,7f3f3f,4c0000,4c2626,260000,261313,ff3f00,ff9f7f,a52900,a56752,7f1f00,7f4f3f,4c1300,4c2f26,260900,261713,ff7f00,ffbf7f,a55200,a57c52,7f3f00,7f5f3f,4c2600,4c3926,261300,261c13,ffbf00,ffdf7f,a57c00,a59152,7f5f00,7f6f3f,4c3900,4c4226,261c00,262113,ffff00,ffff7f,a5a500,a5a552,7f7f00,7f7f3f,4c4c00,4c4c26,262600,262613,bfff00,dfff7f,7ca500,91a552,5f7f00,6f7f3f,394c00,424c26,1c2600,212613,7fff00,bfff7f,52a500,7ca552,3f7f00,5f7f3f,264c00,394c26,132600,1c2613,3fff00,9fff7f,29a500,67a552,1f7f00,4f7f3f,134c00,2f4c26,92600,172613,ff00,7fff7f,a500,52a552,7f00,3f7f3f,4c00,264c26,2600,132613,ff3f,7fff9f,a529,52a567,7f1f,3f7f4f,4c13,264c2f,2609,135817,ff7f,7fffbf,a552,52a57c,7f3f,3f7f5f,4c26,264c39,2613,13581c,ffbf,7fffdf,a57c,52a591,7f5f,3f7f6f,4c39,264c42,261c,135858,ffff,7fffff,a5a5,52a5a5,7f7f,3f7f7f,4c4c,264c4c,2626,135858,bfff,7fdfff,7ca5,5291a5,5f7f,3f6f7f,394c,26427e,1c26,135858,7fff,7fbfff,52a5,527ca5,3f7f,3f5f7f,264c,26397e,1326,131c58,3fff,7f9fff,29a5,5267a5,1f7f,3f4f7f,134c,262f7e,926,131758,ff,7f7fff,a5,5252a5,7f,3f3f7f,4c,26267e,26,131358,3f00ff,9f7fff,2900a5,6752a5,1f007f,4f3f7f,13004c,2f267e,90026,171358,7f00ff,bf7fff,5200a5,7c52a5,3f007f,5f3f7f,26004c,39267e,130026,1c1358,bf00ff,df7fff,7c00a5,9152a5,5f007f,6f3f7f,39004c,42264c,1c0026,581358,ff00ff,ff7fff,a500a5,a552a5,7f007f,7f3f7f,4c004c,4c264c,260026,581358,ff00bf,ff7fdf,a5007c,a55291,7f005f,7f3f6f,4c0039,4c2642,26001c,581358,ff007f,ff7fbf,a50052,a5527c,7f003f,7f3f5f,4c0026,4c2639,260013,58131c,ff003f,ff7f9f,a50029,a55267,7f001f,7f3f4f,4c0013,4c262f,260009,581317,333333,5b5b5b,848484,adadad,d6d6d6,ffffff".split(",").map((h) => parseInt(h, 16));
+  const hex6 = (n) => "#" + ((n >>> 0) & 0xffffff).toString(16).padStart(6, "0");
+  const rgbChu = (n) => `RGB ${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`;
+  // màu chỉ số → { m: "#rrggbb" } hoặc { m7: 1 } (màu 7: trắng trên nền tối, đen trên nền sáng) + mô tả gốc
+  const mauAci = (c) => (c === 7 ? { m7: 1, goc: "màu 7" } : { m: hex6(ACI[c] == null ? 0xffffff : ACI[c]), goc: "màu " + c });
+
+  // OCS → WCS (Arbitrary Axis Algorithm, DXF Reference). Khối lật gương (pháp tuyến 0,0,−1) — hay gặp ở bản vẽ
+  // chuyển từ MicroStation — có trục x ngược chiều. null = OCS trùng WCS.
+  function ocsFn(nx, ny, nz) {
+    if (Math.abs(nx) < 1e-12 && Math.abs(ny) < 1e-12 && nz > 0) return null;
+    const n = Math.hypot(nx, ny, nz); if (!n) return null;
+    const z = [nx / n, ny / n, nz / n];
+    const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let ax = Math.abs(z[0]) < 1 / 64 && Math.abs(z[1]) < 1 / 64 ? cr([0, 1, 0], z) : cr([0, 0, 1], z);
+    const m = Math.hypot(ax[0], ax[1], ax[2]); ax = ax.map((v) => v / m);
+    const ay = cr(z, ax);
+    return (p) => [p[0] * ax[0] + p[1] * ay[0], p[0] * ax[1] + p[1] * ay[1]];
+  }
+
+  function polyBulge(pts, bul, closed) {
+    if (!bul.some((b) => b)) return pts;
+    const o = [pts[0]], n = pts.length;
+    for (let k = 0; k < n - 1 + (closed ? 1 : 0); k++) o.push(...bulgePts(pts[k], pts[(k + 1) % n], bul[k] || 0));
+    if (closed && bul[n - 1]) o.pop();           // điểm cuối trùng điểm đầu
+    return o;
+  }
+
+  // HATCH: đọc tuần tự (thứ tự mã quyết định ý nghĩa). Trả { pat, solid, loops: [[x, y]…], defs: [{ang, b, o, dash}] }
+  function hatchDoc(g) {
+    let i = 0;
+    const co = (c) => i < g.length && g[i][0] === c;
+    const lay = (c, d = 0) => { if (!co(c)) return d; const v = parseFloat(g[i++][1]); return isFinite(v) ? v : d; };
+    const toi = (c) => { while (i < g.length && g[i][0] !== c) i++; };
+    const cung = (cx, cy, rx, ry, rot, a0, a1, ccw) => {
+      // cạnh cung / elip của HATCH: chiều kim đồng hồ ghi góc bù (360 − góc) — DXF Reference, ezdxf
+      let sw;
+      if (ccw) { sw = a1 - a0; if (sw <= 0) sw += 360; } else { a0 = -a0; a1 = -a1; sw = a1 - a0; if (sw >= 0) sw -= 360; }
+      return arcPts(cx, cy, rx, ry, rot, a0, sw);
+    };
+    toi(2); const pat = i < g.length ? g[i++][1].trim() : "";
+    const solid = lay(70) === 1;
+    toi(91); const nVong = lay(91);
+    const loops = [];
+    for (let l = 0; l < nVong && i < g.length; l++) {
+      toi(92); const flag = lay(92); let pts = [];
+      const noi = (q) => { pts = pts.length ? pts.concat(q.slice(1)) : q.slice(); };
+      if (flag & 2) {                                     // biên đa tuyến
+        const coB = lay(72); lay(73); const nv = lay(93), P = [], B = [];
+        for (let k = 0; k < nv && i < g.length; k++) { P.push([lay(10), lay(20)]); B.push(coB ? lay(42) : 0); }
+        pts = polyBulge(P, B, true);
+      } else {                                            // biên gồm các cạnh
+        const ne = lay(93);
+        for (let k = 0; k < ne && i < g.length; k++) {
+          const et = lay(72);
+          if (et === 1) { const a = [lay(10), lay(20)], b = [lay(11), lay(21)]; noi([a, b]); }
+          else if (et === 2) { const cx = lay(10), cy = lay(20), r = lay(40), a0 = lay(50), a1 = lay(51); noi(cung(cx, cy, r, r, 0, a0, a1, lay(73))); }
+          else if (et === 3) {
+            const cx = lay(10), cy = lay(20), mx = lay(11), my = lay(21), ra = lay(40), a0 = lay(50), a1 = lay(51);
+            const R = Math.hypot(mx, my); noi(cung(cx, cy, R, R * ra, Math.atan2(my, mx) / RAD, a0, a1, lay(73)));
+          } else if (et === 4) {                          // spline: lấy điểm khớp, không có thì điểm điều khiển (gần đúng)
+            lay(94); lay(73); lay(74); const nk = lay(95), nc = lay(96), ctl = [], fit = [];
+            for (let q = 0; q < nk; q++) lay(40);
+            for (let q = 0; q < nc; q++) { ctl.push([lay(10), lay(20)]); lay(42); }
+            while (co(42)) i++;
+            if (co(97) && g[i + 1] && (g[i + 1][0] === 11 || g[i + 1][0] === 12)) { const nf = lay(97); for (let q = 0; q < nf; q++) fit.push([lay(11), lay(21)]); }
+            lay(12); lay(22); lay(13); lay(23);
+            noi(fit.length > 1 ? fit : ctl);
+          } else break;
+        }
+      }
+      if (co(97)) { const ns = lay(97); for (let q = 0; q < ns; q++) lay(330); }
+      if (pts.length > 2) loops.push(pts);
+    }
+    const defs = [];
+    if (!solid) {
+      toi(75); lay(75); lay(76); lay(52); lay(41); lay(73); lay(77);
+      const nl = lay(78);
+      for (let l = 0; l < nl && i < g.length; l++) {
+        const d = { ang: lay(53), b: [lay(43), lay(44)], o: [lay(45), lay(46)], dash: [] };
+        const nd = lay(79); for (let k = 0; k < nd; k++) d.dash.push(lay(49));
+        defs.push(d);
+      }
+    }
+    return { pat, solid, loops, defs };
+  }
+
+  // Khoảng cách nhỏ nhất giữa hai đường mẫu hatch (đơn vị bản vẽ) — để biết khi nào nét đủ thưa mà vẽ
+  function hatchKhoang(defs) {
+    let s = Infinity;
+    for (const d of defs) {
+      const a = d.ang * RAD, sp = Math.abs(-d.o[0] * Math.sin(a) + d.o[1] * Math.cos(a));
+      if (sp > 1e-9) s = Math.min(s, sp);
+    }
+    return isFinite(s) ? s : 0;
+  }
+
+  // Sinh nét hatch đúng như CAD: mỗi đường mẫu là một họ đường song song (gốc b, bước o, góc ang, mẫu nét dash) cắt
+  // với biên theo luật chẵn–lẻ (vùng trong lỗ để trống), rồi áp mẫu nét. opt: { khung: [x0, y0, x1, y1] chỉ sinh trong
+  // khung, maxDuong: tối đa số đường mỗi họ, maxDoan: tối đa số đoạn } → [[p, q]…] hoặc null nếu vượt giới hạn.
+  function hatchNet(loops, defs, opt = {}) {
+    const out = [], maxDoan = opt.maxDoan || 200000, kh = opt.khung;
+    for (const d of defs) {
+      const ux = Math.cos(d.ang * RAD), uy = Math.sin(d.ang * RAD), nx = -uy, ny = ux;
+      const sp = d.o[0] * nx + d.o[1] * ny, sh = d.o[0] * ux + d.o[1] * uy;
+      if (Math.abs(sp) < 1e-9) continue;
+      const v0 = d.b[0] * nx + d.b[1] * ny, u0 = d.b[0] * ux + d.b[1] * uy;
+      let vmin = Infinity, vmax = -Infinity;
+      for (const r of loops) for (const p of r) { const v = p[0] * nx + p[1] * ny; if (v < vmin) vmin = v; if (v > vmax) vmax = v; }
+      let umin = -Infinity, umax = Infinity;
+      if (kh) {                                           // chỉ phần trong khung nhìn
+        const cs = [[kh[0], kh[1]], [kh[2], kh[1]], [kh[0], kh[3]], [kh[2], kh[3]]];
+        const vs = cs.map((p) => p[0] * nx + p[1] * ny), us = cs.map((p) => p[0] * ux + p[1] * uy);
+        vmin = Math.max(vmin, Math.min(...vs)); vmax = Math.min(vmax, Math.max(...vs));
+        umin = Math.min(...us); umax = Math.max(...us);
+        if (vmin > vmax) continue;
+      }
+      let k0 = Math.ceil((vmin - v0) / sp), k1 = Math.floor((vmax - v0) / sp);
+      if (k0 > k1) [k0, k1] = [k1, k0];
+      if (k1 - k0 > (opt.maxDuong || 5000)) return null;
+      // các cạnh biên, tính sẵn toạ độ v
+      const E = [];
+      for (const r of loops) for (let j = 0; j < r.length; j++) {
+        const a = r[j], b = r[(j + 1) % r.length];
+        E.push([a[0] * nx + a[1] * ny, b[0] * nx + b[1] * ny, a[0] * ux + a[1] * uy, b[0] * ux + b[1] * uy]);
+      }
+      const P = d.dash.reduce((s, x) => s + Math.abs(x), 0);
+      const dot = P * 0.02;
+      for (let k = k0; k <= k1; k++) {
+        const v = v0 + k * sp, us = [];
+        for (const [va, vb, ua, ub] of E) {
+          if ((va > v) === (vb > v)) continue;
+          us.push(ua + ((v - va) / (vb - va)) * (ub - ua));
+        }
+        if (us.length < 2) continue;
+        us.sort((a, b) => a - b);
+        const org = u0 + k * sh;
+        const Q = (u) => [u * ux + v * nx, u * uy + v * ny];
+        for (let j = 0; j + 1 < us.length; j += 2) {
+          const a = Math.max(us[j], umin), b = Math.min(us[j + 1], umax);
+          if (a >= b) continue;
+          if (!(P > 0)) { out.push([Q(a), Q(b)]); if (out.length > maxDoan) return null; continue; }
+          let u = org + Math.floor((a - org) / P) * P;
+          while (u < b) {
+            for (const ds of d.dash) {
+              const L = Math.abs(ds), s = u, e = ds === 0 ? u + dot : u + L;
+              if (ds >= 0 && e > a && s < b) { out.push([Q(Math.max(s, a)), Q(Math.min(e, b))]); if (out.length > maxDoan) return null; }
+              u += L || 0;
+              if (u >= b) break;
+            }
+            if (!(P > 0)) break;
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  // Cắt đường theo mẫu kiểu nét (đơn vị bản vẽ, đã nhân tỉ lệ): số dương = nét, âm = khoảng hở, 0 = chấm
+  function catNet(pts, dash, max = 50000) {
+    const P = dash.reduce((a, b) => a + Math.abs(b), 0); if (!(P > 0)) return null;
+    let len = 0; for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+    if ((len / P) * dash.length > max) return null;
+    const dot = Math.min(...dash.filter((x) => x !== 0).map(Math.abs).concat([P])) * 0.2;
+    const segs = []; let k = 1, di = 0, rem = Math.abs(dash[0]) || dot, cur = dash[0] >= 0 ? [pts[0]] : null, a = pts[0];
+    while (k < pts.length) {
+      const b = pts[k], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (d <= rem) { rem -= d; if (cur) cur.push(b); a = b; k++; continue; }
+      const t = rem / d, p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      if (cur) { cur.push(p); segs.push(cur); }
+      di = (di + 1) % dash.length; rem = Math.abs(dash[di]) || dot; cur = dash[di] >= 0 ? [p] : null; a = p;
+    }
+    if (cur && cur.length > 1) segs.push(cur);
+    return segs;
+  }
+
+  // Các vòng biên → đa giác có lỗ (vòng nằm trong số lẻ vòng khác là lỗ) — toạ độ phẳng
+  function nhomVong(rings) {
+    const dt = (r) => { let s = 0; for (let k = 0, n = r.length; k < n; k++) { const a = r[k], b = r[(k + 1) % n]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s / 2); };
+    const trong = (p, r) => {
+      let c = false;
+      for (let k = 0, j = r.length - 1; k < r.length; j = k++) {
+        const a = r[k], b = r[j];
+        if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
+      }
+      return c;
+    };
+    const ds = rings.filter((r) => r.length > 2).map((r) => ({ r, s: dt(r), cha: null, sau: 0 })).sort((a, b) => b.s - a.s);
+    for (let k = 0; k < ds.length; k++) {
+      for (let j = k - 1; j >= 0; j--) if (trong(ds[k].r[0], ds[j].r)) { ds[k].cha = ds[j]; ds[k].sau = ds[j].sau + 1; break; }
+    }
+    const polys = [];
+    for (const v of ds) {
+      if (v.sau % 2 === 0) { v.pg = [v.r]; polys.push(v.pg); }
+      else v.cha.pg.push(v.r);
+    }
+    return polys;
+  }
+
+  // ---------------------------------------------------------------- bộ đọc DXF
+  // Trả mảng đối tượng (toạ độ bản vẽ): { t: "line" | "point" | "text", layer, pts, closed, text, h, rot, anchor,
+  //   m ("#rrggbb") | m7 (màu 7), mc (mô tả màu), lw (lực nét 1/100 mm), lt (kiểu nét), dash (mẫu nét, đơn vị bản vẽ),
+  //   fill + rings + solid + pat + hl (HATCH / SOLID: mặt tô) }. Mảng có thêm .cad = { lop: {tên: {...}}, hdr }.
+  // Luật màu như AutoCAD: ByLayer → màu lớp; ByBlock → màu của khối chèn; đối tượng lớp "0" trong khối mang lớp
+  // của khối chèn; màu thật (420) ưu tiên hơn màu chỉ số; lớp tắt / đóng băng ghi lại để ẩn ban đầu.
   function parseDxf(text) {
     const L = text.split(/\r?\n/);
-    const blocks = {}, ents = [];
-    let section = "", target = ents, blk = null, poly = null;
+    const blocks = {}, ents = [], layers = {}, layU = {}, ltypes = {};
+    const hdr = { LTSCALE: 1, LWDISPLAY: 0, PDMODE: 0 };
+    let section = "", table = "", target = ents, blk = null, poly = null, lastIns = null;
     let i = 0;
     while (i < L.length - 1) {
       const code = parseInt(L[i], 10), val = L[i + 1];
@@ -200,113 +408,207 @@
       const type = val.trim();
       const g = [];                                  // nhóm mã của thực thể
       while (i < L.length - 1 && parseInt(L[i], 10) !== 0) { g.push([parseInt(L[i], 10), L[i + 1]]); i += 2; }
-      const get = (c, d) => { const e = g.find((x) => x[0] === c); return e ? e[1] : d; };
-      const num = (c, d = 0) => { const v = parseFloat(get(c, "")); return isFinite(v) ? v : d; };
-      const layer = (get(8, "0") || "0").trim();
+      if (section === "OBJECTS" || section === "CLASSES" || section === "THUMBNAILIMAGE" || section === "ACDSDATA") {
+        if (type === "ENDSEC") section = "";
+        continue;
+      }
+      const dau = {};                                // giá trị đầu tiên của mỗi mã
+      for (const [c, v] of g) if (!(c in dau)) dau[c] = v;
+      const get = (c, d) => (c in dau ? dau[c] : d);
+      const num = (c, d = 0) => { const v = parseFloat(dau[c]); return isFinite(v) ? v : d; };
+      const ten = (c, d) => String(get(c, d) || d).trim();
 
-      if (type === "SECTION") { section = (get(2, "") || "").trim(); continue; }
+      if (type === "SECTION") {
+        section = ten(2, "");
+        if (section === "HEADER") for (let k = 0; k + 1 < g.length; k++) if (g[k][0] === 9) {
+          const nm = g[k][1].trim().slice(1), v = parseFloat(g[k + 1][1]);
+          if (nm in hdr && isFinite(v)) hdr[nm] = v;
+        }
+        continue;
+      }
       if (type === "ENDSEC") { section = ""; continue; }
+      if (section === "TABLES") {
+        if (type === "TABLE") table = ten(2, "");
+        else if (type === "LAYER" && table === "LAYER") {
+          const c = num(62, 7), fl = num(70), nm = ten(2, "0");
+          const l = { c: Math.abs(c) || 7, tc: 420 in dau ? num(420) : null, off: c < 0, frozen: !!(fl & 1),
+            lt: ten(6, "CONTINUOUS").toUpperCase(), lw: num(370, -3) };
+          layers[nm] = l; layU[nm.toUpperCase()] = l;
+        } else if (type === "LTYPE" && table === "LTYPE") {
+          ltypes[ten(2, "").toUpperCase()] = g.filter((x) => x[0] === 49).map((x) => parseFloat(x[1])).filter(isFinite);
+        }
+        continue;
+      }
       if (section === "BLOCKS") {
-        if (type === "BLOCK") { blk = { name: (get(2, "") || "").trim(), base: [num(10), num(20)], ents: [] }; target = blk.ents; continue; }
+        if (type === "BLOCK") { blk = { name: ten(2, ""), base: [num(10), num(20)], ents: [] }; target = blk.ents; continue; }
         if (type === "ENDBLK") { if (blk) blocks[blk.name] = blk; blk = null; target = ents; continue; }
       } else if (section !== "ENTITIES") continue;
 
       if (poly && type !== "VERTEX" && type !== "SEQEND") { target.push(poly); poly = null; }
+      if (num(60) === 1) continue;                   // đối tượng ẩn
+      const P = { layer: ten(8, "0"), c: num(62, 256), tc: 420 in dau ? num(420) : null, lt: ten(6, "BYLAYER").toUpperCase(),
+        lw: num(370, -1), lts: num(48, 1) };
+      const O = ocsFn(num(210, 0), num(220, 0), num(230, 1));
+      const add = (o) => { const e = Object.assign(P, o); target.push(e); return e; };
       switch (type) {
         case "LINE":
-          target.push({ t: "line", layer, pts: [[num(10), num(20)], [num(11), num(21)]] }); break;
+          add({ t: "line", pts: [[num(10), num(20)], [num(11), num(21)]] }); break;
         case "LWPOLYLINE": {
-          const pts = [], bulges = [];
+          const pts = [], bul = [];
           for (const [c, v] of g) {
-            if (c === 10) { pts.push([parseFloat(v), 0]); bulges.push(0); }
+            if (c === 10) { pts.push([parseFloat(v), 0]); bul.push(0); }
             else if (c === 20 && pts.length) pts[pts.length - 1][1] = parseFloat(v);
-            else if (c === 42 && pts.length) bulges[bulges.length - 1] = parseFloat(v);
+            else if (c === 42 && pts.length) bul[bul.length - 1] = parseFloat(v);
           }
           const closed = (num(70) & 1) === 1;
-          target.push(withBulges({ t: "line", layer, pts, closed }, bulges)); break;
+          add({ t: "line", O, pts: polyBulge(pts, bul, closed), closed }); break;
         }
         case "POLYLINE": {
           const f = num(70);
-          poly = (f & 16) || (f & 64) ? { skip: true } : { t: "line", layer, pts: [], bulges: [], closed: (f & 1) === 1 };
+          poly = (f & 16) || (f & 64) ? null : Object.assign(P, { t: "line", O: f & 8 ? null : O, pts: [], bul: [], closed: (f & 1) === 1 });
           break;
         }
         case "VERTEX":
-          if (poly && !poly.skip && !(num(70) & 128)) { poly.pts.push([num(10), num(20)]); poly.bulges.push(num(42)); }
+          if (poly && !(num(70) & 128)) { poly.pts.push([num(10), num(20)]); poly.bul.push(num(42)); }
           break;
         case "SEQEND":
-          if (poly && !poly.skip) target.push(withBulges(poly, poly.bulges));
+          if (poly) { poly.pts = polyBulge(poly.pts, poly.bul, poly.closed); delete poly.bul; target.push(poly); }
           poly = null; break;
         case "CIRCLE": {
           const r = num(40);
-          target.push({ t: "line", layer, closed: true, pts: arcPts(num(10), num(20), r, r, 0, 0, 360, 64).slice(0, -1) }); break;
+          add({ t: "line", O, closed: true, pts: arcPts(num(10), num(20), r, r, 0, 0, 360, 64).slice(0, -1) }); break;
         }
         case "ARC": {
           const r = num(40), a0 = num(50); let sw = num(51) - a0; if (sw <= 0) sw += 360;
-          target.push({ t: "line", layer, pts: arcPts(num(10), num(20), r, r, 0, a0, sw) }); break;
+          add({ t: "line", O, pts: arcPts(num(10), num(20), r, r, 0, a0, sw) }); break;
         }
         case "ELLIPSE": {
           const mx = num(11), my = num(21), ra = Math.hypot(mx, my), rot = Math.atan2(my, mx) / RAD;
           const t0 = num(41, 0) / RAD, t1 = num(42, 2 * Math.PI) / RAD; let sw = t1 - t0; if (sw <= 0) sw += 360;
-          target.push({ t: "line", layer, closed: sw >= 359.9, pts: arcPts(num(10), num(20), ra, ra * num(40, 1), rot, t0, sw) }); break;
+          add({ t: "line", closed: sw >= 359.9, pts: arcPts(num(10), num(20), ra, ra * num(40, 1), rot, t0, sw) }); break;
+        }
+        case "SPLINE": {                             // điểm khớp (fit), không có thì điểm điều khiển — gần đúng
+          const xs = (cx, cy) => { const X = g.filter((x) => x[0] === cx), Y = g.filter((x) => x[0] === cy); return X.map((x, k) => [parseFloat(x[1]), parseFloat((Y[k] || [0, 0])[1])]); };
+          const fit = xs(11, 21), pts = fit.length > 1 ? fit : xs(10, 20);
+          if (pts.length > 1) add({ t: "line", closed: (num(70) & 1) === 1, pts });
+          break;
+        }
+        case "LEADER": {
+          const X = g.filter((x) => x[0] === 10), Y = g.filter((x) => x[0] === 20);
+          if (X.length > 1) add({ t: "line", pts: X.map((x, k) => [parseFloat(x[1]), parseFloat((Y[k] || [0, 0])[1])]) });
+          break;
+        }
+        case "SOLID": case "TRACE": {                // đỉnh 1-2-4-3
+          const p = [[num(10), num(20)], [num(11), num(21)], [num(13), num(23)], [num(12), num(22)]];
+          add({ t: "fill", O, rings: [p], solid: true }); break;
+        }
+        case "HATCH": {
+          const H = hatchDoc(g);
+          if (H.loops.length) add({ t: "fill", O, rings: H.loops, solid: H.solid || !H.defs.length, pat: H.pat, defs: H.defs });
+          break;
         }
         case "POINT":
-          target.push({ t: "point", layer, pts: [[num(10), num(20)]] }); break;
+          add({ t: "point", pts: [[num(10), num(20)]] }); break;
         case "TEXT": case "ATTRIB": {
           const h72 = num(72), v73 = num(type === "ATTRIB" ? 74 : 73);
-          const al = (h72 || v73) && g.some((x) => x[0] === 11);
+          const al = (h72 || v73) && 11 in dau;
           const s = dxfText(get(1, ""));
-          if (s && !(type === "ATTRIB" && (num(70) & 1))) target.push({ t: "text", layer, text: s, h: num(40, 1), rot: num(50),
-            anchor: JUST_DXF(h72, v73), pts: [al ? [num(11), num(21)] : [num(10), num(20)]] });
+          if (s && !(type === "ATTRIB" && (num(70) & 1))) add({ t: "text", O, text: s, h: num(40, 1), rot: num(50),
+            anchor: JUST_DXF(h72, v73), pts: [al ? [num(11), num(21)] : [num(10), num(20)]], cha: type === "ATTRIB" ? lastIns : null });
           break;
         }
         case "MTEXT": {
           const s = dxfText(g.filter((x) => x[0] === 3).map((x) => x[1]).join("") + get(1, ""));
           let rot = num(50);
-          if (g.some((x) => x[0] === 11)) rot = Math.atan2(num(21), num(11)) / RAD;
-          if (s) target.push({ t: "text", layer, text: s, h: num(40, 1), rot, anchor: JUST_MTEXT[num(71, 1)] || "top-left", pts: [[num(10), num(20)]] });
+          if (11 in dau) rot = Math.atan2(num(21), num(11)) / RAD;
+          if (s) add({ t: "text", text: s, h: num(40, 1), rot, anchor: JUST_MTEXT[num(71, 1)] || "top-left", pts: [[num(10), num(20)]] });
           break;
         }
         case "INSERT":
-          target.push({ t: "insert", layer, name: (get(2, "") || "").trim(), at: [num(10), num(20)],
-            sx: num(41, 1), sy: num(42, 1), rot: num(50) });
+          lastIns = add({ t: "insert", O, name: ten(2, ""), at: [num(10), num(20)], sx: num(41, 1), sy: num(42, 1), rot: num(50) });
           break;
+        case "DIMENSION":                            // hình vẽ kích thước nằm trong khối ẩn danh (mã 2)
+          add({ t: "insert", O, name: ten(2, ""), at: [0, 0], sx: 1, sy: 1, rot: 0, dim: true }); break;
         default: break;
       }
     }
-    if (poly && !poly.skip) ents.push(poly);
+    if (poly) { poly.pts = polyBulge(poly.pts, poly.bul, poly.closed); delete poly.bul; ents.push(poly); }
 
-    // Bung khối (INSERT) thành đối tượng thật: p' = điểm chèn + R(góc) · (tỉ lệ · (p − gốc khối))
+    // ---- giải màu / kiểu nét / lực nét, bung khối: p' = điểm chèn + R(góc) · (tỉ lệ · (p − gốc khối)), rồi OCS của khối
+    const LAY = (n) => layers[n] || layU[n.toUpperCase()] || null;
+    const mauLop = (n) => {
+      const l = LAY(n);
+      if (!l) return { m7: 1, goc: "màu 7" };
+      return l.tc != null ? { m: hex6(l.tc), goc: rgbChu(l.tc) } : mauAci(l.c);
+    };
+    const mauCua = (e, lay, ctx) => {
+      if (e.tc != null) return { m: hex6(e.tc), goc: rgbChu(e.tc), mc: rgbChu(e.tc) };
+      if (e.c === 0) { const b = ctx ? ctx.mau : { m7: 1, goc: "màu 7" }; return { m: b.m, m7: b.m7, goc: b.goc, mc: "theo khối · " + b.goc }; }
+      if (!(e.c >= 1 && e.c <= 255)) { const b = mauLop(lay); return { m: b.m, m7: b.m7, goc: b.goc, mc: "theo lớp · " + b.goc }; }
+      const b = mauAci(e.c); return { m: b.m, m7: b.m7, goc: b.goc, mc: b.goc };
+    };
     const out = [];
-    function expand(list, tf, depth, layerOverride) {
+    function expand(list, tf, depth, ctx, sc) {
+      let mauIns = null;
       for (const e of list) {
-        const lay = e.layer === "0" && layerOverride ? layerOverride : e.layer;
+        const lay = e.layer === "0" && ctx ? ctx.layer : e.layer;
+        let mau = mauCua(e, lay, ctx);
+        if (e.cha && e.c === 0 && mauIns) mau = { m: mauIns.m, m7: mauIns.m7, goc: mauIns.goc, mc: "theo khối · " + mauIns.goc };
+        const L0 = LAY(lay);
+        const lt = e.lt === "BYLAYER" ? (L0 ? L0.lt : "CONTINUOUS") : e.lt === "BYBLOCK" ? (ctx ? ctx.lt : "CONTINUOUS") : e.lt;
+        let lw = e.lw === -1 ? (L0 ? L0.lw : -3) : e.lw === -2 ? (ctx ? ctx.lw : -3) : e.lw;
+        if (!(lw >= 0)) lw = 25;
+        const M = e.O ? (p) => tf(e.O(p)) : tf;
         if (e.t === "insert") {
+          mauIns = mau;
           const b = blocks[e.name];
-          if (!b || depth > 6) continue;
+          if (!b || depth > 8) continue;
           const c = Math.cos(e.rot * RAD), s = Math.sin(e.rot * RAD);
           const inner = (p) => {
             const x = (p[0] - b.base[0]) * e.sx, y = (p[1] - b.base[1]) * e.sy;
-            return tf([e.at[0] + x * c - y * s, e.at[1] + x * s + y * c]);
+            return M([e.at[0] + x * c - y * s, e.at[1] + x * s + y * c]);
           };
-          expand(b.ents, inner, depth + 1, lay);
+          expand(b.ents, inner, depth + 1, { layer: lay, mau, lt, lw }, sc * Math.abs(e.sx || 1));
           continue;
         }
-        const o = Object.assign({}, e, { layer: lay, pts: e.pts.map(tf) });
-        if (e.t === "text" && depth) { o.rot = e.rot; }
+        const o = { t: e.t === "fill" ? "line" : e.t, layer: lay, pts: null, lw, lt, mc: mau.mc };
+        if (mau.m7) o.m7 = 1; else o.m = mau.m;
+        if (e.t === "fill") {
+          const rings = e.rings.map((r) => r.map(M));
+          Object.assign(o, { closed: true, fill: true, solid: !!e.solid, pts: rings[0], rings });
+          if (e.pat) o.pat = e.pat;
+          if (!e.solid && e.defs && e.defs.length) {
+            // nét hatch sinh khi cần (theo khung nhìn): giữ biên + mẫu ở toạ độ cục bộ và phép biến đổi
+            o.hl = { rings: e.rings, defs: e.defs, map: M, wcs: !e.O && !depth };
+            o.sp = hatchKhoang(e.defs) * sc;
+          }
+        } else {
+          o.pts = e.pts.map(M);
+          if (e.closed) o.closed = true;
+          if (e.t === "text") {
+            let rot = e.rot;
+            if (e.O || depth) {                      // hướng chữ sau khi bung khối / lật OCS
+              const p = e.pts[0], a = e.rot * RAD, A = M(p), B = M([p[0] + Math.cos(a), p[1] + Math.sin(a)]);
+              rot = Math.atan2(B[1] - A[1], B[0] - A[0]) / RAD;
+            }
+            Object.assign(o, { text: e.text, h: e.h * sc, rot, anchor: e.anchor });
+          } else if (e.t === "line") {
+            const pat = ltypes[lt];
+            if (pat && pat.length > 1 && pat.some((x) => x < 0)) o.dash = pat.map((d) => d * hdr.LTSCALE * e.lts * sc);
+          }
+        }
         out.push(o);
       }
     }
-    expand(ents, (p) => p, 0, null);
-    return out.filter((e) => e.pts.length && e.pts.every((p) => isFinite(p[0]) && isFinite(p[1])));
-  }
-
-  function withBulges(e, bulges) {
-    if (!bulges || !bulges.some((b) => b)) { delete e.bulges; return e; }
-    const pts = [e.pts[0]], n = e.pts.length;
-    for (let k = 0; k < n - 1 + (e.closed ? 1 : 0); k++) pts.push(...bulgePts(e.pts[k], e.pts[(k + 1) % n], bulges[k]));
-    if (e.closed && bulges[n - 1]) pts.pop();      // điểm cuối trùng điểm đầu
-    e.pts = pts; delete e.bulges;
-    return e;
+    expand(ents, (p) => p, 0, null, 1);
+    const res = out.filter((e) => e.pts && e.pts.length && e.pts.every((p) => isFinite(p[0]) && isFinite(p[1])));
+    const lop = {};
+    for (const [nm, l] of Object.entries(layers)) {
+      const b = l.tc != null ? { m: hex6(l.tc), goc: rgbChu(l.tc) } : mauAci(l.c);
+      lop[nm] = { m: b.m, m7: b.m7, goc: b.goc, off: l.off, frozen: l.frozen, lt: l.lt, lw: l.lw };
+    }
+    res.cad = { lop, hdr };
+    return res;
   }
 
   // ===================================================================== DGN V7 (MicroStation, ISFF)
@@ -643,33 +945,86 @@
     return "";
   }
 
-  // ents (toạ độ CAD) → GeoJSON WGS84. opt: { crs: "vn2000" | "vn2000-dao" | "wgs84", lon0 }
-  function cadToGeojson(ents, opt, toWgs) {
+  // Hàm đổi toạ độ bản vẽ → [kinh độ, vĩ độ] theo hệ người dùng chọn (dùng đúng VN.vn2000ToWgs84 của ứng dụng)
+  function cadChuyen(opt, toWgs) {
     const conv = toWgs || root.VN.vn2000ToWgs84;
-    const f = opt.crs === "wgs84" ? (p) => [p[0], p[1]]
+    return opt.crs === "wgs84" ? (p) => [p[0], p[1]]
       : opt.crs === "vn2000-dao" ? (p) => { const r = conv(p[0], p[1], 0, opt.lon0); return [r[1], r[0]]; }
         : (p) => { const r = conv(p[1], p[0], 0, opt.lon0); return [r[1], r[0]]; };
+  }
+
+  // Bản vẽ hay có khung tên, chú giải, bảng biểu vẽ ở toạ độ riêng (gần gốc 0,0) cạnh bản đồ VN-2000 → đoán hệ toạ độ theo
+  // đa số đối tượng (điểm đầu của mỗi đối tượng), phạm vi chỉ tính các đối tượng thuộc hệ đó.
+  function phanLoaiHe(ents) {
+    const dem = {}, lop = ents.map((e) => { const p = e.pts[0]; const k = guessCrs([p[0], p[1], p[0], p[1]]); dem[k] = (dem[k] || 0) + 1; return k; });
+    let doan = "", n = 0;
+    for (const [k, v] of Object.entries(dem)) if (k && v > n) { doan = k; n = v; }
+    if (!doan || n < ents.length / 2) { const ext = extent(ents); return { doan: guessCrs(ext), ext, ngoai: 0 }; }
+    return { doan, ext: extent(ents.filter((_, i) => lop[i] === doan)), ngoai: ents.length - n };
+  }
+  // giữ đối tượng có mọi điểm nằm trong phạm vi hệ toạ độ đã chọn; nếu phải bỏ quá nửa thì giữ nguyên (người dùng chọn hệ khác)
+  function locPhamVi(ents, crs) {
+    const hop = (p) => guessCrs([p[0], p[1], p[0], p[1]]) === crs;
+    const giu = ents.filter((e) => e.pts.every(hop));
+    if (giu.length === ents.length || giu.length < ents.length / 2) return { ents, bo: 0 };
+    giu.cad = ents.cad;
+    return { ents: giu, bo: ents.length - giu.length };
+  }
+
+  // ents (toạ độ CAD) → GeoJSON WGS84. opt: { crs: "vn2000" | "vn2000-dao" | "wgs84", lon0 }. Thuộc tính: layer; màu m / m7 (màu 7), mc (mô tả), lw (lực nét 1/100 mm), w (hệ số
+  // bề rộng nét), lt (kiểu nét); mặt tô HATCH / SOLID: kind "to", hp = 1 nếu là hatch mẫu (hi: chỉ số trong ents, sp: bước mẫu).
+  function cadToGeojson(ents, opt, toWgs) {
+    const f = cadChuyen(opt, toWgs);
     const features = [];
-    for (const e of ents) {
-      const c = e.pts.map(f);
+    let ngan = 0;                                        // tổng số đoạn nét đứt (giới hạn để bản đồ không quá nặng)
+    ents.forEach((e, idx) => {
       const props = { layer: e.layer };
+      if (e.m) props.m = e.m;
+      if (e.m7) props.m7 = 1;
+      if (e.mc) props.mc = e.mc;
+      if (e.lw != null) { props.lw = e.lw; if (e.lw > 25) props.w = Math.round((e.lw / 25) * 10) / 10; }
+      if (e.lt && e.lt !== "CONTINUOUS") props.lt = e.lt;
+      if (e.fill && e.rings) {
+        const polys = nhomVong(e.rings).map((pg) => pg.map((r) => { const c = r.map(f); c.push(c[0]); return c; }));
+        if (!polys.length) return;
+        props.kind = "to";
+        if (e.pat) props.pat = e.pat;
+        if (!e.solid) { props.hp = 1; props.hi = idx; if (e.sp) props.sp = e.sp; }
+        features.push({ type: "Feature", properties: props,
+          geometry: polys.length === 1 ? { type: "Polygon", coordinates: polys[0] } : { type: "MultiPolygon", coordinates: polys } });
+        return;
+      }
+      const c = e.pts.map(f);
       if (e.t === "text") features.push({ type: "Feature", geometry: { type: "Point", coordinates: c[0] },
         properties: Object.assign(props, { kind: "text", text: e.text, h: e.h || 0, rot: e.rot || 0, anchor: e.anchor || "bottom-left" }) });
       else if (e.t === "point") features.push({ type: "Feature", geometry: { type: "Point", coordinates: c[0] }, properties: props });
-      else if (e.closed && c.length > 2) features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [c.concat([c[0]])] }, properties: props });
-      else if (c.length > 1) features.push({ type: "Feature", geometry: { type: "LineString", coordinates: c }, properties: props });
-    }
+      else {
+        const vung = e.closed && c.length > 2;
+        if (e.dash && ngan < 400000) {
+          const segs = catNet(e.closed ? e.pts.concat([e.pts[0]]) : e.pts, e.dash);
+          if (segs && segs.length) {
+            ngan += segs.length;
+            features.push({ type: "Feature", geometry: { type: "MultiLineString", coordinates: segs.map((sg) => sg.map(f)) }, properties: props });
+            // vùng khép kín nét đứt: giữ thêm mặt (để tô / đo diện tích), không vẽ viền liền
+            if (vung) features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [c.concat([c[0]])] }, properties: Object.assign({}, props, { kv: 1 }) });
+            return;
+          }
+        }
+        if (vung) features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [c.concat([c[0]])] }, properties: props });
+        else if (c.length > 1) features.push({ type: "Feature", geometry: { type: "LineString", coordinates: c }, properties: props });
+      }
+    });
     return features;
   }
 
   Object.assign(root.VN, { tcvn3, cfbRead, parseDgnV8, dgnV8Text, dwgToDxf, parseKml, unzipKml, parseDxf, dxfDecode, dxfText, parseDgn, dgnKind, vaxDouble, dgnInt32,
-    bulgePts, arcPts, cadExtent: extent, guessCrs, cadToGeojson });
+    bulgePts, arcPts, cadExtent: extent, guessCrs, phanLoaiHe, locPhamVi, cadToGeojson, cadChuyen, hatchDoc, hatchNet, hatchKhoang, catNet, nhomVong, ocsFn, aciHex: (c) => hex6(ACI[c]) });
 
   if (typeof document === "undefined") return;   // chạy trong Node (kiểm thử) → chỉ xuất hàm
 
   // ===================================================================== giao diện
   const MAU = ["#e6194b", "#0082c8", "#3cb44b", "#f58231", "#911eb4", "#008080", "#d2a000", "#f032e6", "#7a4b00", "#000075"];
-  const S = { map: null, h: null, files: [], seq: 0, markers: [] };
+  const S = { map: null, h: null, files: [], seq: 0, markers: [], nen: "osm" };
 
   function init(map, helpers) {
     S.map = map; S.h = helpers;
@@ -696,7 +1051,9 @@
       if (!e.dataTransfer || !e.dataTransfer.files.length) return;
       e.preventDefault(); moFiles([...e.dataTransfer.files]);
     });
-    map.on("moveend", veChu);
+    S.nen = helpers.nen ? helpers.nen() : "osm";
+    map.getContainer().classList.toggle("lf-nen-toi", nenToi());
+    map.on("moveend", () => { veChu(); veHatchTatCa(); });
     map.on("click", onClick);
   }
 
@@ -864,10 +1221,13 @@
       td(0.7, `chờ chọn hệ toạ độ (${ents.length.toLocaleString("vi-VN")} đối tượng)…`);
       const opt = await hoiHeToaDo(file.name, ents);
       if (!opt) { td(1, "đã huỷ"); return; }             // người dùng huỷ
+      const lpv = locPhamVi(ents, opt.crs);
+      ents = lpv.ents;
       td(0.75, "đang chuyển toạ độ…"); await nhuong();
       features = cadToGeojson(ents, opt);
       cad = { ents, opt };                               // giữ toạ độ gốc để xuất lại DGN không qua WGS84 (docs/js/xuatdgn.js)
       loai += opt.crs === "wgs84" ? " · WGS84" : ` · VN-2000 KTT ${opt.lon0}°`;
+      if (lpv.bo) loai += ` · bỏ ${lpv.bo.toLocaleString("vi-VN")} đối tượng ngoài phạm vi (khung tên, chú giải…)`;
     }
     if (!features.length) throw new Error("Không có đối tượng vẽ được");
     td(0.9, "đang vẽ lên bản đồ…"); await nhuong();
@@ -1026,13 +1386,15 @@
   function hoiHeToaDo(name, ents, goiY) {
     return new Promise((resolve) => {
       const dlg = document.getElementById("lf-dlg");
-      const ext = goiY ? goiY.ext : extent(ents), doan = goiY ? goiY.crs : guessCrs(ext);
+      const pl = goiY ? null : phanLoaiHe(ents);
+      const ext = goiY ? goiY.ext : pl.ext, doan = goiY ? goiY.crs : pl.doan;
       const e = S.h.escapeHtml, f = (v) => S.h.fmt(v, Math.abs(v) < 1000 ? 5 : 0);
       document.getElementById("lf-dlg-ten").textContent = name;
       document.getElementById("lf-dlg-pv").innerHTML = (goiY && goiY.moTa ? e(goiY.moTa) + "<br>" : "") + (ext
         ? `Phạm vi toạ độ trong file: x ${f(ext[0])} – ${f(ext[2])}; y ${f(ext[1])} – ${f(ext[3])}` + (ents ? ` · ${ents.length} đối tượng` : "") +
           (doan === "vn2000-dao" ? `<br><b>x giống toạ độ Bắc (X), y giống toạ độ Đông (Y)</b> — đã chọn sẵn "đảo X/Y".` : "") +
-          (doan === "" ? `<br><b>Phạm vi không giống VN-2000 hay độ WGS84</b> — kiểm tra lại file.` : "")
+          (doan === "" ? `<br><b>Phạm vi không giống VN-2000 hay độ WGS84</b> — kiểm tra lại file.` : "") +
+          (pl && pl.ngoai ? `<br>${pl.ngoai.toLocaleString("vi-VN")} đối tượng nằm ngoài phạm vi này (khung tên, chú giải, bảng biểu vẽ ở toạ độ riêng) — sẽ không đưa lên bản đồ.` : "")
         : "");
       const sel = document.getElementById("lf-dlg-crs");
       sel.value = doan === "wgs84" ? "wgs84" : doan === "vn2000-dao" ? "vn2000-dao" : "vn2000";
@@ -1074,37 +1436,256 @@
     return [x0, y0, x1, y1];
   }
 
+  // ---------------------------------------------------------------- màu / lớp của bản vẽ CAD
+  // Màu theo bản vẽ (như AutoCAD) dùng thuộc tính m / m7 do parseDxf giải; màu 7 trắng trên nền tối (ảnh vệ tinh),
+  // đen trên nền sáng (OSM). Trạng thái lớp (ẩn, màu đổi, chế độ) nhớ theo tên file trong localStorage.
+  const LOP_KHOA = "vn_lf_lop";
+  const nenToi = () => S.nen === "sat" || S.nen === "gsat";
+  const mau7 = () => (nenToi() ? "#ffffff" : "#000000");
+  const boDau = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
+  function hslHex(h, s, l) {
+    const f = (n) => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+    return "#" + [f(0), f(8), f(4)].map((v) => v.toString(16).padStart(2, "0")).join("");
+  }
+  const mauTuDong = (k) => hslHex((k * 137.508) % 360, 0.75, 0.45);   // "mỗi lớp một màu": góc vàng, các màu xa nhau
+
+  function lopTrangThai() { try { return JSON.parse(root.localStorage.getItem(LOP_KHOA) || "{}"); } catch (_) { return {}; } }
+  function luuLop(f) {
+    if (!f.lop) return;
+    try {
+      const all = lopTrangThai();
+      all[f.khoa] = { an: [...f.an], doi: f.doi, cd: f.cd, hm: f.hm, lw: f.lwOn, t: Date.now() };
+      const ds = Object.entries(all).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 30);
+      root.localStorage.setItem(LOP_KHOA, JSON.stringify(Object.fromEntries(ds)));
+    } catch (_) { /* hết chỗ / chế độ riêng tư: bỏ qua */ }
+  }
+
+  // màu hiển thị của một lớp (ô màu trong danh sách) và của một đối tượng (chữ HTML)
+  function mauLopHien(f, l) {
+    if (f.doi[l.ten]) return f.doi[l.ten];
+    if (f.cd === "mot") return f.mau;
+    if (f.cd === "lop") return l.tu;
+    return l.m7 ? mau7() : l.m || f.mau;
+  }
+  function mauDoiTuong(f, p) {
+    if (!f.lop) return f.mau;
+    if (f.doi[p.layer]) return f.doi[p.layer];
+    if (f.cd === "mot") return f.mau;
+    if (f.cd === "lop") { const l = f.lopMap.get(p.layer); return l ? l.tu : f.mau; }
+    return p.m7 ? mau7() : p.m || f.mau;
+  }
+  function mauExpr(f) {
+    let e;
+    if (f.cd === "mot") e = f.mau;
+    else if (f.cd === "lop") {
+      const cap = []; for (const l of f.lop) if (l.n) cap.push(l.ten, l.tu);
+      e = cap.length ? ["match", ["get", "layer"], ...cap, f.mau] : f.mau;
+    } else e = ["case", ["==", ["get", "m7"], 1], mau7(), ["coalesce", ["get", "m"], f.mau]];
+    const doi = Object.entries(f.doi).filter(([k]) => f.lopMap.has(k));
+    if (doi.length) e = ["match", ["get", "layer"], ...doi.flat(), e];
+    return e;
+  }
+  const locLop = (f, base) => (f.an && f.an.size ? ["all", base, ["!", ["in", ["get", "layer"], ["literal", [...f.an]]]]] : base);
+  const LOC = {
+    fill: ["==", ["geometry-type"], "Polygon"],
+    line: ["all", ["!=", ["geometry-type"], "Point"], ["!=", ["get", "kind"], "to"], ["!=", ["get", "kv"], 1]],
+    pt: ["all", ["==", ["geometry-type"], "Point"], ["!=", ["get", "kind"], "text"]],
+  };
+  function apMau(f) {
+    if (!f.lop) return;
+    const m = mauExpr(f), map = S.map;
+    map.setPaintProperty(f.id + "-fill", "fill-color", m);
+    map.setPaintProperty(f.id + "-line", "line-color", m);
+    map.setPaintProperty(f.id + "-pt", "circle-color", m);
+    if (map.getLayer(f.id + "-hn")) map.setPaintProperty(f.id + "-hn", "line-color", m);
+  }
+  function apLoc(f) {
+    if (!f.lop) return;
+    for (const k of ["fill", "line", "pt"]) S.map.setFilter(f.id + "-" + k, locLop(f, LOC[k]));
+    if (S.map.getLayer(f.id + "-hn")) S.map.setFilter(f.id + "-hn", locLop(f, ["has", "layer"]));
+  }
+  function apNet(f) {
+    if (!f.lop) return;
+    const W = f.lwOn ? ["coalesce", ["get", "w"], 1] : 1;
+    S.map.setPaintProperty(f.id + "-line", "line-width", ["interpolate", ["linear"], ["zoom"], 10, ["*", 1, W], 18, ["*", 2.2, W]]);
+  }
+
   function themLop(name, loai, features, cad) {
     const id = "lf" + (++S.seq), mau = MAU[(S.seq - 1) % MAU.length];
     const map = S.map, src = { type: "FeatureCollection", features };
+    if (cad) features.forEach((ft, k) => { ft.id = k; });   // số hiệu đối tượng: để đánh dấu hatch đang vẽ nét (feature-state)
+    const coHatch = !!cad && features.some((ft) => ft.properties.hp);
     map.addSource(id, { type: "geojson", data: src });
-    map.addLayer({ id: id + "-fill", type: "fill", source: id, filter: ["==", ["geometry-type"], "Polygon"],
+    map.addLayer({ id: id + "-fill", type: "fill", source: id, filter: LOC.fill,
       paint: { "fill-color": ["coalesce", ["get", "fill"], mau], "fill-opacity": 0 } });
-    map.addLayer({ id: id + "-line", type: "line", source: id, filter: ["!=", ["geometry-type"], "Point"],
+    if (coHatch) {
+      map.addSource(id + "-hn", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map.addLayer({ id: id + "-hn", type: "line", source: id + "-hn", paint: { "line-color": mau, "line-width": 1 } });
+    }
+    map.addLayer({ id: id + "-line", type: "line", source: id, filter: LOC.line,
       paint: { "line-color": ["coalesce", ["get", "stroke"], mau], "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 18, 2.2] } });
-    map.addLayer({ id: id + "-pt", type: "circle", source: id, filter: ["all", ["==", ["geometry-type"], "Point"], ["!=", ["get", "kind"], "text"]],
+    map.addLayer({ id: id + "-pt", type: "circle", source: id, filter: LOC.pt,
       paint: { "circle-radius": 4, "circle-color": ["coalesce", ["get", "marker"], mau], "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
     const bb = bbox(features);
     const ngoai = bb[1] < 7 || bb[3] > 24 || bb[0] < 101 || bb[2] > 118;
     const chu = features.filter((f) => f.properties.kind === "text" || f.properties.kind === "label");
-    const nVung = features.filter((f) => f.geometry.type === "Polygon").length;
+    const nVung = features.filter((f) => f.geometry.type === "Polygon" && f.properties.kind !== "to").length;
     // Chế độ màu vùng: "none" = chỉ vẽ viền; "overlay" = phủ màu với độ mờ chọn được.
     // KML thường đã có màu vùng → mặc định phủ màu; bản vẽ CAD (DXF, DGN, DWG) → mặc định không tô.
     const kml = /^KM[LZ]/.test(loai);
     const lop = { id, name, loai, mau, n: features.length - chu.length, chu, bb, visible: true, nVung,
       mode: kml ? "overlay" : "none", op: kml ? 40 : 30, feats: features, cad: cad || null };
+    if (cad) {
+      khoiTaoLop(lop, features, cad);
+      // điểm CAD (POINT) nhỏ như trong phần mềm, không viền trắng dày
+      map.setPaintProperty(id + "-pt", "circle-radius", ["interpolate", ["linear"], ["zoom"], 14, 1.5, 20, 3]);
+      map.setPaintProperty(id + "-pt", "circle-stroke-width", 0);
+    }
     S.files.push(lop);
-    apDungTo(lop);
+    apDungTo(lop); apMau(lop); apLoc(lop); apNet(lop);
     map.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: 40, maxZoom: 18, duration: 600 });
     if (ngoai) S.h.toast("Toạ độ nằm ngoài Việt Nam — kiểm tra lại hệ toạ độ / kinh tuyến trục", 5000);
     else S.h.toast(`Đã thêm ${name}`);
     danhSach(); veChu();
+    if (coHatch) map.once("idle", () => veHatch(lop));
   }
 
+  // Danh sách lớp (DXF/DWG: bảng LAYER; DGN: level) + trạng thái đã nhớ
+  function khoiTaoLop(f, features, cad) {
+    const dem = new Map();
+    for (const ft of features) { const k = ft.properties.layer; if (k != null) dem.set(k, (dem.get(k) || 0) + 1); }
+    const bang = (cad.ents && cad.ents.cad && cad.ents.cad.lop) || {};
+    const ten = new Set([...dem.keys(), ...Object.keys(bang)]);
+    f.lop = [...ten].map((t) => Object.assign({ ten: t, n: dem.get(t) || 0 }, bang[t] || {}))
+      .sort((a, b) => a.ten.localeCompare(b.ten, "vi", { numeric: true }));
+    f.lop.forEach((l, k) => { l.tu = mauTuDong(k); });
+    f.lopMap = new Map(f.lop.map((l) => [l.ten, l]));
+    f.coMau = features.some((ft) => ft.properties.m || ft.properties.m7);
+    f.coHatch = features.some((ft) => ft.properties.hp);
+    f.coLw = features.some((ft) => ft.properties.w > 1);
+    f.khoa = f.name + "|" + features.length;
+    const nho = lopTrangThai()[f.khoa];
+    f.an = new Set(nho ? nho.an.filter((t) => f.lopMap.has(t)) : f.lop.filter((l) => l.off || l.frozen).map((l) => l.ten));
+    f.doi = (nho && nho.doi) || {};
+    f.cd = (nho && nho.cd) || (f.coMau ? "cad" : "mot");
+    if (f.cd === "cad" && !f.coMau) f.cd = "mot";
+    f.hm = (nho && nho.hm) || "net";
+    f.lwOn = nho && nho.lw != null ? !!nho.lw : !!(cad.ents.cad && cad.ents.cad.hdr && cad.ents.cad.hdr.LWDISPLAY);
+    f.moLop = false; f.tim = ""; f.hienTrong = false;
+    // hatch mẫu: sinh nét khi phóng tới (veHatch)
+    f.hatch = features.filter((ft) => ft.properties.hp).map((ft) => {
+      const b = bbox([ft]);
+      return { fid: ft.id, e: cad.ents[ft.properties.hi], layer: ft.properties.layer, sp: ft.properties.sp || 0, bb: b };
+    }).filter((h) => h.e && h.e.hl);
+    f.hnDa = [];
+  }
+
+  // Khung nhìn hiện tại → khung toạ độ bản vẽ (dùng VN.wgs84ToVn2000 của ứng dụng)
+  function khungBanVe(f) {
+    const b = S.map.getBounds(), opt = f.cad.opt;
+    const goc = [[b.getWest(), b.getSouth()], [b.getEast(), b.getSouth()], [b.getWest(), b.getNorth()], [b.getEast(), b.getNorth()]];
+    const pts = goc.map(([lon, lat]) => {
+      if (opt.crs === "wgs84") return [lon, lat];
+      const r = root.VN.wgs84ToVn2000(lat, lon, 0, opt.lon0);
+      return opt.crs === "vn2000-dao" ? [r[0], r[1]] : [r[1], r[0]];
+    });
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const dx = (Math.max(...xs) - Math.min(...xs)) * 0.05, dy = (Math.max(...ys) - Math.min(...ys)) * 0.05;
+    return [Math.min(...xs) - dx, Math.min(...ys) - dy, Math.max(...xs) + dx, Math.max(...ys) + dy];
+  }
+
+  // Nét hatch như CAD: chỉ sinh cho hatch trong khung nhìn, khi bước mẫu ≥ 3 điểm ảnh (thưa hơn thì để mặt tô màu);
+  // tối đa ~150 000 đoạn mỗi lần. Hatch đã có nét → feature-state net = true (mặt tô nhạt đi).
+  const HN_MAX = 150000;
+  function veHatch(f) {
+    if (!f.hatch || !f.hatch.length) return;
+    const map = S.map, src = map.getSource(f.id + "-hn"); if (!src) return;
+    for (const fid of f.hnDa) map.setFeatureState({ source: f.id, id: fid }, { net: false });
+    f.hnDa = []; f.hnThieu = 0;
+    if (!f.visible || f.hm !== "net") { src.setData({ type: "FeatureCollection", features: [] }); capNhatGhiChu(f); return; }
+    const b = map.getBounds(), vb = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+    const mpp = (78271.517 * Math.cos(map.getCenter().lat * RAD)) / 2 ** map.getZoom();
+    let khung = null; try { khung = khungBanVe(f); } catch (_) { khung = null; }
+    const conv = cadChuyen(f.cad.opt), feats = [];
+    let tong = 0;
+    for (const h of f.hatch) {
+      if (f.an.has(h.layer)) continue;
+      if (h.bb[2] < vb[0] || h.bb[0] > vb[2] || h.bb[3] < vb[1] || h.bb[1] > vb[3]) continue;
+      if (!(h.sp / mpp >= 3)) continue;
+      if (tong >= HN_MAX) { f.hnThieu++; continue; }
+      const hl = h.e.hl;
+      const segs = hatchNet(hl.rings, hl.defs, { khung: hl.wcs ? khung : null, maxDuong: 3000, maxDoan: HN_MAX - tong });
+      if (!segs) { f.hnThieu++; continue; }
+      tong += segs.length;
+      if (segs.length) {
+        const p = { layer: h.e.layer }; if (h.e.m) p.m = h.e.m; if (h.e.m7) p.m7 = 1;
+        feats.push({ type: "Feature", properties: p, geometry: { type: "MultiLineString",
+          coordinates: segs.map(([a, c]) => [conv(hl.map(a)), conv(hl.map(c))]) } });
+      }
+      f.hnDa.push(h.fid); map.setFeatureState({ source: f.id, id: h.fid }, { net: true });
+    }
+    src.setData({ type: "FeatureCollection", features: feats });
+    capNhatGhiChu(f);
+  }
+  function capNhatGhiChu(f) {
+    const el = document.querySelector(`#lf-ds li[data-id="${f.id}"] .lf-hn-gc`); if (!el) return;
+    el.textContent = f.hm === "net" && f.hnThieu ? `${f.hnThieu} hatch chưa vẽ nét (quá nhiều) — phóng gần hơn` : "";
+  }
+  let henHatch = 0;
+  function veHatchTatCa() { clearTimeout(henHatch); henHatch = setTimeout(() => { for (const f of S.files) if (f.coHatch) veHatch(f); }, 200); }
+
   function apDungTo(f) {
-    // vùng KML ghi rõ "không tô" (fillOpacity 0) giữ nguyên không tô
-    const op = f.mode === "overlay" ? f.op / 100 : 0;
-    S.map.setPaintProperty(f.id + "-fill", "fill-opacity", ["case", ["==", ["get", "fillOpacity"], 0], 0, op]);
+    // vùng KML ghi rõ "không tô" (fillOpacity 0) giữ nguyên không tô; mặt tô CAD (kind "to"): SOLID / hatch đặc gần đục,
+    // hatch mẫu tô nhạt (đậm hơn khi chưa vẽ nét)
+    const op = f.mode === "overlay" ? f.op / 100 : 0, hm = f.hm || "net";
+    const opHatch = hm === "an" ? 0 : hm === "to" ? 0.45 : ["case", ["boolean", ["feature-state", "net"], false], 0.08, 0.35];
+    S.map.setPaintProperty(f.id + "-fill", "fill-opacity", ["case",
+      ["==", ["get", "kind"], "to"], ["case", ["==", ["get", "hp"], 1], opHatch, hm === "an" ? 0 : 0.85],
+      ["==", ["get", "fillOpacity"], 0], 0, op]);
+  }
+
+  const lopCuaFile = (f) => ["-fill", "-hn", "-line", "-pt"].map((s) => f.id + s).filter((i) => S.map.getLayer(i));
+
+  function htmlLop(f) {
+    const e = S.h.escapeHtml, q = boDau(f.tim);
+    const nTrong = f.lop.filter((l) => !l.n).length;
+    const rows = f.lop.filter((l) => l.n || f.hienTrong).map((l) => {
+      const an = f.an.has(l.ten), mau = mauLopHien(f, l);
+      const tt = l.frozen ? " <em>đóng băng</em>" : l.off ? " <em>tắt</em>" : "";
+      const tit = (l.goc ? `Màu trong bản vẽ: ${l.goc}${l.m7 ? " (trắng trên nền tối, đen trên nền sáng)" : ""}. ` : "") + "Bấm để đổi màu hiển thị";
+      return `<li data-lop="${e(l.ten)}" ${q && !boDau(l.ten).includes(q) ? "hidden" : ""}>
+        <input type="checkbox" data-act="lan" ${an ? "" : "checked"} ${l.n ? "" : "disabled"} title="Hiện / ẩn lớp" aria-label="Hiện lớp ${e(l.ten)}">
+        <input type="color" data-act="lmau" value="${mau}" title="${e(tit)}" aria-label="Màu lớp ${e(l.ten)}">
+        <span class="lf-lop-ten" title="${e(l.ten)}">${e(l.ten)}${tt}</span><small>${l.n.toLocaleString("vi-VN")}</small>
+        ${f.doi[l.ten] ? `<button type="button" class="btn small ghost" data-act="lgoc" title="Trả lại màu theo bản vẽ">↺</button>` : ""}
+        <button type="button" class="btn small ghost" data-act="lchi" title="Chỉ hiện lớp này (bấm lần nữa: hiện lại tất cả)" ${l.n ? "" : "disabled"}>◎</button>
+        <button type="button" class="btn small ghost" data-act="lzoom" title="Phóng tới lớp" ${l.n ? "" : "disabled"}>⤢</button></li>`;
+    }).join("");
+    return `<div class="lf-lop">
+      <div class="lf-lop-dau"><input type="search" data-act="ltim" placeholder="Tìm lớp…" value="${e(f.tim)}" aria-label="Tìm lớp">
+        <button type="button" class="btn small ghost" data-act="lbat">Bật hết</button>
+        <button type="button" class="btn small ghost" data-act="ltat">Tắt hết</button>
+        ${nTrong ? `<label class="small" title="Lớp có trong bảng lớp của bản vẽ nhưng không có đối tượng"><input type="checkbox" data-act="ltrong" ${f.hienTrong ? "checked" : ""}> Lớp trống (${nTrong})</label>` : ""}</div>
+      <ul class="lf-lop-ds">${rows}</ul></div>`;
+  }
+  const demLop = (f) => { const dung = f.lop.filter((l) => l.n); return `${dung.filter((l) => !f.an.has(l.ten)).length}/${dung.length}`; };
+
+  function htmlCad(f) {
+    if (!f.lop) return "";
+    const sel = (v, x) => (v === x ? "selected" : "");
+    return `<div class="lf-to lf-cad">
+        <label>Màu <select data-act="cd" title="Cách tô màu bản vẽ">
+          ${f.coMau ? `<option value="cad" ${sel(f.cd, "cad")}>Theo bản vẽ (như CAD)</option>` : ""}
+          <option value="mot" ${sel(f.cd, "mot")}>Một màu cho cả file</option>
+          <option value="lop" ${sel(f.cd, "lop")}>Mỗi lớp một màu</option></select></label>
+        ${f.coHatch ? `<label>Hatch <select data-act="hm" title="Mặt tô hatch mẫu">
+          <option value="net" ${sel(f.hm, "net")}>Nét như CAD</option>
+          <option value="to" ${sel(f.hm, "to")}>Tô màu</option>
+          <option value="an" ${sel(f.hm, "an")}>Không hiện</option></select></label>` : ""}
+        ${f.coLw ? `<label title="Bề rộng nét theo lực nét (lineweight) trong bản vẽ"><input type="checkbox" data-act="lw" ${f.lwOn ? "checked" : ""}> Lực nét</label>` : ""}
+        <button type="button" class="btn small ghost lf-lop-nut" data-act="lop" aria-expanded="${f.moLop}" title="Danh sách lớp / level: bật tắt, đổi màu, chỉ hiện một lớp">☰ Lớp&nbsp;<b>${demLop(f)}</b></button>
+        <small class="muted lf-hn-gc"></small>
+      </div>${f.moLop ? htmlLop(f) : ""}`;
   }
 
   function danhSach() {
@@ -1121,7 +1702,7 @@
           <input type="range" min="10" max="100" step="5" value="${f.op}" data-act="op"> <b>${f.op}%</b></label></div></li>` : `<li data-id="${f.id}">
         <div class="lf-hang">
         <label class="lf-ten"><input type="checkbox" ${f.visible ? "checked" : ""} data-act="an">
-          <span class="lf-sw" style="background:${f.mau}"></span><span><b>${e(f.name)}</b>
+          <span class="lf-sw" style="background:${f.lop && f.cd !== "mot" ? "conic-gradient(#e6194b 0 25%, #3cb44b 0 50%, #0082c8 0 75%, #d2a000 0)" : f.mau}"></span><span><b>${e(f.name)}</b>
           <small class="muted">${e(f.loai)} · ${f.n} đối tượng${f.nVung ? ` (${f.nVung} vùng)` : ""}${f.chu.length ? ` · ${f.chu.length} chữ` : ""}</small></span></label>
         <button type="button" class="btn small ghost" data-act="zoom" title="Phóng tới lớp">⤢</button>
         <button type="button" class="btn small ghost" data-act="xoa" title="Gỡ lớp khỏi bản đồ">×</button></div>
@@ -1131,57 +1712,103 @@
             <option value="overlay" ${f.mode === "overlay" ? "selected" : ""}>Phủ màu (overlay)</option></select></label>
           <label class="lf-op" ${f.mode === "overlay" ? "" : "hidden"} title="Độ đậm của màu phủ">
             <input type="range" min="5" max="100" step="5" value="${f.op}" data-act="op"> <b>${f.op}%</b></label>
-        </div>` : ""}</li>`).join("");
+        </div>` : ""}${htmlCad(f)}</li>`).join("");
     ul.hidden = !S.files.length;
+    for (const f of S.files) if (f.lop) capNhatGhiChu(f);
     const nutDgn = document.getElementById("lf-dgn"), soVe = S.files.filter((x) => x.kind !== "anh").length;
     if (nutDgn) { nutDgn.hidden = !soVe; nutDgn.textContent = `⬇ Xuất ${soVe} lớp ra DGN V8 (theo file seed)…`; }
     const nutTat = document.getElementById("lf-xuat-tat"), soAnh = S.files.filter((x) => x.kind === "anh" && x.anh.xuat).length;
     if (nutTat) { nutTat.hidden = soAnh < 2; nutTat.textContent = `📦 Xuất ${soAnh} ảnh thành 1 gói .pmtiles…`; }
+    const lopCua = (el) => S.files.find((x) => x.id === el.closest("li[data-id]").dataset.id);
+    const tenLop = (el) => { const r = el.closest("[data-lop]"); return r ? r.dataset.lop : null; };
+    // đổi trạng thái lớp mà không vẽ lại cả danh sách (giữ chỗ cuộn, ô tìm)
+    const sauDoiLop = (f) => {
+      apLoc(f); veChu(); veHatch(f); luuLop(f);
+      const li = document.querySelector(`#lf-ds li[data-id="${f.id}"]`);
+      if (!li) return;
+      const b = li.querySelector(".lf-lop-nut b"); if (b) b.textContent = demLop(f);
+      li.querySelectorAll("[data-lop]").forEach((r) => { const c = r.querySelector("[data-act=lan]"); if (c) c.checked = !f.an.has(r.dataset.lop); });
+    };
     ul.onclick = (ev) => {
       const b = ev.target.closest("[data-act]"); if (!b) return;
-      const li = b.closest("li"), f = S.files.find((x) => x.id === li.dataset.id); if (!f) return;
-      if (b.dataset.act === "zoom") S.map.fitBounds([[f.bb[0], f.bb[1]], [f.bb[2], f.bb[3]]], { padding: 40, maxZoom: 18 });
-      else if (b.dataset.act === "goi") xuatGoi(f);
-      else if (b.dataset.act === "xoa") {
+      const f = lopCua(b); if (!f) return;
+      const act = b.dataset.act;
+      if (act === "zoom") S.map.fitBounds([[f.bb[0], f.bb[1]], [f.bb[2], f.bb[3]]], { padding: 40, maxZoom: 18 });
+      else if (act === "goi") xuatGoi(f);
+      else if (act === "xoa") {
         if (f.kind === "anh") f.anh.go();
         else {
-          for (const s of ["-fill", "-line", "-pt"]) if (S.map.getLayer(f.id + s)) S.map.removeLayer(f.id + s);
+          for (const i of lopCuaFile(f)) S.map.removeLayer(i);
           S.map.removeSource(f.id);
+          if (S.map.getSource(f.id + "-hn")) S.map.removeSource(f.id + "-hn");
         }
         S.files = S.files.filter((x) => x !== f); danhSach(); veChu();
+      } else if (act === "lop") { f.moLop = !f.moLop; danhSach(); }
+      else if (act === "lbat" || act === "ltat") {
+        f.an = act === "lbat" ? new Set() : new Set(f.lop.filter((l) => l.n).map((l) => l.ten));
+        sauDoiLop(f);
+      } else if (act === "lchi") {
+        const t = tenLop(b), khac = f.lop.filter((l) => l.n && l.ten !== t);
+        const dangChi = !f.an.has(t) && khac.every((l) => f.an.has(l.ten));
+        f.an = dangChi ? new Set() : new Set(khac.map((l) => l.ten));
+        sauDoiLop(f);
+      } else if (act === "lzoom") {
+        const t = tenLop(b), bb = bbox(f.feats.filter((ft) => ft.properties.layer === t));
+        if (bb[0] <= bb[2]) S.map.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: 40, maxZoom: 19 });
+      } else if (act === "lgoc") {
+        delete f.doi[tenLop(b)]; apMau(f); veChu(); luuLop(f); danhSach();
       }
     };
-    const lopCua = (el) => S.files.find((x) => x.id === el.closest("li").dataset.id);
     ul.onchange = (ev) => {
       const b = ev.target.closest("[data-act]"); if (!b) return;
       const f = lopCua(b); if (!f) return;
-      if (b.dataset.act === "an") {
+      const act = b.dataset.act;
+      if (act === "an") {
         f.visible = b.checked;
         if (f.kind === "anh") f.anh.hien(f.visible);
-        else for (const s of ["-fill", "-line", "-pt"]) S.map.setLayoutProperty(f.id + s, "visibility", f.visible ? "visible" : "none");
-        veChu();
-      } else if (b.dataset.act === "mode") {
+        else for (const i of lopCuaFile(f)) S.map.setLayoutProperty(i, "visibility", f.visible ? "visible" : "none");
+        veChu(); if (f.coHatch) veHatch(f);
+      } else if (act === "mode") {
         f.mode = b.value;
-        b.closest("li").querySelector(".lf-op").hidden = f.mode !== "overlay";
+        b.closest("li[data-id]").querySelector(".lf-op").hidden = f.mode !== "overlay";
         apDungTo(f);
-      }
+      } else if (act === "lan") {
+        const t = tenLop(b); if (b.checked) f.an.delete(t); else f.an.add(t);
+        sauDoiLop(f);
+      } else if (act === "lmau") { luuLop(f); danhSach(); }
+      else if (act === "cd") { f.cd = b.value; apMau(f); veChu(); luuLop(f); danhSach(); }
+      else if (act === "hm") { f.hm = b.value; apDungTo(f); veHatch(f); luuLop(f); }
+      else if (act === "lw") { f.lwOn = b.checked; apNet(f); luuLop(f); }
+      else if (act === "ltrong") { f.hienTrong = b.checked; danhSach(); }
     };
     ul.oninput = (ev) => {
-      const b = ev.target.closest("[data-act=op]"); if (!b) return;
+      const b = ev.target.closest("[data-act]"); if (!b) return;
       const f = lopCua(b); if (!f) return;
-      f.op = Number(b.value);
-      b.parentElement.querySelector("b").textContent = f.op + "%";
-      if (f.kind === "anh") f.anh.datDoRo(f.op / 100); else apDungTo(f);
+      const act = b.dataset.act;
+      if (act === "op") {
+        f.op = Number(b.value);
+        b.parentElement.querySelector("b").textContent = f.op + "%";
+        if (f.kind === "anh") f.anh.datDoRo(f.op / 100); else apDungTo(f);
+      } else if (act === "lmau") {                       // kéo chọn màu: thấy ngay, thả mới lưu
+        f.doi[tenLop(b)] = b.value; apMau(f); veChuSau();
+      } else if (act === "ltim") {
+        f.tim = b.value; const q = boDau(f.tim);
+        b.closest(".lf-lop").querySelectorAll("[data-lop]").forEach((r) => { r.hidden = !!q && !boDau(r.dataset.lop).includes(q); });
+      }
     };
   }
+  let henChu = 0;
+  function veChuSau() { clearTimeout(henChu); henChu = setTimeout(veChu, 120); }
 
-  // Chữ trong file CAD: vẽ bằng nhãn HTML, cỡ chữ theo chiều cao thật (m) ở mức zoom hiện tại; tối đa 400 nhãn trong khung nhìn
+  // Chữ trong file CAD: vẽ bằng nhãn HTML, cỡ chữ theo chiều cao thật (m) ở mức zoom hiện tại; tối đa 400 nhãn trong khung nhìn.
+  // MapLibre dùng ô 512 điểm ảnh: m/điểm ảnh = 78 271,517 · cos φ / 2^z. Chiều cao chữ CAD là chiều cao chữ hoa
+  // (≈ 0,72 cỡ chữ CSS).
   function veChu() {
     const map = S.map;
     for (const m of S.markers) m.remove();
     S.markers = [];
     const b = map.getBounds(), z = map.getZoom(), lat = map.getCenter().lat;
-    const mpp = (156543.03 * Math.cos(lat * RAD)) / 2 ** z;       // mét / điểm ảnh
+    const mpp = (78271.517 * Math.cos(lat * RAD)) / 2 ** z;       // mét / điểm ảnh
     let dem = 0;
     for (const f of S.files) {
       if (!f.visible) continue;
@@ -1190,15 +1817,16 @@
         const [lon, la] = c.geometry.coordinates;
         if (!b.contains([lon, la])) continue;
         const p = c.properties;
+        if (f.an && f.an.has(p.layer)) continue;
         let px;
         if (p.kind === "label") { if (z < 12) continue; px = 12; }
-        else { px = (p.h || 1) / mpp; if (px < 6) continue; px = Math.min(px, 48); }
+        else { px = (p.h || 1) / mpp / 0.72; if (px < 6) continue; px = Math.min(px, 96); }
         const el = document.createElement("div");
         el.className = "lf-chu";
         const sp = document.createElement("span");
         sp.textContent = p.kind === "label" ? p.name : p.text;
         sp.style.fontSize = px.toFixed(1) + "px";
-        sp.style.color = p.kind === "label" ? "#222" : f.mau;
+        sp.style.color = p.kind === "label" ? "#222" : mauDoiTuong(f, p);
         const anchor = p.kind === "label" ? "left" : p.anchor || "bottom-left";
         if (p.rot) {
           const ox = /left/.test(anchor) ? "0%" : /right/.test(anchor) ? "100%" : "50%";
@@ -1223,8 +1851,18 @@
     if (!fs.length) return;
     const ft = fs[0], f = S.files.find((x) => ft.layer.id.startsWith(x.id + "-")), e = S.h.escapeHtml;
     const p = ft.properties, g = ft.geometry;
-    const rows = Object.entries(p).filter(([k, v]) => !["kind", "stroke", "fill", "fillOpacity", "marker", "h", "rot", "anchor"].includes(k) && v !== "" && v != null)
-      .map(([k, v]) => `<tr><th>${e(k === "layer" ? "Lớp" : k === "name" ? "Tên" : k === "description" ? "Mô tả" : k)}</th><td>${e(String(v))}</td></tr>`).join("");
+    const AN = ["kind", "stroke", "fill", "fillOpacity", "marker", "h", "rot", "anchor", "m", "m7", "mc", "lw", "w", "lt", "hp", "hi", "sp", "kv", "pat"];
+    const rows = Object.entries(p).filter(([k, v]) => !AN.includes(k) && v !== "" && v != null)
+      .map(([k, v]) => `<tr><th>${e(k === "layer" ? "Lớp" : k === "name" ? "Tên" : k === "description" ? "Mô tả" : k === "text" ? "Chữ" : k)}</th><td>${e(String(v))}</td></tr>`).join("");
+    let cad = "";
+    if (f && f.lop) {
+      const mau = mauDoiTuong(f, p);
+      cad += `<tr><th>Màu</th><td><span class="lf-pop-mau" style="background:${mau}"></span>${e(p.mc || "")}${f.cd !== "cad" || f.doi[p.layer] ? " <small class=\"muted\">(đang hiện màu khác)</small>" : ""}</td></tr>`;
+      if (p.pat) cad += `<tr><th>Hatch</th><td>${e(p.pat)}${p.hp ? "" : " (tô đặc)"}</td></tr>`;
+      else if (p.kind === "to") cad += `<tr><th>Mặt tô</th><td>tô đặc</td></tr>`;
+      if (p.lt) cad += `<tr><th>Kiểu nét</th><td>${e(p.lt)}</td></tr>`;
+      if (p.lw != null && p.kind !== "text") cad += `<tr><th>Lực nét</th><td>${S.h.fmt(p.lw / 100, 2)} mm</td></tr>`;
+    }
     let do_ = "";
     if (g.type === "Polygon" && root.VN.geodesicArea) {
       const a = Math.abs(root.VN.geodesicArea(g.coordinates[0].slice(0, -1).map(([x, y]) => [y, x])));
@@ -1234,10 +1872,32 @@
       for (let k = 1; k < c.length; k++) d += root.VN.geodesicDistance(c[k - 1][1], c[k - 1][0], c[k][1], c[k][0]);
       do_ = `<div>Chiều dài: <b>${S.h.fmt(d, 1)} m</b></div>`;
     }
-    new root.maplibregl.Popup({ maxWidth: "320px" }).setLngLat(ev.lngLat)
-      .setHTML(`<div class="lf-pop"><b>${e(f ? f.name : "")}</b><table>${rows}</table>${do_}
-        <small class="muted">Hình đo trên mặt elipxoit WGS84 — chỉ để tham khảo.</small></div>`).addTo(S.map);
+    const el = document.createElement("div");
+    el.className = "lf-pop";
+    el.innerHTML = `<b>${e(f ? f.name : "")}</b><table>${rows}${cad}</table>${do_}
+        <small class="muted">Hình đo trên mặt elipxoit WGS84 — chỉ để tham khảo.</small>
+        ${f && f.lop && p.layer != null ? `<div class="lf-pop-nut"><button type="button" class="btn small ghost" data-p="an">Ẩn lớp này</button>
+          <button type="button" class="btn small ghost" data-p="chi">Chỉ hiện lớp này</button></div>` : ""}`;
+    const pop = new root.maplibregl.Popup({ maxWidth: "320px" }).setLngLat(ev.lngLat).setDOMContent(el).addTo(S.map);
+    el.addEventListener("click", (x) => {
+      const b = x.target.closest("[data-p]"); if (!b || !f || !f.lop) return;
+      if (b.dataset.p === "an") f.an.add(p.layer);
+      else f.an = new Set(f.lop.filter((l) => l.n && l.ten !== p.layer).map((l) => l.ten));
+      apLoc(f); veChu(); veHatch(f); luuLop(f); danhSach(); pop.remove();
+      S.h.toast(b.dataset.p === "an" ? `Đã ẩn lớp ${p.layer} — bật lại trong ☰ Lớp` : `Chỉ hiện lớp ${p.layer} — bấm ◎ lần nữa trong ☰ Lớp để hiện lại tất cả`, 4000);
+    });
   }
+
+  // nền bản đồ đổi (app.js setBase): màu 7 / viền chữ theo nền sáng – tối
+  function doiNen(b) {
+    S.nen = b;
+    if (!S.map) return;
+    S.map.getContainer().classList.toggle("lf-nen-toi", nenToi());
+    for (const f of S.files) if (f.lop) apMau(f);
+    veChu();
+    if (S.files.some((f) => f.lop && f.moLop)) danhSach();
+  }
+  root.VN.lopFileNen = doiNen;
 
   root.VN.lopFileInit = init;
   root.VN.lopFileDs = () => S.files;                    // cho nút Xuất DGN (docs/js/xuatdgn.js)

@@ -257,7 +257,7 @@ Mục **Lớp từ file** trong bảng điều khiển: bấm **Thêm file KML, 
 | File | Đọc được | Toạ độ |
 |---|---|---|
 | **.kml, .kmz** (Google Earth) | Điểm, đường, vùng (cả MultiGeometry), tên, mô tả, ExtendedData, màu theo Style | WGS84 — mở thẳng |
-| **.dxf** (AutoCAD, mọi phiên bản) | LINE, LWPOLYLINE / POLYLINE (cả cung *bulge*), CIRCLE, ARC, ELLIPSE, POINT, TEXT, MTEXT, ATTRIB, khối INSERT (bung ra đúng vị trí, tỉ lệ, góc xoay) | Hỏi hệ toạ độ |
+| **.dxf** (AutoCAD, mọi phiên bản) | LINE, LWPOLYLINE / POLYLINE (cả cung *bulge*), CIRCLE, ARC, ELLIPSE, SPLINE, POINT, TEXT, MTEXT, ATTRIB, khối INSERT (bung ra đúng vị trí, tỉ lệ, góc xoay, cả khối **lật gương**), kích thước (DIMENSION), đường dẫn (LEADER), mặt tô **HATCH** (đặc và mẫu nét) và SOLID; **màu, kiểu nét, lực nét, lớp tắt / đóng băng như trong AutoCAD** | Hỏi hệ toạ độ |
 | **.dgn MicroStation V7** | Line, LineString, Shape, Curve, chuỗi / hình phức, Ellipse, Arc, Text, Cell; lớp = *Level* | Hỏi hệ toạ độ |
 | **.dgn MicroStation V8** (V8i, CONNECT) | Line, LineString, Shape, chuỗi / hình phức, Ellipse, Arc, Text, Cell, Text node — model mặc định; lớp = *Level*. Chưa vẽ: kích thước (dimension), shared cell, tag | Hỏi hệ toạ độ |
 | **.dwg** (AutoCAD R13 – 2018+) | Như DXF — file DWG được thư viện mở **LibreDWG** đổi sang DXF ngay trong trình duyệt, rồi đọc như DXF | Hỏi hệ toạ độ |
@@ -273,8 +273,25 @@ Mục **Lớp từ file** trong bảng điều khiển: bấm **Thêm file KML, 
   bỏ qua và ghi số lượng trong danh sách lớp. File lạ hiển thị sai → báo tác giả, tạm thời xuất sang DXF.
 - **Chữ tiếng Việt mã TCVN3** (font .VnTime… của bản đồ địa chính cũ) tự đổi sang Unicode.
 - **Chữ trong file CAD** hiện đúng chiều cao thật (m) theo mức phóng — như trong CAD: phóng to mới thấy số
-  thửa, diện tích; tối đa 400 chữ trong khung nhìn.
-- **Bấm vào đối tượng**: xem tên lớp / Level, thuộc tính KML; vùng khép kín có **diện tích**, đường có
+  thửa, diện tích; tối đa 400 chữ trong khung nhìn. Chữ trong khối xoay / lật theo khối.
+- **Màu và lớp như trong phần mềm CAD** (DXF, DWG; DGN hiện có danh sách level, màu theo bản vẽ sẽ bổ sung sau):
+  - Mỗi đối tượng lấy **đúng màu trong bản vẽ**: màu theo lớp (*ByLayer*), theo khối (*ByBlock*), đối tượng lớp 0 trong
+    khối mang lớp của khối chèn, màu thật (RGB) — như AutoCAD. **Màu 7** (trắng / đen) hiện **đen trên nền Bản đồ**,
+    **trắng trên nền Vệ tinh** (như AutoCAD đổi theo nền). Lớp đang **tắt / đóng băng** trong bản vẽ thì ẩn sẵn.
+  - Ô **Màu**: *Theo bản vẽ (như CAD)* (mặc định) · *Một màu cho cả file* (như trước đây) · *Mỗi lớp một màu*.
+  - Ô **Hatch** (bản vẽ có mặt tô mẫu, vd bản đồ hiện trạng / quy hoạch sử dụng đất): *Nét như CAD* — phóng tới đủ gần
+    thì vẽ đúng nét gạch của mẫu hatch (ANSI31, GRASS, CLAY…) theo màu lớp, xa hơn thì tô màu nhạt; *Tô màu* — chỉ tô
+    màu lớp; *Không hiện*. Hatch đặc (SOLID) tô kín như trong CAD.
+  - Ô **Lực nét**: nét dày theo lực nét (lineweight) của bản vẽ; bật sẵn nếu bản vẽ đang bật hiển thị lực nét.
+    **Kiểu nét** (DASHED, CENTER…) vẽ đúng độ dài nét theo bản vẽ, phóng to thu nhỏ như trong CAD.
+  - Nút **☰ Lớp** mở danh sách lớp (DXF, DWG) / level (DGN) có đối tượng: ô đánh dấu **bật / tắt** từng lớp, **ô màu**
+    (bấm để đổi màu hiển thị lớp, **↺** trả lại màu bản vẽ), số đối tượng, **◎** chỉ hiện lớp này (bấm lần nữa: hiện
+    lại tất cả), **⤢** phóng tới lớp; ô **tìm lớp**, **Bật hết / Tắt hết**, *Lớp trống* (lớp có trong bảng lớp nhưng
+    không có đối tượng). Ứng dụng **nhớ** lớp ẩn, màu đổi, cách tô theo tên file cho lần mở sau.
+  - Bản vẽ có **khung tên, chú giải, bảng biểu vẽ ở toạ độ riêng** (gần gốc 0,0) cạnh bản đồ VN-2000: ứng dụng đoán hệ
+    toạ độ theo phần lớn đối tượng, báo số đối tượng nằm ngoài và không đưa chúng lên bản đồ.
+- **Bấm vào đối tượng**: xem tên lớp / Level, thuộc tính KML; bản vẽ CAD có thêm **màu** (vd *theo lớp · màu 3*),
+  mẫu hatch, kiểu nét, lực nét và nút **Ẩn lớp này** / **Chỉ hiện lớp này**; vùng khép kín có **diện tích**, đường có
   **chiều dài** (tính trên elipxoit WGS84 — để tham khảo).
 - **Màu vùng** (lớp có vùng khép kín): **Không tô (none)** — chỉ vẽ viền; **Phủ màu (overlay)** — tô màu lớp (hoặc
   màu vùng ghi trong KML), kéo thanh **độ đậm** 5–100 % để thấy nền / ảnh vệ tinh bên dưới. Mặc định: bản vẽ CAD
@@ -501,6 +518,7 @@ Trang không chứa dữ liệu: hồ sơ nằm trong kho GitHub **riêng tư** 
 | Nhận dạng chữ (OCR) | **Tesseract.js 7.0.0** (Apache-2.0) và dữ liệu tiếng Anh *eng* của Tesseract, tải từ jsDelivr khi dùng | Mục 4 |
 | Ảnh bay / ảnh trực giao | **File của chính người dùng** (mục *Lớp từ file*) — chỉ đọc trên máy, không tải lên mạng; bộ đọc TIFF / GeoTIFF do ứng dụng tự viết (không thư viện ngoài) | Tên file ghi ở góc bản đồ khi bật. Mục 10 |
 | Định dạng gói ảnh .pmtiles | **Đặc tả PMTiles phiên bản 3** của Protomaps — github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md (mã ô theo đường Hilbert, thư mục ô, giá trị thử); bộ ghi / đọc do ứng dụng tự viết theo đặc tả | Ảnh trong gói là ảnh của người dùng, vẽ bằng thuật toán của ứng dụng. Mục 10 |
+| Bảng màu AutoCAD (màu chỉ số ACI 1–255) và luật màu ByLayer / ByBlock | Màu 1–249: bảng màu của thư viện **ezdxf** (Manfred Moitzi, giấy phép MIT), khớp hộp chọn màu AutoCAD; dãy xám 250–255 theo hộp chọn màu AutoCAD (51 / 91 / 132 / 173 / 214 / 255). Luật màu, kiểu nét, lực nét, HATCH theo **Autodesk DXF Reference** | Mục 10 |
 | Bộ đọc DWG | **LibreDWG** (GNU, GPL-3.0) bản WebAssembly *@mlightcad/libredwg-web 0.9.4* (GPL-2.0), tải từ jsDelivr khi mở file .dwg | Không nằm trong mã nguồn ứng dụng. Mục 10 |
 | Vị trí lượt truy cập (tab Thống kê, chỉ chủ ứng dụng thấy) | **Cloudflare** — quốc gia, thành phố ước tính theo địa chỉ mạng (`request.cf` của Cloudflare Workers) | Mức thành phố, có thể lệch; không lưu IP. Mục 17 |
 | Mốc trong *Quản lý mốc* | **Người dùng nhập** (gõ tay, file, bảng Kết quả), **GPS của thiết bị** hoặc **chọn trên bản đồ** — nguồn toạ độ ghi theo từng mốc (ô *Nguồn toạ độ*); cách tổ chức tham khảo trang *Mốc đo* của **App ĐĐBĐ** (TS. Nguyễn Tuấn Anh; tài liệu hội thảo App ĐĐBĐ đăng trên makeinvietnam.mic.gov.vn) | Chỉ lưu trên máy người dùng. Biểu tượng tam giác trong file KML là biểu tượng *shapes/triangle* có sẵn của Google Earth (maps.google.com/mapfiles/kml). Mục 12 |
@@ -513,7 +531,7 @@ Tên nguồn cũng hiện ở **góc dưới phải bản đồ** (nút ⓘ) và
 ## 15. Ứng dụng tự nhớ
 
 Kinh tuyến trục, chiều chuyển đổi, dữ liệu nhập lần trước, nền bản đồ, các ô *Nối điểm*,
-*Chiều dài cạnh*, nút *Quy hoạch* và *Giá đất*, các **hình đã vẽ** (mục 11), **sổ mốc và ảnh mốc** (mục 12), **các lộ trình đã ghi / nhập** và lộ trình đang ghi dở (mục 13), mã truy cập Strava và bộ lọc của mục *Hoạt động Strava* (không lưu hoạt động), **file seed DGN** và tuỳ chọn level khi
+*Chiều dài cạnh*, nút *Quy hoạch* và *Giá đất*, **lớp ẩn / màu đổi của bản vẽ CAD** theo tên file (mục 10), các **hình đã vẽ** (mục 11), **sổ mốc và ảnh mốc** (mục 12), **các lộ trình đã ghi / nhập** và lộ trình đang ghi dở (mục 13), mã truy cập Strava và bộ lọc của mục *Hoạt động Strava* (không lưu hoạt động), **file seed DGN** và tuỳ chọn level khi
 xuất DGN, bảng điều khiển **ẩn / hiện**, phần đầu **thu gọn** được nhớ cho lần mở sau. Dữ liệu chỉ lưu trên máy bạn, không gửi đi đâu
 (riêng việc đếm lượt mở ứng dụng ẩn danh — xem mục 17).
 
@@ -527,6 +545,7 @@ xuất DGN, bảng điều khiển **ẩn / hiện**, phần đầu **thu gọn*
 | Khung vàng "Không đúng định dạng" | Dùng dấu phẩy làm dấu thập phân, hoặc có chữ lẫn vào số |
 | Không thấy nút Quy hoạch | Lớp quy hoạch chưa được tạo, hoặc đang mở file trực tiếp trên máy thay vì qua trang web |
 | Lớp quy hoạch không hiện | Zoom quá xa — phóng to tới mức 10 trở lên (ranh thửa từ mức 12) |
+| Bản vẽ CAD thiếu một số lớp | Lớp đang **tắt / đóng băng** trong bản vẽ được ẩn sẵn như trong CAD — bật trong **☰ Lớp** |
 | Điện thoại báo "Chỉ mở được file .kml, .kmz, .dxf, .dgn, .dwg" khi mở file .pmtiles | Trang trên điện thoại còn là bản cũ — kéo trang xuống để tải lại (hoặc đóng tab, mở lại). Bản mới có dòng "…hoặc gói ảnh .pmtiles…" trong mục *Lớp từ file* |
 | Điện thoại: bấm *Thêm file* chọn ảnh lớn xong phải chờ lâu mới có % | Android đang chép cả file (từ USB OTG, thẻ nhớ, Drive) vào trình duyệt — thanh báo *Đang lấy file…*. Chép ảnh vào bộ nhớ trong, hoặc xuất **gói ảnh .pmtiles** (nút 📦) trên máy tính rồi mở gói trên điện thoại |
 | Lộ trình có đoạn thẳng dài / mất một quãng | Màn hình tắt hoặc chuyển sang ứng dụng khác khi đang ghi — trình duyệt ngừng nhận GPS. Giữ màn hình mở, không chuyển ứng dụng |
