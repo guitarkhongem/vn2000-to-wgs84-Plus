@@ -929,8 +929,7 @@
     const kq = S.kq, m = S.map; if (!kq) return;
     const xm = kq.xem, pc = kq.pc, b = pc.buoc, pv = S.pv;
     const nDao = pc.dao.length, nDap = pc.dap.length;
-    const cv = document.createElement("canvas"); cv.width = xm.w; cv.height = xm.h;
-    const cx = cv.getContext("2d"), img = cx.createImageData(xm.w, xm.h), D = img.data;
+    const D = new Uint8ClampedArray(xm.w * xm.h * 4);
     const [lp, lk] = pv.lop ? pv.lop.split(":") : [null, -1];
     for (let i = 0; i < xm.v.length; i++) {
       const d = xm.v[i]; if (d !== d) continue;
@@ -942,19 +941,80 @@
       const c = (phia === "dao" ? RGB_DAO : RGB_DAP)[Math.min(5, k)];
       D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 215;
     }
-    cx.putImageData(img, 0, 0);
     const goc = [[0, 0], [xm.w, 0], [xm.w, xm.h], [0, xm.h]].map(([px, py]) => xemLonLat(kq, px, py));
-    const url = cv.toDataURL("image/png"), src = m.getSource("tdg-xem");
-    if (src && src.updateImage) src.updateImage({ url, coordinates: goc });
-    else {
-      boLop(["tdg-xem"]);
-      m.addSource("tdg-xem", { type: "image", url, coordinates: goc });
-      const ids = m.getStyle().layers.map((l) => l.id);
-      m.addLayer({ id: "tdg-xem", type: "raster", source: "tdg-xem", paint: { "raster-opacity": 0.82, "raster-fade-duration": 0 } }, ids.includes("nen-ranh-tinh") ? "nen-ranh-tinh" : undefined);
+    const he = kq.he, mf = kq.mf, ids = m.getStyle().layers.map((l) => l.id);
+    // điểm VN-2000 → điểm ảnh lưới xem (ngược của xemLonLat)
+    const vnPx = (X, Y) => { const [c, r] = he.vnPx(X, Y); return [(c / mf.fx - xm.x0) / xm.s, (r / mf.fy - xm.y0) / xm.s]; };
+    const mPx = Math.sqrt(he.a0 * mf.fx * mf.fy) * xm.s;
+    anhPhu("tdg-xem", { rgba: D, w: xm.w, h: xm.h, lon0: he.lon0, vnPx, goc, m: mPx }, { paint: { "raster-opacity": 0.82 } }, ids.includes("nen-ranh-tinh") ? "nen-ranh-tinh" : undefined);
+  }
+  // ======================================================================= ảnh phủ trên bản đồ dạng ô raster
+  // Nguồn "image" của MapLibre bị cắt mất một phần khi bật địa hình 3D (ảnh chỉ vẽ trên một số ô địa hình) →
+  // vẽ thành ô raster 256 px qua giao thức "tdganh://": mỗi ô lấy mẫu ảnh theo lưới 9×9 điểm đổi WGS84 → VN-2000
+  // bằng VN.wgs84ToVn2000 (thuật toán của ứng dụng), nội suy song tuyến vị trí, lấy điểm ảnh gần nhất.
+  // a = {rgba (Uint8ClampedArray w·h·4), w, h, lon0, vnPx(X bắc, Y đông) → [cột, hàng], goc [[lon, lat]…] 4 góc, m (m / điểm ảnh)}
+  const ANH = new Map();
+  let anhDK = false, anhSeqV = 0, oTrongBuf = null;
+  async function pngTu(rgba, w, h) {
+    if (typeof OffscreenCanvas !== "undefined") {
+      const cv = new OffscreenCanvas(w, h); cv.getContext("2d").putImageData(new ImageData(rgba, w, h), 0, 0);
+      return (await cv.convertToBlob({ type: "image/png" })).arrayBuffer();
     }
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h; cv.getContext("2d").putImageData(new ImageData(rgba, w, h), 0, 0);
+    return (await new Promise((ok) => cv.toBlob(ok, "image/png"))).arrayBuffer();
+  }
+  async function oTrongAnh() { if (!oTrongBuf) oTrongBuf = await pngTu(new Uint8ClampedArray(4), 1, 1); return oTrongBuf.slice(0); }
+  async function veOAnh(a, z, x, y) {
+    const n = 2 ** z, lonAt = (t) => (t / n) * 360 - 180, latAt = (t) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * t) / n))) * 180) / Math.PI;
+    if (lonAt(x + 1) < a.bb[0] || lonAt(x) > a.bb[2] || latAt(y) < a.bb[1] || latAt(y + 1) > a.bb[3]) return oTrongAnh();
+    const G = 9, gp = new Float64Array(G * G * 2);
+    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+      const [X, Y] = VN.wgs84ToVn2000(latAt(y + j / (G - 1)), lonAt(x + i / (G - 1)), 0, a.lon0), [c, r] = a.vnPx(X, Y);
+      gp[2 * (j * G + i)] = c; gp[2 * (j * G + i) + 1] = r;
+    }
+    const T = 256, st = (G - 1) / T, out = new Uint8ClampedArray(T * T * 4), src = a.rgba, W = a.w, H = a.h;
+    let co = false;
+    for (let v = 0; v < T; v++) {
+      const fy = (v + 0.5) * st, j = Math.min(G - 2, fy | 0), ty = fy - j;
+      for (let u = 0; u < T; u++) {
+        const fx = (u + 0.5) * st, i = Math.min(G - 2, fx | 0), tx = fx - i, k = 2 * (j * G + i), k2 = k + 2 * G;
+        const c = Math.floor((gp[k] * (1 - tx) + gp[k + 2] * tx) * (1 - ty) + (gp[k2] * (1 - tx) + gp[k2 + 2] * tx) * ty);
+        const r = Math.floor((gp[k + 1] * (1 - tx) + gp[k + 3] * tx) * (1 - ty) + (gp[k2 + 1] * (1 - tx) + gp[k2 + 3] * tx) * ty);
+        if (c < 0 || r < 0 || c >= W || r >= H) continue;
+        const s4 = (r * W + c) * 4; if (!src[s4 + 3]) continue;
+        const o = (v * T + u) * 4; out[o] = src[s4]; out[o + 1] = src[s4 + 1]; out[o + 2] = src[s4 + 2]; out[o + 3] = src[s4 + 3]; co = true;
+      }
+    }
+    return co ? pngTu(out, T, T) : oTrongAnh();
+  }
+  function anhPhu(id, a, lop, truoc) {
+    const m = S.map;
+    if (!anhDK && root.maplibregl && root.maplibregl.addProtocol) {
+      anhDK = true;
+      root.maplibregl.addProtocol("tdganh", async (params) => {
+        const k = /^tdganh:\/\/([^/]+)\/\d+\/(\d+)\/(\d+)\/(\d+)/.exec(params.url), a2 = k && ANH.get(k[1]);
+        return { data: a2 ? await veOAnh(a2, +k[2], +k[3], +k[4]) : await oTrongAnh() };
+      });
+    }
+    const lo = a.goc.map((q) => q[0]), la = a.goc.map((q) => q[1]), dl = (Math.max(...lo) - Math.min(...lo)) * 0.01, dt = (Math.max(...la) - Math.min(...la)) * 0.01;
+    a.bb = [Math.min(...lo) - dl, Math.min(...la) - dt, Math.max(...lo) + dl, Math.max(...la) + dt];
+    ANH.set(id, a);
+    const tiles = [`tdganh://${id}/${++anhSeqV}/{z}/{x}/{y}`], src = m.getSource(id);
+    if (src && src.setTiles) { src.setTiles(tiles); return; }
+    // mức phóng lớn nhất có ô riêng: ô 256 điểm ảnh ≈ cỡ điểm ảnh của ảnh; phóng to hơn thì MapLibre phóng ô
+    const lat = ((a.bb[1] + a.bb[3]) / 2) * Math.PI / 180, mPx = a.m > 0 ? a.m : 1;
+    const zMax = Math.max(1, Math.min(22, Math.ceil(Math.log2((156543.03 * Math.cos(lat)) / mPx)) + 1));
+    m.addSource(id, { type: "raster", tiles, tileSize: 256, maxzoom: zMax, bounds: [Math.max(-180, a.bb[0]), Math.max(-85, a.bb[1]), Math.min(180, a.bb[2]), Math.min(85, a.bb[3])] });
+    m.addLayer({ id, type: "raster", source: id, ...(lop.layout ? { layout: lop.layout } : {}), paint: { "raster-fade-duration": 0, ...(lop.paint || {}) } }, truoc);
+  }
+  // ảnh xem trước của bề mặt từ điểm (màu độ cao / màu thật) → ảnh phủ
+  function anhTin(d) {
+    const A = d.anh, E0 = A.E0, N0 = A.N0, sz = A.sz;
+    return { rgba: d.xem === "mau" && A.mau ? A.mau : A.cao, w: A.w, h: A.h, lon0: A.lon0, vnPx: (X, Y) => [(Y - E0) / sz, (N0 - X) / sz], goc: A.goc, m: sz };
   }
   function boLop(ids) {
     const m = S.map;
+    for (const id of ids) ANH.delete(id);
     for (const id of ids) { if (m.getLayer(id)) m.removeLayer(id); }
     for (const id of ids) { if (m.getSource(id)) m.removeSource(id); }
   }
@@ -1301,7 +1361,6 @@
     return THANG_CAO[THANG_CAO.length - 1][1];
   }
   function anhXemTin(v, W, H, o, E0, N0, lon0, X, Y, M, n) {
-    if (typeof document === "undefined") return null;
     const f = Math.max(1, Math.ceil(Math.max(W, H) / 1600)), pw = Math.ceil(W / f), ph = Math.ceil(H / f), sz = o * f;
     const zp = new Float32Array(pw * ph), dem = new Uint16Array(pw * ph);
     for (let j = 0; j < H; j++) { const r = ((j / f) | 0) * pw; for (let i = 0; i < W; i++) { const z = v[j * W + i]; if (z === z) { zp[r + ((i / f) | 0)] += z; dem[r + ((i / f) | 0)]++; } } }
@@ -1309,8 +1368,7 @@
     for (let k = 0; k < zp.length; k++) { zp[k] = dem[k] ? zp[k] / dem[k] : NaN; if (dem[k] && k % 7 === 0) vals.push(zp[k]); }
     vals.sort((a, b) => a - b);
     const lo = vals[Math.floor(vals.length * 0.01)] ?? 0, hi = vals[Math.floor(vals.length * 0.99)] ?? 1;
-    const cv = document.createElement("canvas"); cv.width = pw; cv.height = ph;
-    const g = cv.getContext("2d"), im = g.createImageData(pw, ph), d = im.data;
+    const d = new Uint8ClampedArray(pw * ph * 4);
     const zA = (i, j) => { i = Math.max(0, Math.min(pw - 1, i)); j = Math.max(0, Math.min(ph - 1, j)); const z = zp[j * pw + i]; return z === z ? z : NaN; };
     const az = (315 * Math.PI) / 180, al = (45 * Math.PI) / 180;
     for (let j = 0; j < ph; j++) for (let i = 0; i < pw; i++) {
@@ -1323,8 +1381,7 @@
       const c = mauCao((z - lo) / (hi - lo || 1)), b = 0.55 + 0.45 * sh;
       d[4 * k] = c[0] * b; d[4 * k + 1] = c[1] * b; d[4 * k + 2] = c[2] * b; d[4 * k + 3] = 235;
     }
-    g.putImageData(im, 0, 0);
-    const cao = cv.toDataURL("image/png");
+    const cao = d;
     let mau = null;
     if (M) {
       const sr = new Uint32Array(pw * ph), sg = new Uint32Array(pw * ph), sb = new Uint32Array(pw * ph), sn = new Uint32Array(pw * ph);
@@ -1333,13 +1390,12 @@
         if (c < 0 || r < 0 || c >= pw || r >= ph) continue;
         const k = r * pw + c; sr[k] += M[3 * i]; sg[k] += M[3 * i + 1]; sb[k] += M[3 * i + 2]; sn[k]++;
       }
-      const im2 = g.createImageData(pw, ph), d2 = im2.data;
+      const d2 = new Uint8ClampedArray(pw * ph * 4);
       for (let k = 0; k < pw * ph; k++) if (sn[k]) { d2[4 * k] = sr[k] / sn[k]; d2[4 * k + 1] = sg[k] / sn[k]; d2[4 * k + 2] = sb[k] / sn[k]; d2[4 * k + 3] = 255; }
-      g.putImageData(im2, 0, 0);
-      mau = cv.toDataURL("image/png");
+      mau = d2;
     }
     const goc = [[E0, N0], [E0 + pw * sz, N0], [E0 + pw * sz, N0 - ph * sz], [E0, N0 - ph * sz]].map(([E, Nb]) => { const [la, lo2] = VN.vn2000ToWgs84(Nb, E, 0, lon0); return [lo2, la]; });
-    return { cao, mau, goc, lo, hi };
+    return { cao, mau, goc, lo, hi, w: pw, h: ph, E0, N0, sz, lon0 };
   }
   async function dungBeMat(p, oChon, canh, lon0, td) {
     const D = await napDelaunator();
@@ -1424,10 +1480,7 @@
     const gj = { type: "FeatureCollection", features: [{ type: "Feature", properties: { k: "bao" }, geometry: { type: "LineString", coordinates: ring } }]
       .concat(d.mau.map((p) => ({ type: "Feature", properties: { k: "d" }, geometry: { type: "Point", coordinates: ll(p) } }))) };
     const id = "tdg-" + d.id;
-    if (d.anh) {
-      m.addSource(id + "-anh", { type: "image", url: d.xem === "mau" ? d.anh.mau : d.anh.cao, coordinates: d.anh.goc });
-      m.addLayer({ id: id + "-anh", type: "raster", source: id + "-anh", layout: { visibility: d.xem === "an" ? "none" : "visible" }, paint: { "raster-opacity": 0.92, "raster-fade-duration": 0 } });
-    }
+    if (d.anh) anhPhu(id + "-anh", anhTin(d), { layout: { visibility: d.xem === "an" ? "none" : "visible" }, paint: { "raster-opacity": 0.92 } });
     m.addSource(id, { type: "geojson", data: gj });
     m.addLayer({ id: id + "-bao", type: "line", source: id, filter: ["==", ["get", "k"], "bao"], paint: { "line-color": "#6a1b9a", "line-width": 1.8, "line-dasharray": [2, 1] } });
     m.addLayer({ id: id + "-diem", type: "circle", source: id, minzoom: d.anh ? 19 : 15, filter: ["==", ["get", "k"], "d"], paint: { "circle-radius": 1.6, "circle-color": "#6a1b9a", "circle-opacity": 0.7 } });
@@ -1436,6 +1489,7 @@
     const m = S.map, d = S.tin.find((x) => x.id === id);
     for (const s of ["-diem", "-bao", "-anh"]) if (m.getLayer("tdg-" + id + s)) m.removeLayer("tdg-" + id + s);
     for (const s of ["", "-anh"]) if (m.getSource("tdg-" + id + s)) m.removeSource("tdg-" + id + s);
+    ANH.delete("tdg-" + id + "-anh");
     S.tin = S.tin.filter((x) => x.id !== id);
     if (S.kq && (S.kq.dem === d || S.kq.dem2 === d)) { boHienThi(); boLop(["tdg-vung"]); S.kq = null; $("tdg-kq").innerHTML = ""; }
     veDsTin(); lamMoiDs();
@@ -3078,7 +3132,7 @@
         const id2 = "tdg-" + d.id + "-anh";
         if (S.map.getLayer(id2)) {
           S.map.setLayoutProperty(id2, "visibility", d.xem === "an" ? "none" : "visible");
-          if (d.xem !== "an") S.map.getSource(id2).updateImage({ url: d.xem === "mau" ? d.anh.mau : d.anh.cao, coordinates: d.anh.goc });
+          if (d.xem !== "an") anhPhu(id2, anhTin(d));
         }
         veDsTin();
       } else {
