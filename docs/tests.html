@@ -36,8 +36,8 @@
 <script src="js/strava.js?v=2026.12.12b"></script>
 <script src="js/sosanhbase.js?v=2026.12.16e"></script>
 <script src="js/aplas.js?v=2026.12.17b"></script>
-<script src="js/binhdo.js?v=2026.12.17d"></script>
-<script src="js/tracdia.js?v=2026.12.17d"></script>
+<script src="js/binhdo.js?v=2026.12.17e"></script>
+<script src="js/tracdia.js?v=2026.12.17e"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -1280,7 +1280,7 @@ test("Bình đồ: đọc DXF (đồng mức có / không Z, nhãn, ký hiệu +
     eq([v2["d:Giao_thong"], v2["d:Thuy_he"], v2["d:DM"]], [undefined, undefined, "dm"], "giao thông, thuỷ hệ không phải đồng mức");
   }
   const vt = Object.assign({}, v.vt, { "d:D3": "dm" });
-  const r = VN.bdXuLy(dl, { vt, kcLop: v.kcLop, kc: v.kc, zLo: v.zLo, zHi: v.zHi, tyLe: 500, giuDinh: true, chuLe: true, Del: Delaunator });
+  const r = VN.bdXuLy(dl, { vt, kcLop: v.kcLop, kc: v.kc, zLo: v.zLo, zHi: v.zHi, tyLe: 500, giuDinh: true, chuLe: true, boDiemTrai: false, Del: Delaunator });
   const tt = r.dm.map((o) => [o.ng, o.z === o.z ? o.z : null]);
   eq(tt, [["z", 100], ["z", 101], ["z", 102], ["ke", 103], ["z", 104], ["nhan", 105], ["3d", null]], "đồng mức Z = 0: theo đường kề (102 | ? | 104 → 103), theo nhãn (105); đường 3D giữ Z từng đỉnh");
   eq([r.tk.diem.z, r.tk.diem.chu, r.tk.diem.at, r.tk.diem.le, r.tk.diem.thieu, r.tk.diem.dung], [1, 4, 1, 1, 1, 7], "điểm độ cao: Z sẵn, theo chữ, theo thuộc tính, chữ không ký hiệu; Z ≈ 0 là chưa có");
@@ -1300,6 +1300,59 @@ test("Bình đồ: đọc DXF (đồng mức có / không Z, nhãn, ký hiệu +
   const dx = VN.bdDxf(r, md);
   eq([dx.includes("DM_THEO_DUONG_KE"), dx.includes("DM_THEO_NHAN"), dx.includes("\nPOINT\n8\nDIEM_DO_CAO\n"), dx.includes("MAT_DO_THIEU"), dx.endsWith("EOF\n")], [true, true, true, true, true], "DXF đã gán Z");
   eq(VN.bdXyz(r).split("\r\n")[0], "5.000 5.000 100.500", "XYZ: Đông Bắc Z");
+});
+
+test("Bình đồ — chuẩn hoá: Z = 0 theo độ cao xung quanh (ven biển), lớp đồng mức 2D nhận theo nhãn, điểm ghi chú – đồng mức, đồng mức nghi sai + đề xuất", () => {
+  const mk = (fn) => { const g = ["0", "SECTION", "2", "ENTITIES"]; fn(g); g.push("0", "ENDSEC", "0", "EOF"); return VN.bdDocDxf(g.join("\n") + "\n"); };
+  const lw = (g, l, z, pts) => { g.push("0", "LWPOLYLINE", "8", l, "90", pts.length, "70", 0, "38", z); for (const [x, y] of pts) g.push("10", x, "20", y); };
+  const tx = (g, l, s, x, y, h) => g.push("0", "TEXT", "8", l, "10", x, "20", y, "30", 0, "40", h, "1", s, "72", 4, "11", x, "21", y, "31", 0);
+  const pt = (g, l, x, y, z) => g.push("0", "POINT", "8", l, "10", x, "20", y, "30", z);
+  const chay = (dl, them = {}) => { const v = VN.bdDoanVaiTro(dl); return { v, r: VN.bdXuLy(dl, Object.assign({ vt: v.vt, kcLop: v.kcLop, kc: v.kc, zLo: v.zLo, zHi: v.zHi, tyLe: 500, giuDinh: true, chuLe: true, Del: Delaunator }, them)) }; };
+  eq([VN.bdSaiSoCao(0.5), VN.bdSaiSoCao(1), VN.bdSaiSoCao(2.5), VN.bdSaiSoCao(5), VN.bdSaiSoCao(2)], [0.125, 0.25, 0.8, 1.7, 2 / 3], "sai số trung phương độ cao theo khoảng cao đều");
+  {   // ven biển: đường 0 m vẽ Z = 0 là thật, ký hiệu Z = 0 ở bãi cũng thật
+    const dl = mk((g) => {
+      [[0, 0], [10, 1], [20, 2], [30, 3], [40, 4], [-10, 0]].forEach(([y, z]) => lw(g, "DM", z, [[0, y], [100, y]]));
+      [[50, 5, 0.4], [20, 15, 1.6], [80, 25, 2.5], [60, -5, 0.2], [30, -15, 0.1]].forEach(([x, y, z]) => pt(g, "DIEM", x, y, z));
+      pt(g, "DIEM", 10, -14, 0);
+    });
+    const { r } = chay(dl);
+    eq(r.dm.map((o) => [o.ng, o.z]), [["z0", 0], ["z", 1], ["z", 2], ["z", 3], ["z", 4], ["z0", 0]], "đường Z = 0 ở ven biển: giữ 0 (đường kề 1 m, xung quanh ≈ 0,1–0,4 m)");
+    eq([r.tk.dm.z0, r.tk.diem.z0, r.tk.diem.thieu, r.diem.find((p) => p.ng === "z0").z], [2, 1, 0, 0], "ký hiệu Z = 0 ở bãi giữ 0");
+  }
+  {   // lớp 2D tên lạ có nhãn → đồng mức; lưới toạ độ có số (đường cắt nhau) và số ghi bề rộng đường thì không
+    const dl = mk((g) => {
+      [0, 10, 20, 30, 40, 50].forEach((y, i) => { lw(g, "Layer1", 0, [[0, y], [100, y + 3]]); tx(g, "SO", String(20 + 5 * i), 50, y + 1.5, 2); tx(g, "SO", String(20 + 5 * i), 20, y + 0.6, 2); });
+      for (let i = 0; i < 6; i++) { lw(g, "Layer2", 0, [[200 + 20 * i, 0], [200 + 20 * i, 100]]); lw(g, "Layer2", 0, [[200, 20 * i], [300, 20 * i]]); tx(g, "SO2", String(34 + i), 200 + 20 * i, 50, 2); tx(g, "SO2", String(10 + i), 250, 20 * i, 2); }
+      ["1,0", "1,5", "2,3", "1,2", "1,0", "2,5"].forEach((s, i) => { lw(g, "Layer3", 0, [[0, 200 + 10 * i], [100, 205 + 10 * i]]); tx(g, "BR", s, 50, 202.5 + 10 * i, 2); tx(g, "BR", s, 20, 201 + 10 * i, 2); });
+    });
+    const { v, r } = chay(dl);
+    eq([v.vt["d:Layer1"], v.vt["c:SO"], v.vt["d:Layer2"], v.vt["d:Layer3"], v.kcLop.Layer1], ["dm", "nhan", undefined, undefined, 5], "lớp 2D có nhãn bội số 5 m là đồng mức; lưới toạ độ, số bề rộng thì không");
+    eq(r.dm.map((o) => o.z), [20, 25, 30, 35, 40, 45], "đồng mức 2D gán theo nhãn");
+  }
+  {   // điểm gõ nhầm (109,3 giữa 101–102) bỏ; đồng mức ghi 113 (đúng ra 103) nghi sai, đề xuất 103; điểm khớp lân cận nhưng lệch đồng mức thì giữ
+    const dl = mk((g) => {
+      [[0, 100], [10, 101], [20, 102], [30, 113], [40, 104], [50, 105]].forEach(([y, z]) => lw(g, "DM", z, [[0, y], [100, y]]));
+      [[10, 5, 100.5], [50, 5, 100.4], [30, 15, 101.5], [70, 15, 109.3], [20, 25, 102.5], [60, 25, 102.6], [80, 25, 102.4], [20, 35, 103.4], [60, 35, 103.6], [40, 45, 104.5]].forEach(([x, y, z]) => pt(g, "DIEM", x, y, z));
+    });
+    const { r } = chay(dl);
+    const o113 = r.dm.find((o) => o.z === 113), p109 = r.diem.find((p) => p.z === 109.3);
+    eq([!!o113.nghi, o113.nghi && o113.nghi.deXuat, r.tk.ch.nghi], [true, 103, 1], "đồng mức 113 m nghi sai, đề xuất 103 m");
+    eq([!!p109.trai, !!(p109.trai && p109.trai.tho), !!p109.bo, r.tk.ch.bo, r.tk.diem.dung], [true, true, true, 1, 9], "điểm 109,3 m sai thô → bỏ khỏi tập điểm");
+    eq(r.canh.filter((c) => c.loai === "dm_nghi" || c.loai === "diem_tho").length, 2, "cảnh báo");
+    const r2 = VN.bdXuLy(dl, { vt: VN.bdDoanVaiTro(dl).vt, kc: 1, tyLe: 500, Del: Delaunator, boDiemTrai: false });
+    eq([r2.tk.ch.bo, r2.diem.find((p) => p.z === 109.3).bo], [0, undefined], "tắt bỏ điểm sai thô");
+    const dx = VN.bdDxf(r);
+    eq([dx.includes("\n8\nDM_NGHI_SAI\n"), dx.includes("\nPOINT\n8\nDIEM_TRAI_DM\n")], [true, true], "DXF: lớp đường nghi sai, điểm lệch đồng mức");
+  }
+  {   // đo mới khớp nhau nhưng lệch đồng mức bản đồ nền → giữ điểm
+    const dl = mk((g) => {
+      [[0, 100], [10, 101], [20, 102], [30, 103], [40, 104]].forEach(([y, z]) => lw(g, "DM", z, [[0, y], [100, y]]));
+      [[10, 15, 103.9], [20, 14, 104.1], [30, 16, 104.0], [40, 15, 103.95], [50, 5, 100.5], [50, 25, 102.5], [50, 35, 103.5]].forEach(([x, y, z]) => pt(g, "DIEM", x, y, z));
+    });
+    const { r } = chay(dl);
+    const lech = r.diem.filter((p) => p.trai);
+    eq([lech.length >= 3, lech.every((p) => !p.bo && !p.trai.tho)], [true, true], "điểm lệch đồng mức mà khớp điểm lân cận: giữ");
+  }
 });
 
 test("Kiểm tra thuật toán bằng hình mẫu: cục gạch V = a·b·c đúng tuyệt đối, bán cầu / chỏm cầu / nón sai số nhỏ, khớp mặt cầu, đáp án theo vùng bao", () => {

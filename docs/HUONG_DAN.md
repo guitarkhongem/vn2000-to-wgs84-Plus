@@ -695,22 +695,43 @@ hình biết trước thể tích **V (đáp án)** → tạo đám mây điểm
    - *Điểm độ cao*: POINT / khối (INSERT) có Z, có thuộc tính số, hoặc có chữ số đứng sát.
    - *Chữ ghi chú độ cao*: chữ số đứng sát ký hiệu điểm; với điểm đã có Z, lớp chữ ghi khác Z (số hiệu điểm, mô tả) bị loại.
    - *Nhãn đồng mức*: chữ số nằm trên đường đồng mức và là bội số khoảng cao đều.
+   - **Z = 0 chưa chắc không phải đồng mức**: lớp đường không có cao độ (bản vẽ 2D, vùng đồng bằng, ven biển) vẫn được nhận là đồng mức khi
+     phần lớn chữ số của một lớp chữ nằm trên đường của nó, là bội số một khoảng cao đều ≥ 0,5 m (≥ 3 giá trị khác nhau, nằm trong khoảng độ cao
+     của các đồng mức có Z nếu có) và các đường không cắt nhau — số ghi bề rộng đường / suối (“1,5”, “2,3”) hay lưới toạ độ không bị nhận nhầm.
 3. Chọn **tỷ lệ bản đồ** (đoán sẵn theo cỡ chữ ghi chú ~ 2 mm), **khoảng cách điểm trên đồng mức** 0,5 / 1 / 2 cm trên bản đồ (1:500 → 2,5 / 5 / 10 m),
    kinh tuyến trục, rồi **Xử lý bình đồ**.
 
 Cách lấy độ cao:
 - **Điểm**: Z của điểm (POINT / khối) nếu ≠ 0; không có thì thuộc tính số của khối, rồi đến chữ số đứng sát (ghép chữ – điểm một đối một, gần nhất trước;
   điểm có Z ưu tiên ghép với chữ ghi đúng Z). Chữ độ cao không có ký hiệu: lấy vị trí điểm đặt chữ (tuỳ chọn). Điểm có Z khác chữ ghi chú, Z lệch xa độ cao vùng đo → báo.
+  Ký hiệu **Z = 0** không thuộc tính, không chữ: **đọc độ cao xung quanh trước** — 0 nằm trong dải giữa hai đồng mức bao quanh (hoặc độ cao nội suy
+  xung quanh ≈ 0) thì **giữ 0** (vùng đồng bằng, ven biển), không thì coi là thiếu độ cao.
 - **Đường đồng mức có Z = 0** (nét vẽ phẳng), theo thứ tự:
   1. **theo nhãn** nằm trên đường (xét trong hệ trục của chữ: đường đi qua dải chữ, kể cả đường bị ngắt dưới nhãn);
      nhãn trái với đường kề đã có Z sẵn thì bỏ; nhãn của bộ đồng mức khác (bản vẽ chồng nhiều bộ) bị loại;
   2. **theo đường kề**: bắn tia vuông góc hai bên tìm đường liền kề — hai đường kề đã biết chênh 2 khoảng cao đều → lấy giữa;
      biết một bên → ±1 khoảng cao đều, chọn hướng theo độ cao nội suy (lân cận tự nhiên) từ điểm độ cao và đường đã biết; lan dần cho tới hết;
-  3. còn lại: **gợi ý** = độ cao nội suy làm tròn về bội số khoảng cao đều — chỉ gán khi bấm **✓ Nhận gợi ý** (ở tỷ lệ nhỏ kém tin cậy).
+  3. **Z = 0 hợp lý**: Z = 0 trong bản vẽ chưa hẳn là thiếu độ cao — đường chưa gán được theo nhãn / đường kề mà độ cao xung quanh (điểm ghi chú,
+     đường đã biết — nội suy lân cận tự nhiên) ≈ 0 và đường kề đã biết cách 0 không quá một khoảng cao đều thì **giữ 0** (màu xanh mòng két), rồi lan tiếp;
+     đường kề cho đúng 0 cũng tính là Z = 0 hợp lý;
+  4. còn lại: **gợi ý** = độ cao nội suy làm tròn về bội số khoảng cao đều — chỉ gán khi bấm **✓ Nhận gợi ý** (ở tỷ lệ nhỏ kém tin cậy).
 - Bấm một đường trên bản đồ để xem nguồn độ cao, nhãn, đường kề hai bên và **gán độ cao tay**; bấm *Xử lý bình đồ* lần nữa để lan sang các đường kề.
   Bản vẽ toạ độ giả định (không phải VN-2000): không hiện trên bản đồ — xem hình nhanh trong khung kết quả, gán tay ngay trong danh sách *Cần xem lại*.
 - Màu đường: xanh lá có Z sẵn · xanh dương theo nhãn · cam theo đường kề · hồng theo gợi ý · tím gán tay · **đỏ chưa có độ cao** · xám đường 3D.
 - Kiểm tra: hai đường liền nhau chênh hơn một khoảng cao đều (thiếu đường hoặc sai độ cao), Z không chia hết khoảng cao đều, Z khác nhãn.
+
+**Chuẩn hoá — sự hợp lý giữa đồng mức và điểm ghi chú độ cao** (bản đồ nền nhiều khi “lởm khởm”):
+- Mỗi điểm ghi chú: bắn tia 8 hướng tìm đồng mức gặp đầu tiên → điểm phải nằm trong **dải giữa hai đường bao quanh** (trong đường khép kín quanh đỉnh / đáy:
+  ± một khoảng cao đều), cho phép lệch **2 lần sai số trung phương độ cao** theo khoảng cao đều (0,5 m → ±0,25; 1 m → ±0,5; 2,5 m → ±1,6; 5 m → ±3,4 m —
+  bảng sai số độ cao của quy định kỹ thuật bản đồ địa hình, cùng bảng σh Điều 9 TT 07/2021).
+  Bản vẽ chồng nhiều bộ đồng mức (đo mới đè bản đồ cũ): hai lớp có đường cắt nhau là hai bộ khác nhau — điểm chỉ xét với bộ của đường gần nhất.
+- Điểm lệch ngoài dải được so tiếp với **các điểm ghi chú lân cận**: lệch xa cả đồng mức lẫn điểm xung quanh (> 3 khoảng cao đều) → **sai thô**
+  (gõ nhầm số, ghép nhầm chữ) — mặc định bỏ khỏi tập điểm (ô *Bỏ điểm ghi chú sai thô*); khớp điểm xung quanh → **giữ điểm** (số đo đáng tin hơn),
+  báo đồng mức quanh đó lệch.
+- Mỗi đồng mức: điểm ở hai dải kề phải cách độ cao đường không quá một khoảng cao đều + sai số; trái với phần lớn → **đồng mức nghi sai** (viền đỏ
+  trên bản đồ), kèm **độ cao đề xuất** (bội số khoảng cao đều hợp với nhiều điểm nhất, ưu tiên hợp đường kề). Bấm đường để xem và gán,
+  hoặc **✓ Nhận đề xuất chuẩn hoá** cho tất cả (thành gán tay rồi xử lý lại).
+- DXF đã gán Z ghi đường nghi sai ở lớp `DM_NGHI_SAI`, điểm lệch đồng mức ở lớp `DIEM_TRAI_DM`; CSV đồng mức có cột *Nghi sai*, *Đề xuất*.
 
 **Mật độ điểm ghi chú độ cao — Thông tư 68/2015/TT-BTNMT**: số điểm ghi chú độ cao (gồm cả điểm đặc trưng và điểm độ cao rải đều) trong 1 dm² trên bản đồ
 không ít hơn **10 điểm**; vùng bằng phẳng không vẽ được đường đồng mức không ít hơn **25 điểm**. Lưới ô 1 dm² trên bản đồ (1:500 → 50 × 50 m, 1:1000 → 100 m,

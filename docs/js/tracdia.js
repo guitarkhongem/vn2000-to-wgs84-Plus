@@ -2720,8 +2720,8 @@
   }
 
   // ======================================================================= 🗺 bình đồ AutoCAD → tập điểm XYZ (binhdo.js)
-  const BD_MAU = { z: "#2e7d32", nhan: "#1565c0", ke: "#ef6c00", suy: "#ad1457", tay: "#6a1b9a", "": "#d50000", "3d": "#546e7a" };
-  const BD_TEN = { z: "có Z sẵn", nhan: "theo nhãn trên đường", ke: "theo đường kề — nên xem lại", suy: "theo gợi ý nội suy — nên xem lại", tay: "gán tay", "": "chưa có độ cao", "3d": "đường 3D (Z từng đỉnh)" };
+  const BD_MAU = { z: "#2e7d32", z0: "#00897b", nhan: "#1565c0", ke: "#ef6c00", suy: "#ad1457", tay: "#6a1b9a", "": "#d50000", "3d": "#546e7a" };
+  const BD_TEN = { z: "có Z sẵn", z0: "Z = 0 hợp lý theo độ cao xung quanh", nhan: "theo nhãn trên đường", ke: "theo đường kề — nên xem lại", suy: "theo gợi ý nội suy — nên xem lại", tay: "gán tay", "": "chưa có độ cao", "3d": "đường 3D (Z từng đỉnh)" };
   const BD_TYLE = [200, 500, 1000, 2000, 5000, 10000, 25000];
   function lon0Bd() { const v = $("tdg-bd-lon0").value; return v ? Number(v) : S.h.getLon0 ? S.h.getLon0() : 106.25; }
   // toạ độ bản vẽ là VN-2000 (x Đông, y Bắc)? — theo trung vị toạ độ các đối tượng
@@ -2788,10 +2788,10 @@
     try {
       const tyLe = +$("tdg-bd-tyle").value, cm2 = +$("tdg-bd-buoc").value;
       b.tyLe = tyLe; b.lon0 = lon0Bd();
-      S.h.store.set("tdgBd", JSON.stringify({ buoc: $("tdg-bd-buoc").value, dinh: $("tdg-bd-dinh").checked, le: $("tdg-bd-le").checked }));
+      S.h.store.set("tdgBd", JSON.stringify({ buoc: $("tdg-bd-buoc").value, dinh: $("tdg-bd-dinh").checked, le: $("tdg-bd-le").checked, tho: $("tdg-bd-tho").checked }));
       td(0.1, "đang ghép chữ với điểm, gán độ cao đồng mức theo nhãn và đường kề…"); await nhuong();
       const Del = await napDelaunator();
-      b.opt = { vt: b.vt, kcLop: b.kcLop, kc: b.g.kc, zLo: b.g.zLo, zHi: b.g.zHi, tyLe, buoc: (cm2 / 100) * tyLe, giuDinh: $("tdg-bd-dinh").checked, chuLe: $("tdg-bd-le").checked, Del, tay: b.tay };
+      b.opt = { vt: b.vt, kcLop: b.kcLop, kc: b.g.kc, zLo: b.g.zLo, zHi: b.g.zHi, tyLe, buoc: (cm2 / 100) * tyLe, giuDinh: $("tdg-bd-dinh").checked, chuLe: $("tdg-bd-le").checked, boDiemTrai: $("tdg-bd-tho").checked, Del, tay: b.tay };
       b.kq = VN.bdXuLy(b.dl, b.opt);
       td(0.85, "đang kiểm tra mật độ điểm…"); await nhuong();
       b.md = matDoBd();
@@ -2806,7 +2806,7 @@
     let vung = null;
     if (sv === "") vung = ranhBd(b);                                  // mặc định: ranh dữ liệu (không xét chỗ lõm ngoài khu đo)
     else if (sv !== "bao" && b.laVn) { const v = dsVung().find((x) => x.ma === sv); if (v && !laGD(v.lon0)) vung = vungVn(v, b.lon0).map(([X, Y]) => [Y, X]); }
-    try { return VN.bdMatDo(r.diem.map((p) => [p.x, p.y]), r.dm.map((o) => o.d), b.tyLe, vung); } catch (err) { return { loi: err.message }; }
+    try { return VN.bdMatDo(r.diem.filter((p) => !p.bo).map((p) => [p.x, p.y]), r.dm.map((o) => o.d), b.tyLe, vung); } catch (err) { return { loi: err.message }; }
   }
   // ranh dữ liệu bình đồ [[Đông, Bắc]] — cùng cách bóc mép như bề mặt (catMep, cạnh mép > 6 cm trên bản đồ); null → bao lồi
   function ranhBd(b) {
@@ -2838,10 +2838,10 @@
     const md = b.md, cm2 = +$("tdg-bd-buoc").value;
     const dong = [
       ["Bản vẽ", `${e(b.ten)} · tỷ lệ 1:${so(b.tyLe)}${b.tyLeDoan ? ` (đoán theo cỡ chữ: 1:${so(b.tyLeDoan)})` : ""}${b.laVn ? ` · VN-2000 KTT ${String(b.lon0).replace(".", ",")}°` : " · hệ toạ độ giả định"}`],
-      ["Điểm ghi chú độ cao", `<b>${so(t.diem.dung)}</b> điểm: ${so(t.diem.z)} có Z sẵn · ${so(t.diem.chu)} lấy theo chữ ghi chú${t.diem.at ? ` · ${so(t.diem.at)} theo thuộc tính khối` : ""}${t.diem.le ? ` · ${so(t.diem.le)} chữ không có ký hiệu` : ""}`],
+      ["Điểm ghi chú độ cao", `<b>${so(t.diem.dung)}</b> điểm: ${so(t.diem.z)} có Z sẵn · ${so(t.diem.chu)} lấy theo chữ ghi chú${t.diem.at ? ` · ${so(t.diem.at)} theo thuộc tính khối` : ""}${t.diem.z0 ? ` · <span style="color:${BD_MAU.z0}">${so(t.diem.z0)} Z = 0 hợp lý</span>` : ""}${t.diem.le ? ` · ${so(t.diem.le)} chữ không có ký hiệu` : ""}`],
     ];
     if (t.diem.thieu || t.diem.lech || t.diem.zLa) dong.push(["Điểm cần xem", `${t.diem.thieu ? `${so(t.diem.thieu)} ký hiệu không có độ cao` : ""}${t.diem.lech ? ` · ${so(t.diem.lech)} điểm Z khác chữ ghi chú` : ""}${t.diem.zLa ? ` · ${so(t.diem.zLa)} điểm Z lệch xa (bỏ)` : ""}`, "tdg-canh"]);
-    dong.push(["Đường đồng mức", `<b>${so(t.dm.tong)}</b> đường: <span style="color:${BD_MAU.z}">${so(t.dm.z)} có Z sẵn</span> · <span style="color:${BD_MAU.nhan}">${so(t.dm.nhan)} theo nhãn</span> · <span style="color:${BD_MAU.ke}">${so(t.dm.ke)} theo đường kề</span>${t.dm.suy ? ` · <span style="color:${BD_MAU.suy}">${so(t.dm.suy)} theo gợi ý</span>` : ""}${t.dm.tay ? ` · <span style="color:${BD_MAU.tay}">${so(t.dm.tay)} gán tay</span>` : ""}${t.dm.d3 ? ` · ${so(t.dm.d3)} đường 3D` : ""}`]);
+    dong.push(["Đường đồng mức", `<b>${so(t.dm.tong)}</b> đường: <span style="color:${BD_MAU.z}">${so(t.dm.z)} có Z sẵn</span>${t.dm.z0 ? ` · <span style="color:${BD_MAU.z0}">${so(t.dm.z0)} Z = 0 hợp lý (đồng bằng, ven biển)</span>` : ""} · <span style="color:${BD_MAU.nhan}">${so(t.dm.nhan)} theo nhãn</span> · <span style="color:${BD_MAU.ke}">${so(t.dm.ke)} theo đường kề</span>${t.dm.suy ? ` · <span style="color:${BD_MAU.suy}">${so(t.dm.suy)} theo gợi ý</span>` : ""}${t.dm.tay ? ` · <span style="color:${BD_MAU.tay}">${so(t.dm.tay)} gán tay</span>` : ""}${t.dm.d3 ? ` · ${so(t.dm.d3)} đường 3D` : ""}`]);
     if (t.dm.thieu) dong.push(["Đồng mức chưa có độ cao", `<b style="color:${BD_MAU[""]}">${so(t.dm.thieu)}</b> đường (Z = 0, không nhãn, không có đường kề đã biết) — không vào tập điểm. ${b.laVn ? "Bấm đường trên bản đồ" : "Bấm dòng trong mục Cần xem lại"} để gán, hoặc ✓ Nhận gợi ý`, "tdg-canh"]);
     const kt = [];
     if (t.dm.lechKe) kt.push(`${so(t.dm.lechKe)} cặp đường liền nhau chênh hơn một khoảng cao đều`);
@@ -2850,6 +2850,11 @@
     if (t.dm.nhanNghi) kt.push(`${so(t.dm.nhanNghi)} nhãn trái với đường kề (đã bỏ)`);
     if (t.dm.nhanKhacLop) kt.push(`${so(t.dm.nhanKhacLop)} nhãn của bộ đồng mức khác (bỏ qua)`);
     if (kt.length) dong.push(["Kiểm tra đồng mức", kt.join(" · ")]);
+    const ch = t.ch;
+    if (ch && (ch.xet || ch.loan)) {
+      dong.push(["Chuẩn hoá: điểm ghi chú – đồng mức", `${so(ch.xet)} điểm có đồng mức bao quanh: <b>${so(ch.dat)}</b> nằm đúng dải giữa hai đường${ch.trai ? ` · <b style="color:#d50000">${so(ch.trai)}</b> lệch ngoài dải quá sai số cho phép` : ""}${ch.bo ? ` (${so(ch.bo)} sai thô đã bỏ khỏi tập điểm)` : ""}${ch.loan ? ` · ${so(ch.loan)} điểm có hai đường bao chênh quá một khoảng cao đều (không xét)` : ""}`, ch.trai ? "tdg-canh" : ""]);
+      if (ch.nghi) dong.push(["Đồng mức nghi sai", `<b>${so(ch.nghi)}</b> đường trái với phần lớn điểm ghi chú ở hai dải kề — có độ cao đề xuất (bấm đường trên bản đồ / mục Cần xem lại)`, "tdg-canh"]);
+    }
     dong.push(["Lấy điểm trên đồng mức", `cách ${soChu(r.buoc, 2)} m (${String(cm2).replace(".", ",")} cm × 1:${so(b.tyLe)})${b.opt.giuDinh ? ", giữ đỉnh gốc" : ", lấy đều"}`]);
     dong.push(["Tập điểm XYZ", `<b>${so(r.X.length)}</b> điểm`]);
     let mdHtml = "";
@@ -2871,7 +2876,7 @@
       if (c.k !== undefined && (c.loai === "dm_thieu") && r.dm.find((o) => o.i === c.k && o.ng !== "")) continue;
       (nhom[c.loai] || (nhom[c.loai] = [])).push(c);
     }
-    const TEN_CANH = { dm_thieu: "Đồng mức chưa có độ cao", lech_ke: "Đường liền nhau chênh > khoảng cao đều", nhan_lech: "Z khác nhãn", nhan_nghi: "Nhãn trái với đường kề", nhan_xung: "Nhãn khác nhau trên một đường", ko_boi: "Z không chia hết khoảng cao đều", suy_yeu: "Gợi ý chưa chắc", diem_thieu: "Ký hiệu không có độ cao", chu_lech: "Z điểm khác chữ", z_la: "Z lệch xa" };
+    const TEN_CANH = { dm_nghi: "Đồng mức nghi sai (trái điểm ghi chú)", diem_tho: "Điểm ghi chú sai thô", diem_trai: "Điểm ghi chú lệch đồng mức", dm_thieu: "Đồng mức chưa có độ cao", lech_ke: "Đường liền nhau chênh > khoảng cao đều", nhan_lech: "Z khác nhãn", nhan_nghi: "Nhãn trái với đường kề", nhan_xung: "Nhãn khác nhau trên một đường", ko_boi: "Z không chia hết khoảng cao đều", suy_yeu: "Gợi ý chưa chắc", diem_thieu: "Ký hiệu không có độ cao", chu_lech: "Z điểm khác chữ", z_la: "Z lệch xa" };
     S.bdCanh = [];
     const canhHtml = Object.entries(nhom).map(([l, a]) => `<details class="tdg-bd-canh"><summary>${e(TEN_CANH[l] || l)} (${so(a.length)}${a.length >= 200 ? "+" : ""})</summary><ul>${a.slice(0, 60).map((c) => { S.bdCanh.push(c); return `<li data-bd-canh="${S.bdCanh.length - 1}">${e(c.msg)} <span class="muted">· lớp ${e(c.l)}</span></li>`; }).join("")}</ul></details>`).join("");
     const goiY = r.dm.filter((o) => o.ng === "" && o.goiY !== undefined).length;
@@ -2882,6 +2887,7 @@
         <button type="button" class="btn small" data-bd-act="las" title="LAS 1.2, lớp 2 (mặt đất); User Data = nguồn: 1 điểm độ cao, 2 đồng mức, 3 đường 3D, 4 chữ độ cao${b.laVn && { 103: 1, 104: 1, 104.5: 1, 104.75: 1, 105.5: 1, 105.75: 1, 106: 1, 106.25: 1, 106.5: 1, 107: 1, 107.25: 1, 107.5: 1, 108.25: 1, 108.5: 1 }[b.lon0] ? " · ghi hệ toạ độ EPSG VN-2000 TM-3" : ""}">⬇ LAS</button>
         <button type="button" class="btn small" data-bd-act="dxf" title="Đồng mức đã gán độ cao (POLYLINE có cao độ, lớp theo nguồn), điểm độ cao (POINT có Z), ô mật độ chưa đạt">⬇ DXF đã gán Z</button>
         <button type="button" class="btn small" data-bd-act="csv">⬇ CSV đồng mức</button>
+        ${t.ch && t.ch.nghi ? `<button type="button" class="btn small" data-bd-act="dexuat" title="Gán độ cao đề xuất cho ${so(t.ch.nghi)} đường nghi sai (thành gán tay) rồi xử lý lại">✓ Nhận ${so(t.ch.nghi)} đề xuất chuẩn hoá</button>` : ""}
         ${goiY ? `<button type="button" class="btn small" data-bd-act="goiy" title="Gán giá trị gợi ý (nội suy từ điểm độ cao và đường đã biết, làm tròn khoảng cao đều) cho ${so(goiY)} đường chưa có độ cao">✓ Nhận ${so(goiY)} gợi ý</button>` : ""}
         <button type="button" class="btn small" data-bd-act="mat"${b.laVn ? "" : " disabled title=\"Cần toạ độ VN-2000\""} title="Dựng bề mặt (lưới tam giác) từ tập điểm — dùng ngay ở ⛏ Khối lượng, ⇄ So DEM, ✂ Mặt cắt, ☁ Mây điểm">➜ Dựng bề mặt</button>
         ${b.laVn && VN.lopFileMoCad ? `<button type="button" class="btn small" data-bd-act="cad" title="Mở chính bản vẽ này ở 📂 Lớp file với màu, lớp như AutoCAD — giao thông, thuỷ hệ, nhà… nằm đè lên ảnh bề mặt; bật / tắt, đổi màu từng lớp ở ☰ Lớp">🗺 Bản vẽ CAD đè lên bề mặt</button>` : ""}
@@ -2930,12 +2936,17 @@
     else if (act === "dxf") taiXuong(new Blob([VN.bdDxf(r, b.md && !b.md.loi ? b.md : null)], { type: "application/dxf" }), `${b.goc}_da_gan_Z.dxf`);
     else if (act === "csv") {
       const q = (x) => `"${String(x).replace(/"/g, '""')}"`;
-      const rows = [["STT", "Lớp", "Số đỉnh", "Độ cao (m)", "Nguồn độ cao", "Nhãn trên đường", "Gợi ý (m)", "Đông đầu", "Bắc đầu"]];
-      r.dm.forEach((o, k) => rows.push([k + 1, q(o.d.l), o.d.n, o.z === o.z ? o.z : "", q(BD_TEN[o.ng]), q((o.nhan || []).join("; ")), o.goiY !== undefined ? o.goiY : "", so3(o.d.p[0]), so3(o.d.p[1])]));
+      const rows = [["STT", "Lớp", "Số đỉnh", "Độ cao (m)", "Nguồn độ cao", "Nhãn trên đường", "Gợi ý (m)", "Nghi sai: điểm trái / điểm kề", "Đề xuất chuẩn hoá (m)", "Đông đầu", "Bắc đầu"]];
+      r.dm.forEach((o, k) => rows.push([k + 1, q(o.d.l), o.d.n, o.z === o.z ? o.z : "", q(BD_TEN[o.ng]), q((o.nhan || []).join("; ")), o.goiY !== undefined ? o.goiY : "", o.nghi ? q(`${o.nghi.sai}/${o.nghi.tong}`) : "", o.nghi ? o.nghi.deXuat : "", so3(o.d.p[0]), so3(o.d.p[1])]));
       taiXuong(new Blob(["\ufeff" + rows.map((x) => x.join(",")).join("\r\n")], { type: "text/csv" }), `${b.goc}_dong_muc.csv`);
     } else if (act === "goiy") {
       for (const o of r.dm) if (o.ng === "" && o.goiY !== undefined) { o.z = o.goiY; o.ng = "suy"; }
       capNhatBd(); S.h.toast("Đã nhận các giá trị gợi ý — đường màu hồng, nên xem lại");
+    } else if (act === "dexuat") {
+      let n = 0;
+      for (const o of r.dm) if (o.nghi && o.nghi.deXuat !== undefined) { b.tay[o.i] = o.nghi.deXuat; n++; }
+      S.h.toast(`Đã nhận ${n} độ cao đề xuất (thành gán tay) — đang xử lý lại…`);
+      xuLyBd();
     } else if (act === "mat") dungMatBd();
     else if (act === "cad") {
       if (!b.file || !VN.lopFileMoCad) return;
@@ -2968,12 +2979,12 @@
         const x = d.p[3 * j], y = d.p[3 * j + 1];
         if (j === 0 || j === d.n - 1 || Math.abs(x - px) + Math.abs(y - py) >= tol) { const q = ll(x, y); c.push(q); px = x; py = y; }
       }
-      return { type: "Feature", properties: { k, ng: o.ng }, geometry: { type: "LineString", coordinates: c } };
+      return { type: "Feature", properties: { k, ng: o.ng, nghi: o.nghi ? 1 : 0 }, geometry: { type: "LineString", coordinates: c } };
     });
     const fP = r.diem.map((p, i) => {
       const q = ll(p.x, p.y);
       if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1];
-      return { type: "Feature", properties: { i, ng: p.ng, z: p.z }, geometry: { type: "Point", coordinates: q } };
+      return { type: "Feature", properties: { i, ng: p.ng, z: p.z, t: p.trai ? (p.trai.tho ? 2 : 1) : 0 }, geometry: { type: "Point", coordinates: q } };
     });
     const md = b.md && !b.md.loi ? b.md : null;
     const fM = md ? md.o.map((o, i) => ({ type: "Feature", properties: { i, ok: o.ok ? 1 : 0, xet: o.xet ? 1 : 0 }, geometry: { type: "Polygon", coordinates: [[ll(o.x0, o.y0), ll(o.x0 + o.L, o.y0), ll(o.x0 + o.L, o.y0 + o.L), ll(o.x0, o.y0 + o.L), ll(o.x0, o.y0)]] } })) : [];
@@ -2983,12 +2994,16 @@
       { id: "tdg-bd-md", type: "fill", source: "tdg-bd-md", paint: { "fill-color": ["case", ["==", ["get", "xet"], 0], "#9e9e9e", ["==", ["get", "ok"], 1], "#43a047", "#e53935"], "fill-opacity": ["case", ["==", ["get", "xet"], 0], 0.05, ["==", ["get", "ok"], 1], 0.05, 0.25] } },
       { id: "tdg-bd-md-vien", type: "line", source: "tdg-bd-md", paint: { "line-color": "#455a64", "line-width": 0.7, "line-dasharray": [3, 3], "line-opacity": 0.6 } },
     ]);
-    const mau = ["match", ["get", "ng"], "z", BD_MAU.z, "nhan", BD_MAU.nhan, "ke", BD_MAU.ke, "suy", BD_MAU.suy, "tay", BD_MAU.tay, "3d", BD_MAU["3d"], BD_MAU[""]];
+    const mau = ["match", ["get", "ng"], "z", BD_MAU.z, "z0", BD_MAU.z0, "nhan", BD_MAU.nhan, "ke", BD_MAU.ke, "suy", BD_MAU.suy, "tay", BD_MAU.tay, "3d", BD_MAU["3d"], BD_MAU[""]];
     datGeo("tdg-bd-dm", FC(fD), [
+      { id: "tdg-bd-nghi", type: "line", source: "tdg-bd-dm", filter: ["==", ["get", "nghi"], 1], paint: { "line-color": "#ff1744", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 5, 18, 10], "line-opacity": 0.35 } },
       { id: "tdg-bd-dm", type: "line", source: "tdg-bd-dm", paint: { "line-color": mau, "line-width": ["interpolate", ["linear"], ["zoom"], 12, ["case", ["==", ["get", "ng"], ""], 1.6, 0.9], 18, ["case", ["==", ["get", "ng"], ""], 3.5, 2.2]] } },
       { id: "tdg-bd-chon", type: "line", source: "tdg-bd-dm", filter: ["==", ["get", "k"], -1], paint: { "line-color": "#ffeb3b", "line-width": 6, "line-opacity": 0.9 } },
     ]);
-    datGeo("tdg-bd-diem", FC(fP), [{ id: "tdg-bd-diem", type: "circle", source: "tdg-bd-diem", minzoom: 12, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 1.4, 18, 4], "circle-color": ["match", ["get", "ng"], "le", "#ff6f00", "#111"], "circle-stroke-color": "#fff", "circle-stroke-width": 0.6 } }]);
+    datGeo("tdg-bd-diem", FC(fP), [{ id: "tdg-bd-diem", type: "circle", source: "tdg-bd-diem", minzoom: 12, paint: {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, ["case", [">", ["get", "t"], 0], 3, 1.4], 18, ["case", [">", ["get", "t"], 0], 7, 4]],
+      "circle-color": ["case", [">", ["get", "t"], 0], "#d50000", ["match", ["get", "ng"], "le", "#ff6f00", "z0", BD_MAU.z0, "#111"]],
+      "circle-stroke-color": ["case", ["==", ["get", "t"], 2], "#ffeb3b", "#fff"], "circle-stroke-width": ["case", [">", ["get", "t"], 0], 1.6, 0.6] } }]);
     if (S.map.getLayer("tdg-bd-chon")) S.map.moveLayer("tdg-bd-chon");
     if (phong) {
       if (!(x0 < x1)) for (const f of fD) for (const q of f.geometry.coordinates) { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; }
@@ -2999,7 +3014,7 @@
   function boBdBanDo() {
     for (const mk of S.nhanBd || []) mk.remove();
     S.nhanBd = [];
-    if (S.map) boLop(["tdg-bd-chon", "tdg-bd-dm", "tdg-bd-diem", "tdg-bd-md-vien", "tdg-bd-md"]);
+    if (S.map) boLop(["tdg-bd-chon", "tdg-bd-dm", "tdg-bd-nghi", "tdg-bd-diem", "tdg-bd-md-vien", "tdg-bd-md"]);
   }
   // nhãn ô mật độ (số điểm / số cần) khi ô ≥ 70 điểm ảnh trên màn hình
   function nhanBdTheoKhung() {
@@ -3035,9 +3050,11 @@
       ${o.nhan ? `<tr><th>Nhãn trên đường</th><td>${o.nhan.map((v) => soChu(v, 2)).join(", ")}</td></tr>` : ""}
       ${o.boNhan !== undefined ? `<tr><th>Nhãn đã bỏ</th><td>${soChu(o.boNhan, 2)} (trái với đường kề)</td></tr>` : ""}
       ${o.ng === "" && o.goiY !== undefined ? `<tr><th>Gợi ý</th><td>${f(o.goiY)} (${Math.round(o.tin * 100)} % vị trí đồng ý)</td></tr>` : ""}
+      ${o.ng === "z0" && o.uoc !== undefined ? `<tr><th>Độ cao xung quanh</th><td>≈ ${f(o.uoc)} → giữ Z = 0</td></tr>` : ""}
+      ${o.nghi ? `<tr class="tdg-vuot"><th>Nghi sai</th><td>trái với ${o.nghi.sai}/${o.nghi.tong} điểm ghi chú ở hai dải kề — <b>đề xuất ${f(o.nghi.deXuat)}</b>${o.nghi.keOk ? "" : " (vẫn lệch đường kề — xem cả đường kề)"}</td></tr>` : ""}
       <tr><th>Đường kề hai bên</th><td>${keChu || "—"}</td></tr>
       <tr><th>Số đỉnh · khép kín</th><td>${d.n} · ${d.kin ? "có" : "không"}</td></tr></table>
-      ${o.ng !== "3d" ? `<div class="tdg-bd-gan"><input type="text" inputmode="decimal" value="${o.z === o.z ? String(o.z).replace(".", ",") : o.goiY !== undefined ? String(o.goiY).replace(".", ",") : ""}" aria-label="Độ cao"> m
+      ${o.ng !== "3d" ? `<div class="tdg-bd-gan"><input type="text" inputmode="decimal" value="${o.nghi ? String(o.nghi.deXuat).replace(".", ",") : o.z === o.z ? String(o.z).replace(".", ",") : o.goiY !== undefined ? String(o.goiY).replace(".", ",") : ""}" aria-label="Độ cao"> m
         <button type="button" class="btn small primary" data-gan>Gán độ cao</button></div>
         <p class="muted small">Gán xong bấm <b>Xử lý bình đồ</b> lần nữa để lan độ cao sang các đường kề chưa có.</p>` : ""}`;
     div.addEventListener("click", (ev) => {
@@ -3086,7 +3103,9 @@
       g.stroke();
     }
     g.fillStyle = "#111";
-    for (const p of r.diem) g.fillRect(X(p.x) - 1, Y(p.y) - 1, 2, 2);
+    for (const p of r.diem) if (!p.trai) g.fillRect(X(p.x) - 1, Y(p.y) - 1, 2, 2);
+    g.fillStyle = "#d50000";
+    for (const p of r.diem) if (p.trai) { g.beginPath(); g.arc(X(p.x), Y(p.y), p.trai.tho ? 3.5 : 2.5, 0, 2 * Math.PI); g.fill(); }
     const o = b.chonK >= 0 ? r.dm[b.chonK] : null;
     if (o) {
       const d = o.d;
@@ -3204,7 +3223,7 @@
     $("tdg-mau-cau").addEventListener("click", khopCau);
     $("tdg-md-ht").addEventListener("change", () => veTtMau($("tdg-md-ht").value));
     // 🗺 bình đồ AutoCAD
-    try { const m = JSON.parse(S.h.store.get("tdgBd", "{}")) || {}; if (m.buoc) $("tdg-bd-buoc").value = m.buoc; if (m.dinh === false) $("tdg-bd-dinh").checked = false; if (m.le === false) $("tdg-bd-le").checked = false; } catch (_) { /* bỏ qua */ }
+    try { const m = JSON.parse(S.h.store.get("tdgBd", "{}")) || {}; if (m.buoc) $("tdg-bd-buoc").value = m.buoc; if (m.dinh === false) $("tdg-bd-dinh").checked = false; if (m.le === false) $("tdg-bd-le").checked = false; if (m.tho === false) $("tdg-bd-tho").checked = false; } catch (_) { /* bỏ qua */ }
     $("tdg-bd-mo").addEventListener("click", () => $("tdg-bd-tep").click());
     $("tdg-bd-tep").addEventListener("change", (ev) => { const f = ev.target.files[0]; ev.target.value = ""; if (f) moBinhDo(f); });
     $("tdg-bd-lop").addEventListener("change", (ev) => {

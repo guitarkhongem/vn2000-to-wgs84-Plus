@@ -186,6 +186,7 @@
         if ((i1 - i0 + 1) * (j1 - j0 + 1) > 4096) return;
         for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const kk = k(i, j); let a = m.get(kk); if (!a) m.set(kk, (a = [])); a.push(v); }
       },
+      o(i, j, cb) { const a = m.get(k(i, j)); if (a) for (const v of a) cb(v); },
       lay(x0, y0, x1, y1, cb) {
         const i0 = Math.floor(x0 / cs), i1 = Math.floor(x1 / cs), j0 = Math.floor(y0 / cs), j1 = Math.floor(y1 / cs);
         for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const a = m.get(k(i, j)); if (a) for (const v of a) cb(v); }
@@ -214,22 +215,70 @@
   const TEN_DM = /cont|contour|binh ?d[oộ]|dong ?muc|đồng ?mức|bình ?độ|^dgm|^dm|^c[12]$|^mnr|^mjr/i;
   // lớp địa vật (giao thông, thuỷ hệ, nhà, ranh…) — đường có cao độ cũng không tự nhận là đồng mức (người dùng vẫn chọn tay được)
   const TEN_DIA_VAT = /giao ?thong|thuy ?he|thuy ?van|suoi|song|kenh|muong|tuong|ranh ?gioi|day ?dien|ta ?luy|thuc ?vat|dan ?cu|duong|road|river|stream|water|build|fence|bound|(^| )(nha|cau|cong|ranh|dien|ho|ao|bo)( |$)/;
+  // lưới toạ độ, khung bản đồ: có số nằm trên đường nhưng không phải đồng mức
+  const TEN_KHUNG = /luoi|khung|grid|frame|toa ?do|border|neatline/;
+  // sai số trung phương độ cao điểm ghi chú / đường bình độ theo khoảng cao đều (0,5 m → 0,125; 1 → 0,25; 2,5 → 0,8; 5 → 1,7; 10 → 3,3 m —
+  // bảng sai số độ cao của quy định kỹ thuật bản đồ địa hình, cùng bảng σh TT 07/2021 Điều 9 Bảng 3); khác bảng: ≤ 1 m lấy 1/4, lớn hơn lấy 1/3
+  const M_H = { 0.5: 0.125, 1: 0.25, 2.5: 0.8, 5: 1.7, 10: 3.3 };
+  const saiSoCao = (kc) => M_H[kc] || (kc <= 1 ? kc / 4 : kc / 3);
+  // hai đoạn cắt nhau thực sự (không tính chạm đầu mút)
+  function giaoDoan(ax, ay, bx, by, cx, cy, dx, dy) {
+    const d1 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx), d2 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
+    const d3 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax), d4 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
+    return d1 * d2 < 0 && d3 * d4 < 0;
+  }
+  // tỷ lệ đường (lấy mẫu ≤ 200 đường) cắt một đường khác cùng lớp — đồng mức không cắt nhau, lưới toạ độ thì cắt
+  function tyLeCatNhau(ds, md) {
+    const b = Math.max(1, Math.floor(ds.length / 200));
+    let xet = 0, cat = 0;
+    for (let k = 0; k < ds.length; k += b) {
+      const d = ds[k]; let co = false; xet++;
+      for (let j = 1; j < d.n && !co; j++) {
+        const ax = d.p[3 * j - 3], ay = d.p[3 * j - 2], bx = d.p[3 * j], by = d.p[3 * j + 1];
+        md.g.lay(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by), (s) => { if (!co && md.k[s] !== k && giaoDoan(ax, ay, bx, by, md.x0[s], md.y0[s], md.x1[s], md.y1[s])) co = true; });
+      }
+      if (co) cat++;
+    }
+    return xet ? cat / xet : 0;
+  }
   const tenKhongDau = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase().replace(/[_\-.]+/g, " ");
   const phanVi = (s, q) => s[Math.min(s.length - 1, Math.max(0, Math.round(q * (s.length - 1))))];
   const lay400 = (a) => (a.length > 400 ? a.filter((_, i) => i % Math.ceil(a.length / 400) === 0) : a);
-  // chỉ mục đoạn thẳng của các đường
+  // chỉ mục đoạn thẳng của các đường (đoạn dài hơn 16 ô chia nhỏ — không thì khung bao chiếm quá nhiều ô, bị bỏ khỏi chỉ mục)
   function chiMucDoan(ds, cs) {
+    const dmax = 16 * cs, chia = (d, j) => Math.max(1, Math.ceil(Math.hypot(d.p[3 * j] - d.p[3 * j - 3], d.p[3 * j + 1] - d.p[3 * j - 2]) / dmax));
     let n = 0;
-    for (const d of ds) n += d.n - 1;
+    for (const d of ds) for (let j = 1; j < d.n; j++) n += chia(d, j);
     const x0 = new Float64Array(n), y0 = new Float64Array(n), x1 = new Float64Array(n), y1 = new Float64Array(n), k = new Int32Array(n), g = luoiO(cs);
     let s = 0;
     ds.forEach((d, kk) => {
-      for (let j = 1; j < d.n; j++, s++) {
-        x0[s] = d.p[3 * j - 3]; y0[s] = d.p[3 * j - 2]; x1[s] = d.p[3 * j]; y1[s] = d.p[3 * j + 1]; k[s] = kk;
-        g.them(Math.min(x0[s], x1[s]), Math.min(y0[s], y1[s]), Math.max(x0[s], x1[s]), Math.max(y0[s], y1[s]), s);
+      for (let j = 1; j < d.n; j++) {
+        const ax = d.p[3 * j - 3], ay = d.p[3 * j - 2], bx = d.p[3 * j], by = d.p[3 * j + 1], m = chia(d, j);
+        for (let q = 0; q < m; q++, s++) {
+          x0[s] = ax + ((bx - ax) * q) / m; y0[s] = ay + ((by - ay) * q) / m; x1[s] = ax + ((bx - ax) * (q + 1)) / m; y1[s] = ay + ((by - ay) * (q + 1)) / m; k[s] = kk;
+          g.them(Math.min(x0[s], x1[s]), Math.min(y0[s], y1[s]), Math.max(x0[s], x1[s]), Math.max(y0[s], y1[s]), s);
+        }
       }
     });
     return { x0, y0, x1, y1, k, g };
+  }
+  // tia (x, y) + t·(nx, ny), 0 < t < r: đoạn gần nhất thoả nhan(s) — đi lần lượt các ô lưới dọc tia (Amanatides–Woo), dừng khi đã gặp
+  // đoạn ở gần hơn chỗ tia ra khỏi ô đang xét → [t, s] hoặc null
+  function tiaGan(md, x, y, nx, ny, r, nhan) {
+    const g = md.g, cs = g.cs;
+    let i = Math.floor(x / cs), j = Math.floor(y / cs);
+    const si = nx > 1e-12 ? 1 : nx < -1e-12 ? -1 : 0, sj = ny > 1e-12 ? 1 : ny < -1e-12 ? -1 : 0;
+    const tdx = si ? cs / Math.abs(nx) : Infinity, tdy = sj ? cs / Math.abs(ny) : Infinity;
+    let tx = si ? (si > 0 ? (i + 1) * cs - x : x - i * cs) / Math.abs(nx) : Infinity, ty = sj ? (sj > 0 ? (j + 1) * cs - y : y - j * cs) / Math.abs(ny) : Infinity;
+    let best = r, bs = -1;
+    const xet = (s) => { if (!nhan || nhan(s)) { const t = catTia(x, y, nx, ny, md.x0[s], md.y0[s], md.x1[s], md.y1[s]); if (t < best) { best = t; bs = s; } } };
+    for (let b = 0; b < 1e6; b++) {
+      g.o(i, j, xet);
+      const ra = Math.min(tx, ty);
+      if (best <= ra || ra >= r) break;
+      if (tx < ty) { i += si; tx += tdx; } else { j += sj; ty += tdy; }
+    }
+    return bs >= 0 ? [best, bs] : null;
   }
   // đường gần chữ nhất (chữ nằm trên đường): trả chỉ số đường hoặc -1
   function duongDuoiChu(md, c, tl = 1.2) {
@@ -248,13 +297,37 @@
       const boi = zs.length ? zs.filter((z) => laBoi(z, kc)).length / zs.length : 0, khac = new Set(zs).size;
       if (L.duong >= 3 && (TEN_DM.test(L.ten) || (!TEN_DIA_VAT.test(tenKhongDau(L.ten)) && L.duongZ >= 3 && L.duongZ >= 0.2 * L.duong && boi >= 0.9 && khac >= 3))) vt["d:" + L.ten] = "dm";
     }
-    const dm = dl.duong.filter((d) => vt["d:" + d.l] === "dm");
     const hs = dl.chu.map((c) => c.h).sort((a, b) => a - b), hTB = hs.length ? hs[hs.length >> 1] : 1;
-    const md = chiMucDoan(dm, Math.max(hTB * 8, 1));
-    const zRef = dm.filter((d) => !d.d3 && d.z0).map((d) => d.z0);
-
     const chuTheoLop = {};
     for (const c of dl.chu) (chuTheoLop[c.l] || (chuTheoLop[c.l] = [])).push(c);
+    // Z = 0 chưa chắc không phải đồng mức (bản vẽ 2D, vùng đồng bằng, ven biển…): lớp đường không có cao độ vẫn nhận là đồng mức khi
+    // ≥ 50 % chữ số của một lớp chữ nằm trên đường của nó, là bội số một khoảng cao đều ≥ 0,5 m (khoảng cao đều cơ bản nhỏ nhất của bản đồ
+    // địa hình — số ghi bề rộng đường, suối "1,5", "2,3" thì không), ≥ 3 giá trị khác nhau, nằm trong khoảng độ cao của các đồng mức có Z
+    // (nếu có), và các đường không cắt nhau
+    const lop2d = [];
+    const zDm = dl.duong.filter((d) => vt["d:" + d.l] === "dm" && !d.d3 && d.z0).map((d) => d.z0).sort((a, b) => a - b);
+    const zDmLo = zDm.length ? phanVi(zDm, 0.01) : -Infinity, zDmHi = zDm.length ? phanVi(zDm, 0.99) : Infinity, zDmBien = zDm.length ? Math.max(50, 0.5 * (zDmHi - zDmLo)) : 0;
+    for (const L of dl.lop) {
+      const t = tenKhongDau(L.ten);
+      if (vt["d:" + L.ten] || L.duong < 5 || L.duongZ >= 0.2 * L.duong || TEN_DIA_VAT.test(t) || TEN_KHUNG.test(t)) continue;
+      const ds = dl.duong.filter((d) => d.l === L.ten && !d.d3);
+      if (ds.length < 5) continue;
+      const mdL = chiMucDoan(ds, Math.max(hTB * 8, 1));
+      let tot = null;
+      for (const cs of Object.values(chuTheoLop)) {
+        if (cs.length < 5) continue;
+        const mau = lay400(cs), vs = [];
+        for (const c of mau) if (duongDuoiChu(mdL, c) >= 0) vs.push(c.v);
+        if (vs.length < 5 || vs.length < 0.5 * mau.length) continue;
+        const kc = khoangCaoDeu(vs), tv = vs.slice().sort((a, b) => a - b)[vs.length >> 1];
+        if (kc >= 0.5 && vs.filter((v) => laBoi(v, kc)).length >= 0.7 * vs.length && new Set(vs).size >= 3 && tv >= zDmLo - zDmBien && tv <= zDmHi + zDmBien && (!tot || vs.length > tot.n)) tot = { kc, n: vs.length };
+      }
+      if (!tot || tyLeCatNhau(ds, mdL) > 0.1) continue;
+      vt["d:" + L.ten] = "dm"; kcLop[L.ten] = tot.kc; lop2d.push(L.ten);
+    }
+    const dm = dl.duong.filter((d) => vt["d:" + d.l] === "dm");
+    const md = chiMucDoan(dm, Math.max(hTB * 8, 1));
+    const zRef = dm.filter((d) => !d.d3 && d.z0).map((d) => d.z0);
     // nhãn đồng mức: chữ nằm trên đường đồng mức và là bội số khoảng cao đều của lớp đường đó
     for (const [l, cs] of Object.entries(chuTheoLop)) {
       if (cs.length < 3 || !dm.length) continue;
@@ -317,7 +390,8 @@
     // khoảng cao đều chung: của lớp đồng mức có nhiều đường có Z nhất
     let kc = 0, nMax = -1;
     for (const L of dl.lop) if (vt["d:" + L.ten] === "dm" && kcLop[L.ten] > 0 && L.duongZ > nMax) { nMax = L.duongZ; kc = kcLop[L.ten]; }
-    return { vt, kcLop, kc: kc || khoangCaoDeu(zRef) || 1, zLo, zHi };
+    if (!kc) for (const l of lop2d) if (kcLop[l] > 0) { kc = kcLop[l]; break; }
+    return { vt, kcLop, kc: kc || khoangCaoDeu(zRef) || 1, zLo, zHi, lop2d };
   }
 
   // giao tia (x, y) + t·(nx, ny) với đoạn AB: t ≥ 0, hoặc Infinity
@@ -337,12 +411,7 @@
         if (L < 1e-9) continue;
         const x = (ax + bx) / 2, y = (ay + by) / 2, tx = (bx - ax) / L, ty = (by - ay) / L;
         [[-ty, tx], [ty, -tx]].forEach(([nx, ny], ben) => {
-          let best = R, bk = -1;
-          md.g.lay(Math.min(x, x + nx * R), Math.min(y, y + ny * R), Math.max(x, x + nx * R), Math.max(y, y + ny * R), (s) => {
-            if (md.k[s] === k) return;
-            const t = catTia(x, y, nx, ny, md.x0[s], md.y0[s], md.x1[s], md.y1[s]);
-            if (t < best) { best = t; bk = md.k[s]; }
-          });
+          const q = tiaGan(md, x, y, nx, ny, R, (s) => md.k[s] !== k), bk = q ? md.k[q[1]] : -1;
           if (bk >= 0) ve[ben].set(bk, (ve[ben].get(bk) || 0) + 1);
         });
       }
@@ -373,7 +442,7 @@
     // pha 1: điểm có Z ghép với chữ ghi đúng Z (bản vẽ dày chữ, chữ điểm này nằm sát điểm kia); pha 2: còn lại theo khoảng cách
     for (const [, id, ic] of cap) if (khChu[id] < 0 && !chuDung[ic] && kh[id].z && Math.abs(chuD[ic].v - kh[id].z) <= 0.0051) { khChu[id] = ic; chuDung[ic] = 1; }
     for (const [, id, ic] of cap) if (khChu[id] < 0 && !chuDung[ic]) { khChu[id] = ic; chuDung[ic] = 1; }
-    const diem = [];
+    const diem = [], cho0 = [];
     let nZ = 0, nAt = 0, nChu = 0, nThieu = 0, nLech = 0, nLe = 0, nZLa = 0;
     kh.forEach((d, i) => {
       const c = khChu[i] >= 0 ? chuD[khChu[i]] : null;
@@ -384,7 +453,7 @@
         diem.push({ x: d.x, y: d.y, z: d.z, ng: "z", l: d.l });
       } else if (d.atv !== undefined && hopLy(d.atv)) { nAt++; diem.push({ x: d.x, y: d.y, z: d.atv, ng: "at", l: d.l }); }
       else if (c) { nChu++; diem.push({ x: d.x, y: d.y, z: c.v, ng: "chu", l: d.l }); }
-      else { nThieu++; if (nThieu <= 200) canh.push({ loai: "diem_thieu", x: d.x, y: d.y, l: d.l, msg: "Ký hiệu điểm không có độ cao (Z = 0, không có chữ số bên cạnh)" }); }
+      else cho0.push(i);   // Z = 0, không thuộc tính, không chữ: chưa chắc là thiếu độ cao (đồng bằng, ven biển) — xét sau theo độ cao xung quanh
     });
     if (opt.chuLe) chuD.forEach((c, ic) => { if (!chuDung[ic]) { nLe++; diem.push({ x: c.ix, y: c.iy, z: c.v, ng: "le", l: c.l }); } });
     // ---- đường đồng mức
@@ -397,7 +466,7 @@
       if (opt.tay && opt.tay[i] != null) return { i, z: opt.tay[i], ng: "tay" };
       if (d.d3) return { i, z: NaN, ng: "3d" };
       if (d.z0) return { i, z: d.z0, ng: "z" };
-      return { i, z: NaN, ng: "" };
+      return { i, z: NaN, ng: "", la0: d.z0 === 0 };   // la0: đường phẳng Z = 0 trong bản vẽ — chưa chắc là thiếu độ cao
     });
     const nhan = dl.chu.filter((c) => vt["c:" + c.l] === "nhan");
     const hs = nhan.map((c) => c.h).sort((a, b) => a - b), hTB = hs.length ? hs[hs.length >> 1] : 1;
@@ -469,18 +538,31 @@
       if (E.length < 3) return null;
       try { return VN.nnTao(E, N, Z, opt.Del); } catch (_) { return null; }
     };
+    // m điểm cách đều theo chiều dài đường (giữa các khúc — không lấy hai đầu mút hay nằm ở mép vùng)
+    const mauDuong = (d, m = 24) => {
+      let L = 0; const c = [0];
+      for (let j = 1; j < d.n; j++) { L += Math.hypot(d.p[3 * j] - d.p[3 * j - 3], d.p[3 * j + 1] - d.p[3 * j - 2]); c.push(L); }
+      if (!(L > 0)) return [[d.p[0], d.p[1]]];
+      const out = [];
+      for (let i = 0, j = 1; i < m; i++) {
+        const s = ((i + 0.5) / m) * L;
+        while (j < d.n - 1 && c[j] < s) j++;
+        const t = c[j] > c[j - 1] ? (s - c[j - 1]) / (c[j] - c[j - 1]) : 0;
+        out.push([d.p[3 * j - 3] + (d.p[3 * j] - d.p[3 * j - 3]) * t, d.p[3 * j - 2] + (d.p[3 * j + 1] - d.p[3 * j - 2]) * t]);
+      }
+      return out;
+    };
     const uocDuong = (f, d) => {
       if (!f) return NaN;
-      const b = Math.max(1, Math.floor(d.n / 24)), u = [];
-      for (let j = 0; j < d.n; j += b) { const z = f.zTai(d.p[3 * j], d.p[3 * j + 1]); if (z === z) u.push(z); }
+      const u = [];
+      for (const [x, y] of mauDuong(d)) { const z = f.zTai(x, y); if (z === z) u.push(z); }
       if (!u.length) return NaN;
       u.sort((a, c) => a - c);
       return u[u.length >> 1];
     };
     const coZ = (k) => (k >= 0 && tt[k].z === tt[k].z && tt[k].ng !== "3d" && tt[k].ng !== "suy" ? tt[k].z : NaN);
     let nKe = 0;
-    if (tt.some((o) => o.ng === "")) {
-      const f = dungUoc(), uoc = new Map();
+    const lanKe = (f, uoc) => {
       for (let vong = 0; vong < 200; vong++) {
         let doi = 0;
         tt.forEach((o, k) => {
@@ -510,16 +592,35 @@
         });
         if (!doi) break;
       }
+    };
+    if (tt.some((o) => o.ng === "")) {
+      const f = dungUoc(), uoc = new Map();
+      lanKe(f, uoc);
+      // đường Z = 0 trong bản vẽ chưa gán được (không có đường kề đã biết độ cao): đọc độ cao xung quanh (điểm ghi chú, đường đã biết —
+      // lân cận tự nhiên), ≈ 0 (đồng bằng, ven biển) thì giữ 0 rồi lan tiếp sang các đường kề
+      let them = 0;
+      tt.forEach((o, k) => {
+        if (o.ng !== "" || !o.la0) return;
+        const d = dm[k], kc = kcCua(d.l);
+        for (const kk of ke[k]) { const z = coZ(kk); if (z === z && Math.abs(z) > Math.min(kc, kcCua(dm[kk].l)) + 1e-6) return; }
+        if (!uoc.has(k)) uoc.set(k, uocDuong(f, d));
+        const e = uoc.get(k);
+        if (!(e === e) || Math.abs(e) > 0.5 * kc) return;
+        o.z = 0; o.ng = "z0"; o.uoc = e; them++;
+      });
+      if (them) lanKe(f, uoc);
     }
+    // đường Z = 0 mà đường kề cũng cho đúng 0 → Z trong bản vẽ hợp lý
+    tt.forEach((o) => { if (o.la0 && o.ng === "ke" && o.z === 0) { o.ng = "z0"; nKe--; } });
     // còn lại: gợi ý = độ cao ước tính làm tròn về bội số khoảng cao đều (kém tin cậy ở tỷ lệ nhỏ — chỉ gán khi người dùng nhận gợi ý)
     let nSuy = 0, nGoiY = 0;
     if (tt.some((o) => o.ng === "")) {
       const f = dungUoc();
       if (f) tt.forEach((o, k) => {
         if (o.ng !== "") return;
-        const d = dm[k], kc = kcCua(d.l), b = Math.max(1, Math.floor(d.n / 24)), lt = new Map();
+        const d = dm[k], kc = kcCua(d.l), lt = new Map();
         let n = 0;
-        for (let j = 0; j < d.n; j += b) { const z = f.zTai(d.p[3 * j], d.p[3 * j + 1]); if (z === z) { const r = Math.round(z / kc) * kc; lt.set(r, (lt.get(r) || 0) + 1); n++; } }
+        for (const [x, y] of mauDuong(d)) { const z = f.zTai(x, y); if (z === z) { const r = Math.round(z / kc) * kc; lt.set(r, (lt.get(r) || 0) + 1); n++; } }
         if (!n) return;
         const [zv, c] = [...lt].sort((a, b) => b[1] - a[1])[0];
         o.goiY = Math.round(zv * 1000) / 1000; o.tin = c / n; nGoiY++;
@@ -530,7 +631,7 @@
     let nThieuDm = 0, nKoBoi = 0, nLechKe = 0;
     tt.forEach((o, k) => {
       const d = dm[k], kc = kcCua(d.l), x = d.p[0], y = d.p[1];
-      if (o.ng === "") { nThieuDm++; if (nThieuDm <= 300) canh.push({ loai: "dm_thieu", x, y, l: d.l, k: o.i, z: o.goiY, msg: o.goiY === o.goiY && o.goiY !== undefined ? `Đường đồng mức Z = 0 chưa gán được — gợi ý ${o.goiY} m (${Math.round(o.tin * 100)} % vị trí đồng ý), bấm để gán` : "Đường đồng mức Z = 0, không có nhãn, không có đường kề đã biết độ cao — gán tay" }); return; }
+      if (o.ng === "") { nThieuDm++; if (nThieuDm <= 300) canh.push({ loai: "dm_thieu", x, y, l: d.l, k: o.i, z: o.goiY, msg: o.goiY === o.goiY && o.goiY !== undefined ? `Đường đồng mức Z = 0 chưa gán được — độ cao xung quanh ≈ ${o.goiY} m${o.la0 && o.goiY !== 0 ? " nên không giữ 0" : ""} (${Math.round(o.tin * 100)} % vị trí đồng ý), bấm để gán` : "Đường đồng mức Z = 0, không có nhãn, không có đường kề / điểm ghi chú đã biết độ cao xung quanh — gán tay" }); return; }
       if (o.ng === "3d") return;
       if (!laBoi(o.z, kc)) { nKoBoi++; if (nKoBoi <= 200) canh.push({ loai: "ko_boi", x, y, z: o.z, l: d.l, k: o.i, msg: `Z = ${o.z} không chia hết khoảng cao đều ${kc} m của lớp ${d.l}` }); }
       if (o.ng === "suy" && o.tin < 0.6) canh.push({ loai: "suy_yeu", x, y, z: o.z, l: d.l, k: o.i, msg: `Nội suy được ${o.z} m nhưng chưa chắc (${Math.round(o.tin * 100)} % vị trí đồng ý) — nên xem lại` });
@@ -542,11 +643,143 @@
         if (Math.abs(o.z - zk) > s + 1e-6) { nLechKe++; if (nLechKe <= 200) canh.push({ loai: "lech_ke", x, y, z: o.z, v: zk, l: d.l, k: o.i, msg: `Hai đường đồng mức liền nhau chênh ${Math.round(Math.abs(o.z - zk) * 1000) / 1000} m (${o.z} và ${zk}) > khoảng cao đều ${s} m — thiếu đường hoặc sai độ cao` }); }
       }
     });
-    const lm = bdLayMau(diem, tt.map((o, k) => Object.assign(o, { d: dm[k], ke: ke[k] })), opt);
+    // ---------------- chuẩn hoá: đọc độ cao xung quanh, kiểm tra sự hợp lý giữa đồng mức và điểm ghi chú độ cao
+    // đồng mức bao quanh một điểm = đường gặp đầu tiên theo 8 hướng (tầm R); đường chưa có độ cao chắn tầm nhìn hướng đó
+    // bản vẽ chồng nhiều bộ đồng mức (đo mới 1:2000 đè bản đồ cũ 1:10000…): hai lớp "cùng bộ" khi đường của lớp này hầu như không cắt
+    // đường lớp kia (cái – con của một bề mặt không bao giờ cắt nhau); điểm chỉ xét với các lớp cùng bộ với đường gần nhất
+    const lopDm = [...new Set(dm.map((d) => d.l))], soLop = new Map(lopDm.map((l, i) => [l, i])), lopK = Int32Array.from(dm, (d) => soLop.get(d.l));
+    const cungBo = lopDm.map(() => new Uint8Array(lopDm.length).fill(1));
+    if (lopDm.length > 1) {
+      const cat = lopDm.map(() => new Float64Array(lopDm.length)), xet = new Float64Array(lopDm.length);
+      lopDm.forEach((l, a) => {
+        const ks = []; dm.forEach((d, k) => { if (lopK[k] === a && !d.d3) ks.push(k); });
+        const b = Math.max(1, Math.floor(ks.length / 80));
+        for (let q = 0; q < ks.length; q += b) {
+          const k = ks[q], d = dm[k], gap = new Uint8Array(lopDm.length), bj = Math.max(1, Math.floor((d.n - 1) / 60)); xet[a]++;
+          for (let j = 1; j < d.n; j += bj) {   // ≤ 60 đoạn mỗi đường
+            const ax = d.p[3 * j - 3], ay = d.p[3 * j - 2], bx = d.p[3 * j], by = d.p[3 * j + 1];
+            md.g.lay(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by), (s) => { const lb = lopK[md.k[s]]; if (lb !== a && !gap[lb] && giaoDoan(ax, ay, bx, by, md.x0[s], md.y0[s], md.x1[s], md.y1[s])) gap[lb] = 1; });
+          }
+          for (let lb = 0; lb < lopDm.length; lb++) cat[a][lb] += gap[lb];
+        }
+      });
+      for (let a = 0; a < lopDm.length; a++) for (let b2 = 0; b2 < lopDm.length; b2++) if (a !== b2 && ((xet[a] && cat[a][b2] / xet[a] > 0.05) || (xet[b2] && cat[b2][a] / xet[b2] > 0.05))) cungBo[a][b2] = 0;
+    }
+    const TIA8 = Array.from({ length: 8 }, (_, a) => [Math.cos((a * Math.PI) / 4), Math.sin((a * Math.PI) / 4)]);
+    const md2 = chiMucDoan(dm, Math.max(R / 6, 0.2)), lop2 = (s) => lopK[md2.k[s]];
+    const baoQuanh = (x, y) => {
+      // đường gần nhất mỗi hướng (mọi lớp) → bộ của đường gần nhất → hướng nào gặp đường khác bộ thì tìm tiếp đường gần nhất cùng bộ
+      const h = TIA8.map(([nx, ny]) => tiaGan(md2, x, y, nx, ny, R, null));
+      let goc = -1, tMin = Infinity;
+      for (const q of h) if (q && q[0] < tMin) { tMin = q[0]; goc = lop2(q[1]); }
+      if (goc < 0) return [];
+      const ks = [];
+      h.forEach((q, a) => {
+        if (q && !cungBo[goc][lop2(q[1])]) q = tiaGan(md2, x, y, TIA8[a][0], TIA8[a][1], R, (s) => cungBo[goc][lop2(s)] === 1);
+        if (q) ks.push(md2.k[q[1]]);
+      });
+      return ks;
+    };
+    // dải độ cao hợp lý giữa hai đồng mức bao quanh (cùng một mức: trong đường khép kín → ± một khoảng cao đều); sai số cho phép = 2 lần
+    // sai số trung phương độ cao (sai số giới hạn); loan: hai đường bao chênh hơn một khoảng cao đều (đồng mức quanh đó tự mâu thuẫn)
+    const daiCao = (ks) => {
+      const lv = [], kcs = [];
+      for (const k of ks) { const o = tt[k]; if (o.z === o.z && o.ng !== "3d") { lv.push(o.z); kcs.push(kcCua(dm[k].l)); } }
+      if (lv.length < 2) return null;
+      const lo = Math.min(...lv), hi = Math.max(...lv), kc = Math.min(...kcs), tol = 2 * saiSoCao(kc);
+      if (hi - lo > kc + 1e-6) return { lo, hi, kc, tol, loan: true };
+      return hi - lo > 1e-6 ? { lo, hi, kc, tol } : { lo: lo - kc, hi: lo + kc, kc, tol, dinh: true };
+    };
+    // ký hiệu điểm Z = 0 (không thuộc tính, không chữ): giữ 0 khi 0 nằm trong dải đồng mức bao quanh, hoặc độ cao xung quanh ≈ 0
+    let nZ0 = 0;
+    if (cho0.length) {
+      const f = dungUoc(), kc0 = opt.kc > 0 ? opt.kc : 1;
+      for (const i of cho0) {
+        const d = kh[i], dc = daiCao(baoQuanh(d.x, d.y)), e = f ? f.zTai(d.x, d.y) : NaN;
+        const ok = dc && !dc.loan ? 0 >= dc.lo - dc.tol && 0 <= dc.hi + dc.tol : e === e && Math.abs(e) <= 0.5 * kc0;
+        if (ok) { nZ0++; diem.push({ x: d.x, y: d.y, z: 0, ng: "z0", l: d.l }); continue; }
+        nThieu++;
+        if (nThieu <= 200) canh.push({ loai: "diem_thieu", x: d.x, y: d.y, l: d.l, msg: dc && !dc.loan ? `Ký hiệu điểm Z = 0, không có chữ số — nằm giữa đồng mức ${dc.dinh ? dc.lo + dc.kc : dc.lo} và ${dc.dinh ? "đỉnh / đáy" : dc.hi} nên không giữ 0` : e === e ? `Ký hiệu điểm Z = 0, không có chữ số — độ cao xung quanh ≈ ${Math.round(e * 100) / 100} m nên không giữ 0` : "Ký hiệu điểm không có độ cao (Z = 0, không có chữ số bên cạnh)" });
+      }
+    }
+    // điểm ghi chú phải nằm trong dải giữa hai đồng mức bao quanh
+    const ch = { xet: 0, dat: 0, trai: 0, bo: 0, nghi: 0, loan: 0 };
+    const ksDiem = diem.map((p) => {
+      const k8 = baoQuanh(p.x, p.y), dc = daiCao(k8), ks = [...new Set(k8)];   // dải xét theo từng hướng (đường khép kín quanh đỉnh: 8 hướng cùng một đường)
+      if (!dc) return ks;
+      if (dc.loan) { ch.loan++; return ks; }
+      ch.xet++;
+      if (p.z >= dc.lo - dc.tol - 1e-9 && p.z <= dc.hi + dc.tol + 1e-9) ch.dat++;
+      else { ch.trai++; p.trai = { lo: dc.lo, hi: dc.hi, kc: dc.kc, dinh: !!dc.dinh, tol: dc.tol, ks, lech: p.z < dc.lo ? dc.lo - p.z : p.z - dc.hi }; }
+      return ks;
+    });
+    // điểm trái với đồng mức: so tiếp với các điểm ghi chú lân cận (đỉnh kề trong lưới tam giác chỉ dựng từ điểm) — lệch xa cả đồng mức lẫn
+    // điểm xung quanh (> max(3 khoảng cao đều, 5 lần sai số cho phép)) → sai thô (gõ nhầm số, ghép nhầm chữ); còn lại giữ điểm (đo đạc đáng
+    // tin hơn đồng mức vẽ / số hoá — bản đồ nền có khi "lởm khởm") và báo đồng mức quanh đó lệch
+    if (ch.trai && opt.Del && diem.length >= 4) {
+      try {
+        const co = new Float64Array(2 * diem.length), x0 = diem[0].x, y0 = diem[0].y;
+        diem.forEach((p, i) => { co[2 * i] = p.x - x0; co[2 * i + 1] = p.y - y0; });
+        const tg = new opt.Del(co).triangles, ke2 = new Map();
+        diem.forEach((p, i) => { if (p.trai) ke2.set(i, new Set()); });
+        for (let t = 0; t < tg.length; t += 3) for (let a = 0; a < 3; a++) { const s2 = ke2.get(tg[t + a]); if (s2) { s2.add(tg[t + (a + 1) % 3]); s2.add(tg[t + (a + 2) % 3]); } }
+        for (const [i, nb] of ke2) {
+          const p = diem[i], zs = [...nb].map((j) => diem[j].z).sort((a, c) => a - c);
+          if (zs.length < 2) continue;
+          const tv = zs[zs.length >> 1], G = Math.max(3 * p.trai.kc, 5 * p.trai.tol);
+          p.trai.lanCan = tv;
+          if (p.trai.lech > G && Math.abs(p.z - tv) > G) p.trai.tho = true;
+        }
+      } catch (_) { /* thiếu lưới tam giác → không xét sai thô */ }
+    }
+    for (const p of diem) if (p.trai && p.trai.tho && opt.boDiemTrai !== false) { p.bo = true; ch.bo++; }
+    // mỗi đường: điểm ở hai dải kề phải cách độ cao đường ≤ khoảng cao đều + sai số; trái với phần lớn → nghi sai, đề xuất mức (bội số
+    // khoảng cao đều) hợp với nhiều điểm nhất (không tính điểm sai thô đã bỏ)
+    const bang = tt.map(() => ({ ok: 0, sai: 0, z: [] }));
+    diem.forEach((p, i) => {
+      if (p.bo) return;
+      for (const k of ksDiem[i]) {
+        const o = tt[k]; if (!(o.z === o.z) || o.ng === "3d") continue;
+        const kc = kcCua(dm[k].l), b = bang[k];
+        b.z.push(p.z);
+        if (Math.abs(o.z - p.z) <= kc + 2 * saiSoCao(kc) + 1e-9) b.ok++; else b.sai++;
+      }
+    });
+    tt.forEach((o, k) => {
+      const b = bang[k];
+      if (b.sai < 2 || b.sai <= b.ok || o.ng === "tay" || o.ng === "3d" || !(o.z === o.z)) return;
+      const kc = kcCua(dm[k].l), tol = 2 * saiSoCao(kc), zs = b.z.slice().sort((a, c) => a - c), tv = zs[zs.length >> 1];
+      let tot = null;
+      for (let c = Math.floor((zs[0] - kc) / kc) * kc; c <= zs[zs.length - 1] + kc + 1e-9; c += kc) {
+        const cc = Math.round(c * 1000) / 1000, hop = zs.filter((z) => Math.abs(cc - z) <= kc + tol + 1e-9).length;
+        const keOk = ke[k].every((kk) => { const z = coZ(kk); return !(z === z) || Math.abs(z - cc) <= Math.min(kc, kcCua(dm[kk].l)) + 1e-6; });
+        const diemSo = hop * 2 + (keOk ? 1 : 0);
+        if (!tot || diemSo > tot.s || (diemSo === tot.s && Math.abs(cc - tv) < Math.abs(tot.c - tv))) tot = { c: cc, s: diemSo, hop, keOk };
+      }
+      // đường đang khớp các đường kề mà đề xuất lại lệch đường kề → cả vùng đồng mức lệch điểm ghi chú (không phải riêng đường này): không đề xuất
+      const nayKeOk = ke[k].every((kk) => { const z = coZ(kk); return !(z === z) || Math.abs(z - o.z) <= Math.min(kc, kcCua(dm[kk].l)) + 1e-6; });
+      if (!tot || tot.c === o.z || tot.hop <= b.ok || (nayKeOk && !tot.keOk)) return;
+      o.nghi = { sai: b.sai, tong: b.ok + b.sai, deXuat: tot.c, keOk: tot.keOk };
+      ch.nghi++;
+      if (ch.nghi <= 300) canh.push({ loai: "dm_nghi", x: dm[k].p[0], y: dm[k].p[1], z: o.z, v: tot.c, l: dm[k].l, k: o.i, msg: `Đồng mức ${o.z} m trái với ${b.sai}/${b.ok + b.sai} điểm ghi chú ở hai dải kề${nayKeOk ? "" : " và lệch đường kề"} — đề xuất ${tot.c} m${tot.keOk ? "" : " (vẫn lệch đường kề — xem lại cả đường kề)"}` });
+    });
+    let nTrai = 0;
+    const r2 = (v) => Math.round(v * 100) / 100;
+    for (const p of diem) {
+      if (!p.trai) continue;
+      nTrai++;
+      if (nTrai > 300) continue;
+      const t = p.trai, vt2 = t.dinh ? `trong đường khép kín ${r2((t.lo + t.hi) / 2)} m` : `giữa đồng mức ${t.lo} và ${t.hi} m`;
+      canh.push({ loai: p.trai.tho ? "diem_tho" : "diem_trai", x: p.x, y: p.y, z: p.z, l: p.l, msg: p.trai.tho
+        ? `Điểm ghi chú ${r2(p.z)} m nằm ${vt2} và lệch các điểm xung quanh (≈ ${r2(t.lanCan)} m) — sai thô (gõ nhầm / ghép nhầm chữ)${p.bo ? ", đã bỏ khỏi tập điểm" : ""}`
+        : `Điểm ghi chú ${r2(p.z)} m nằm ${vt2} — lệch ${r2(t.lech)} m ngoài dải (cho phép ±${r2(t.tol)} m)${t.lanCan !== undefined ? `; điểm xung quanh ≈ ${r2(t.lanCan)} m → giữ điểm, xem lại đồng mức` : ""}` });
+    }
+    const lm = bdLayMau(diem.filter((p) => !p.bo), tt.map((o, k) => Object.assign(o, { d: dm[k], ke: ke[k] })), opt);
     const dem = (ng) => tt.filter((o) => o.ng === ng).length;
     const tk = {
-      diem: { tong: kh.length, z: nZ, at: nAt, chu: nChu, thieu: nThieu, lech: nLech, le: nLe, zLa: nZLa, dung: diem.length },
-      dm: { tong: dm.length, z: dem("z"), nhan: nNhan, ke: nKe, suy: nSuy, tay: dem("tay"), d3: dem("3d"), thieu: nThieuDm, koBoi: nKoBoi, nhanLech: nNhanLech, xung: nXung, nhanKo: nNhanKo, nhanKhacLop: nNhanKhacLop, lechKe: nLechKe, goiY: nGoiY, nhanNghi: nNhanNghi },
+      diem: { tong: kh.length, z: nZ, at: nAt, chu: nChu, z0: nZ0, thieu: nThieu, lech: nLech, le: nLe, zLa: nZLa, dung: diem.length - ch.bo },
+      ch,
+      dm: { tong: dm.length, z: dem("z"), z0: dem("z0"), nhan: nNhan, ke: nKe, suy: nSuy, tay: dem("tay"), d3: dem("3d"), thieu: nThieuDm, koBoi: nKoBoi, nhanLech: nNhanLech, xung: nXung, nhanKo: nNhanKo, nhanKhacLop: nNhanKhacLop, lechKe: nLechKe, goiY: nGoiY, nhanNghi: nNhanNghi },
       buoc: lm.buoc, tia: R, n: lm.X.length,
     };
     return Object.assign(lm, { diem, dm: tt, canh, tk });
@@ -698,14 +931,14 @@
   // DXF R12: đường đồng mức đã gán độ cao (POLYLINE có cao độ), đường 3D, điểm độ cao (POINT có Z), ô mật độ chưa đạt
   function bdDxf(r, md) {
     const f = (x) => (Math.abs(x) < 1e-12 ? 0 : x).toFixed(4), L = ["0\nSECTION\n2\nENTITIES\n"];
-    const LOP = { z: "DM_CO_Z", nhan: "DM_THEO_NHAN", ke: "DM_THEO_DUONG_KE", suy: "DM_GOI_Y", tay: "DM_GAN_TAY", "": "DM_CHUA_CO_Z", "3d": "DUONG_3D" };
+    const LOP = { z: "DM_CO_Z", z0: "DM_Z0_HOP_LY", nhan: "DM_THEO_NHAN", ke: "DM_THEO_DUONG_KE", suy: "DM_GOI_Y", tay: "DM_GAN_TAY", "": "DM_CHUA_CO_Z", "3d": "DUONG_3D" };
     for (const o of r.dm) {
-      const d = o.d, l = LOP[o.ng] || "DM", ba = o.ng === "3d", z = o.z === o.z ? o.z : 0;
+      const d = o.d, l = o.nghi ? "DM_NGHI_SAI" : LOP[o.ng] || "DM", ba = o.ng === "3d", z = o.z === o.z ? o.z : 0;
       L.push(`0\nPOLYLINE\n8\n${l}\n66\n1\n10\n0.0\n20\n0.0\n30\n${ba ? "0.0" : f(z)}\n70\n${(d.kin ? 1 : 0) | (ba ? 8 : 0)}\n`);
       for (let j = 0; j < d.n; j++) L.push(`0\nVERTEX\n8\n${l}\n10\n${f(d.p[3 * j])}\n20\n${f(d.p[3 * j + 1])}\n30\n${f(ba ? d.p[3 * j + 2] : z)}\n70\n${ba ? 32 : 0}\n`);
       L.push(`0\nSEQEND\n8\n${l}\n`);
     }
-    for (const p of r.diem) L.push(`0\nPOINT\n8\n${p.ng === "le" ? "DIEM_TU_CHU" : "DIEM_DO_CAO"}\n10\n${f(p.x)}\n20\n${f(p.y)}\n30\n${f(p.z)}\n`);
+    for (const p of r.diem) L.push(`0\nPOINT\n8\n${p.trai ? "DIEM_TRAI_DM" : p.ng === "le" ? "DIEM_TU_CHU" : "DIEM_DO_CAO"}\n10\n${f(p.x)}\n20\n${f(p.y)}\n30\n${f(p.z)}\n`);
     if (md) for (const o of md.o) if (o.xet && !o.ok) {
       L.push(`0\nPOLYLINE\n8\nMAT_DO_THIEU\n66\n1\n10\n0.0\n20\n0.0\n30\n0.0\n70\n1\n`);
       for (const [x, y] of [[o.x0, o.y0], [o.x0 + o.L, o.y0], [o.x0 + o.L, o.y0 + o.L], [o.x0, o.y0 + o.L]]) L.push(`0\nVERTEX\n8\nMAT_DO_THIEU\n10\n${f(x)}\n20\n${f(y)}\n30\n0.0\n`);
@@ -716,5 +949,5 @@
     return L.join("");
   }
 
-  Object.assign(VN, { bdLayMau, bdDocDxf, bdSoCao: soCao, bdKhoangCao: khoangCaoDeu, bdDoanVaiTro, bdXuLy, bdMatDo, bdBaoLoi: baoLoi, bdXyz, bdLas, bdDxf, bdVDoan: vDoan });
+  Object.assign(VN, { bdSaiSoCao: saiSoCao, bdLayMau, bdDocDxf, bdSoCao: soCao, bdKhoangCao: khoangCaoDeu, bdDoanVaiTro, bdXuLy, bdMatDo, bdBaoLoi: baoLoi, bdXyz, bdLas, bdDxf, bdVDoan: vDoan });
 })(typeof window !== "undefined" ? window : globalThis);
