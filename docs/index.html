@@ -40,7 +40,7 @@
 <script src="js/diahinh3d.js?v=2026.12.16q"></script>
 <script src="js/aplas.js?v=2026.12.17b"></script>
 <script src="js/binhdo.js?v=2026.12.17e"></script>
-<script src="js/tracdia.js?v=2026.12.17e"></script>
+<script src="js/tracdia.js?v=2026.12.17f"></script>
 </head>
 <body>
 <div class="layout">
@@ -388,7 +388,8 @@
         <p class="muted small">Khối lượng đào / đắp trong một vùng so với mặt chuẩn, tính trên từng ô DEM (phương pháp lưới ô vuông). Vùng: hình vẽ bằng <b>✏️ Vẽ vùng</b> hoặc ranh thửa ở bảng Kết quả.</p>
         <label class="field"><span>DEM</span><select id="tdg-dem"></select></label>
         <div class="row tdg-vung-dong"><label class="field grow"><span>Vùng tính</span><select id="tdg-vung"></select></label>
-          <button type="button" id="tdg-ve" class="btn small" title="Vẽ vùng tính trên bản đồ">⬠ Vẽ vùng</button></div>
+          <button type="button" id="tdg-ve" class="btn small" title="Vẽ vùng tính trên bản đồ">⬠ Vẽ vùng</button>
+          <button type="button" id="tdg-tn" class="btn small" title="Tự nhận vùng cần tính khối lượng thay vì khoanh tay: khối nổi / hố lõm so với mặt nền — rồi chọn sẵn và tính ngay (tuỳ chọn ở thẻ ☁ Mây điểm › ✨ Tự nhận vùng)">✨ Tự nhận</button></div>
         <label class="field"><span>Mặt chuẩn</span><select id="tdg-chuan">
           <option value="phang">Mặt phẳng qua mép vùng (bình phương nhỏ nhất)</option>
           <option value="co">Cao độ cố định (nhập)</option>
@@ -403,7 +404,8 @@
         <label class="field"><span>DEM trước</span><select id="tdg-truoc"></select></label>
         <label class="field"><span>DEM sau</span><select id="tdg-sau"></select></label>
         <div class="row tdg-vung-dong"><label class="field grow"><span>Vùng tính</span><select id="tdg-vung2"></select></label>
-          <button type="button" id="tdg-ve2" class="btn small" title="Vẽ vùng tính trên bản đồ">⬠ Vẽ vùng</button></div>
+          <button type="button" id="tdg-ve2" class="btn small" title="Vẽ vùng tính trên bản đồ">⬠ Vẽ vùng</button>
+          <button type="button" id="tdg-tn2" class="btn small" title="Tự nhận vùng cần tính khối lượng thay vì khoanh tay: vùng thay đổi giữa hai lần đo, khối nổi / hố lõm so với mặt nền, hoặc vùng chung — rồi chọn sẵn và tính ngay (tuỳ chọn ở thẻ ☁ Mây điểm › ✨ Tự nhận vùng)">✨ Tự nhận</button></div>
         <label class="field"><span>Cỡ ô tính (theo DEM trước)</span><select id="tdg-muc2"></select></label>
         <button type="button" id="tdg-tinh2" class="btn primary">Tính khối lượng thay đổi</button>
         <details id="tdg-chuoi" class="tdg-qd">
@@ -440,7 +442,26 @@
         <label class="field" id="tdg-md-z0-o" hidden><span>Cao trình tham chiếu (m)</span><input id="tdg-md-z0" inputmode="decimal" placeholder="vd 30,00"></label>
         <div class="row tdg-vung-dong"><label class="field grow"><span>Vùng bao</span><select id="tdg-md-vung"></select></label>
           <button type="button" id="tdg-md-nhap" class="btn small" title="Nhập vùng bao: Excel (mỗi sheet một vùng như ApLAS, 2 cột x y), CSV, TXT, DXF">📂 Nhập…</button>
-          <button type="button" id="tdg-md-ve" class="btn small" title="Vẽ vùng bao trên bản đồ">⬠ Vẽ</button></div>
+          <button type="button" id="tdg-md-ve" class="btn small" title="Vẽ vùng bao trên bản đồ">⬠ Vẽ</button>
+          <button type="button" id="tdg-md-tn" class="btn small" title="Tự nhận vùng cần tính khối lượng thay vì khoanh tay: vùng thay đổi giữa hai lần đo, khối nổi / hố lõm so với mặt nền, hoặc vùng chung — rồi chọn sẵn và tính ngay (tuỳ chọn ở thẻ ☁ Mây điểm › ✨ Tự nhận vùng)">✨ Tự nhận</button></div>
+        <p id="tdg-md-tn-tt" class="muted small" hidden></p>
+        <details id="tdg-tn-hop" class="tdg-qd"><summary>✨ Tự nhận vùng — tuỳ chọn</summary>
+          <p class="muted small">Không cần khoanh: ứng dụng đọc hai bề mặt trên một lưới ô, đánh dấu ô có |ΔZ| vượt ngưỡng, làm sạch (bỏ ô lẻ, lấp khe 2 ô,
+            bỏ cụm nhỏ, lấp lỗ), <b>nới ra một lề</b> để không cắt hụt chân đống / mép hố (phần |ΔZ| dưới ngưỡng), giữ trong phần có dữ liệu, rồi lần ranh từng cụm
+            thành vùng bao (mỗi cụm một vùng, như file vùng bao nhiều sheet của ApLAS). Ngưỡng tự động = 3 lần sai số trung phương nhiễu (1,4826 × trung vị độ lệch
+            tuyệt đối ở phần không đổi), không dưới 0,05 m; <i>khối nổi / hố lõm</i> so với mặt nền phẳng hoặc nghiêng đều dựng từ mép khu đo (bình phương nhỏ nhất
+            có trọng số Tukey — đống, hố chiếm quá nửa vùng vẫn không kéo lệch); nền gồ ghề thì dùng hai lần đo. Nút ✨ ở thẻ ⛏ / ⇄ dùng cùng tuỳ chọn, chọn vùng lớn nhất.</p>
+          <label class="field"><span>Nhận theo</span><select id="tdg-tn-kieu">
+            <option value="tu">Tự động — có bề mặt tham chiếu: vùng thay đổi; chỉ một bề mặt: khối nổi / hố lõm</option>
+            <option value="thaydoi">Vùng thay đổi giữa hai lần đo (|ΔZ| > ngưỡng)</option>
+            <option value="khoi">Khối nổi / hố lõm so với mặt nền (đống vật liệu, hố, bán cầu…)</option>
+            <option value="chung">Vùng có dữ liệu chung của hai bề mặt (hoặc ranh dữ liệu khi chỉ một)</option></select></label>
+          <div class="row">
+            <label class="field grow"><span>Ngưỡng |ΔZ| (m)</span><input id="tdg-tn-ng" inputmode="decimal" placeholder="tự động"></label>
+            <label class="field grow"><span>Lề nới ra (m)</span><input id="tdg-tn-le" inputmode="decimal" placeholder="tự động"></label>
+            <label class="field grow"><span>Bỏ cụm nhỏ hơn (m²)</span><input id="tdg-tn-s" inputmode="decimal" placeholder="tự động"></label></div>
+          <label class="tdg-chk"><input type="checkbox" id="tdg-tn-tinh" checked> Tính khối lượng ngay sau khi nhận vùng</label>
+        </details>
         <input type="file" id="tdg-md-tep" accept=".xlsx,.xlsm,.csv,.txt,.dat,.dxf" multiple hidden>
         <ul id="tdg-md-vb-ds" class="tdg-tin-ds"></ul>
         <div class="row wrap">

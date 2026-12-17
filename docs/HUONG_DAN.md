@@ -649,6 +649,21 @@ làm lại đúng theo mã nguồn hàm tính khối lượng của ApLAS):
 3. **Tham chiếu**: đám mây điểm lần đo trước, hoặc **cao trình cố định** (thiết kế).
 4. **Vùng bao**: **📂 Nhập…** file Excel như ApLAS (mỗi sheet một vùng bao, 2 cột x y — thứ tự Đông/Bắc tự nhận), CSV / TXT, DXF (đường khép kín),
    hoặc **⬠ Vẽ** trên bản đồ. File Excel nhiều sheet → chọn *tất cả vùng bao* để tính một lượt như ApLAS.
+   Hoặc **✨ Tự nhận** — không cần khoanh: ứng dụng tự nhận vùng cần tính, chọn sẵn và **tính ngay** (xem *✨ Tự nhận vùng* dưới đây).
+
+**✨ Tự nhận vùng tính khối lượng** (nút ✨ ở thẻ ☁ Mây điểm, ⛏ Khối lượng, ⇄ So DEM; tuỳ chọn trong *✨ Tự nhận vùng — tuỳ chọn* ở thẻ ☁):
+- **Nhận theo**: *tự động* — có bề mặt tham chiếu (lần đo trước) thì nhận **vùng thay đổi giữa hai lần đo**; chỉ một bề mặt / so với cao trình thì
+  nhận **khối nổi / hố lõm so với mặt nền** (đống vật liệu, hố, bán cầu như file Cau2.las); hoặc **vùng có dữ liệu chung** của hai bề mặt.
+- Cách làm: đọc hai bề mặt trên một lưới ô (tới ~360 000 ô, không mịn hơn ô dữ liệu) → ô có |ΔZ| vượt **ngưỡng** (tự động = 3 lần sai số trung phương nhiễu,
+  σ = 1,4826 × trung vị độ lệch tuyệt đối ở phần gần như không đổi, không dưới 0,05 m; *vùng thay đổi* trừ lệch hệ thống giữa hai lần đo) → làm sạch
+  (bỏ ô lẻ, lấp khe 2 ô, bỏ cụm nhỏ, lấp lỗ) → **nới ra một lề** (tự động = max(2 ô, 3 khoảng cách điểm)) để không cắt hụt chân đống / mép hố — phần
+  |ΔZ| còn dưới ngưỡng — nhưng vẫn trong phần có dữ liệu → lần ranh từng cụm thành **vùng bao** (mỗi cụm một vùng, như file vùng bao nhiều sheet).
+- *Khối nổi / hố lõm*: mặt nền phẳng hoặc nghiêng đều, dựng từ mép khu đo rồi khớp bình phương nhỏ nhất có trọng số Tukey (đống, hố chiếm quá nửa vùng
+  vẫn không kéo lệch). Nền gồ ghề (đồi núi) thì dùng hai lần đo.
+- Thẻ ☁ tính tất cả vùng một lượt; thẻ ⛏ / ⇄ chọn vùng lớn nhất (các vùng khác có trong danh sách *Vùng tính*). Bỏ tích *Tính khối lượng ngay* nếu chỉ muốn
+  xem vùng trước. Kiểm chứng: Cau2.las, cao trình 0 m, D 1 m → tự nhận vòng tròn chân bán cầu + lề 18 m (155 398 m²), V′ 17 221 089,35 m³ so với
+  đáp án 2/3·π·200³ + 3 × 155 398 = 17 221 354,42 m³ (−0,0015 %); hai chu kỳ ApLAS → 2 vùng thay đổi (ngưỡng tự động 0,22 m, lệch hệ thống −9 cm),
+  hạ thấp 57 591 m³ trong 13 679 m² (vùng bao cả khu ApLAS: 58 555 m³ — phần chênh chủ yếu là lệch hệ thống −9 cm ở chỗ không đổi).
 5. **Cạnh ô lưới D** (mặc định 5 m) và số chữ số làm tròn → **Tính khối lượng (ApLAS)**.
 
 Cách tính (giống ApLAS): lưới ô vuông cạnh D phủ vùng bao mở rộng thêm D mỗi phía; mỗi ô lấy phần nằm trong vùng bao (diện tích S, trọng tâm);
