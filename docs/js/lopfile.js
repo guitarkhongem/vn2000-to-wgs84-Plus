@@ -1301,7 +1301,8 @@
     box.innerHTML = `<b>${e(name)}</b> ${msg}`;
   }
 
-  async function moFile(file, td = () => {}) {
+  // san: {he: {crs, lon0}} — biết sẵn hệ toạ độ (vd mục 🗺 Bình đồ của Trắc địa) → không hỏi
+  async function moFile(file, td = () => {}, san = null) {
     const ext = (file.name.split(".").pop() || "").toLowerCase();
     td(0, "đang đọc file…");
     const buf = await docFile(file, (p) => td(p * 0.5, "đang đọc file…"));
@@ -1332,7 +1333,7 @@
       else throw new Error("Chỉ mở được file .kml, .kmz, .dxf, .dgn, .dwg");
       if (!ents.length) throw new Error("Không có đối tượng vẽ được (đường, vùng, điểm, chữ)");
       td(0.7, `chờ chọn hệ toạ độ (${ents.length.toLocaleString("vi-VN")} đối tượng)…`);
-      const opt = await hoiHeToaDo(file.name, ents);
+      const opt = san && san.he ? san.he : await hoiHeToaDo(file.name, ents);
       if (!opt) { td(1, "đã huỷ"); return; }             // người dùng huỷ
       const lpv = locPhamVi(ents, opt.crs);
       ents = lpv.ents;
@@ -2061,5 +2062,12 @@
   root.VN.lopFileMau = mauDoiTuong;                 // màu đang hiện của một đối tượng (xuatdgn.js giữ màu khi xuất)
 
   root.VN.lopFileInit = init;
+  // mở một bản vẽ CAD đã biết hệ toạ độ (tracdia.js — bình đồ: hiện giao thông, thuỷ hệ… đè lên bề mặt)
+  root.VN.lopFileMoCad = async (file, he) => {
+    TD.n = 1; TD.i = 0; TD.ten = file.name; TD.dangMo = true; TD.loi = 0;
+    try { await moFile(file, (pct, buoc) => tienDo(pct, buoc), { he }); tienDo(1, "xong", true); return true; }
+    catch (err) { TD.loi++; S.h.toast(`${file.name}: ${err && err.message ? err.message : err}`, 4000); hienLoi(file.name, err); return false; }
+    finally { TD.dangMo = false; clearTimeout(TD.hen); TD.hen = setTimeout(anTienDo, TD.loi ? 4000 : 1500); }
+  };
   root.VN.lopFileDs = () => S.files;                    // cho nút Xuất DGN (docs/js/xuatdgn.js)
 })(typeof window !== "undefined" ? window : globalThis);

@@ -605,8 +605,11 @@ lưới (như `griddata` "linear" của Matlab). File nhận:
 - **PLY** ascii hoặc nhị phân (phần tử vertex x, y, z; x = Đông, y = Bắc — tự nhận nếu ngược). Toạ độ phải là VN-2000 gốc —
   nếu phần mềm đã *dời gốc* (global shift) khi xuất, ứng dụng báo để xuất lại.
 Toạ độ theo kinh tuyến trục đang chọn ở mục 🧭 Chuyển đổi. *Cỡ ô lưới* tự động theo mật độ điểm (hoặc chọn 0,1 … 10 m);
-*Cạnh tam giác dài nhất* để bỏ các tam giác bắc ngang chỗ không có điểm. Bề mặt dựng xong có trong các danh sách DEM, kèm
-vùng tính **bao lồi điểm đo**; dùng như DEM: khối lượng so với mặt chuẩn, hoặc so 2 bề mặt (hai lần đo, hiện trạng – tham chiếu).
+*Cạnh tam giác dài nhất*: mặc định **Tự động — bỏ tam giác dài ở mép**: lưới tam giác phủ cả bao lồi nên chỗ lõm, khoảng trống
+ngoài khu đo bị lấp bằng tam giác rất dài (màu "lem" ra ngoài phần có số liệu) → bóc dần từ mép vào các tam giác có cạnh mép dài hơn
+max(10 × trung vị, 2 × phân vị 99 %) độ dài cạnh (kiểu χ-shape, Duckham và cs., 2008), bỏ cả "cầu" nối tới vài điểm lẻ ở xa; vùng thưa bên trong
+không bị khoét. Chọn *Không giới hạn* để phủ cả bao lồi như *griddata*. Bề mặt dựng xong có trong các danh sách DEM, kèm
+vùng tính **ranh dữ liệu điểm đo** (hoặc bao lồi); dùng như DEM: khối lượng so với mặt chuẩn, hoặc so 2 bề mặt (hai lần đo, hiện trạng – tham chiếu).
 Điểm chỉ đọc trên máy. Thư viện lưới tam giác **Delaunator 5.1.0** (ISC, Mapbox) tải từ jsDelivr khi dùng lần đầu.
 
 **⇄ So DEM — chuỗi nhiều lần đo** (khung *📅 Chuỗi nhiều lần đo* trong thẻ ⇄): tích chọn ≥ 3 DEM / bề mặt, xếp theo thứ tự
@@ -711,13 +714,16 @@ Cách lấy độ cao:
 
 **Mật độ điểm ghi chú độ cao — Thông tư 68/2015/TT-BTNMT**: số điểm ghi chú độ cao (gồm cả điểm đặc trưng và điểm độ cao rải đều) trong 1 dm² trên bản đồ
 không ít hơn **10 điểm**; vùng bằng phẳng không vẽ được đường đồng mức không ít hơn **25 điểm**. Lưới ô 1 dm² trên bản đồ (1:500 → 50 × 50 m, 1:1000 → 100 m,
-1:2000 → 200 m) trên vùng *bao lồi dữ liệu* hoặc vùng chọn; ô cắt mép tính yêu cầu theo tỷ lệ diện tích, ô < 25 % không xét. Ô chưa đạt tô đỏ, phóng to thấy
+1:2000 → 200 m) trên vùng *ranh dữ liệu bình đồ* (mặc định — bỏ chỗ lõm, khoảng trống không có số liệu, như ranh màu bề mặt), *bao lồi dữ liệu* hoặc vùng chọn; ô cắt mép tính yêu cầu theo tỷ lệ diện tích, ô < 25 % không xét. Ô chưa đạt tô đỏ, phóng to thấy
 “số điểm / số cần”.
 
 Xuất: **⬇ XYZ** (Đông Bắc Z) hoặc **XYZ (Bắc Đông)**; **⬇ LAS** 1.2 (lớp 2 mặt đất; *User Data* = nguồn: 1 điểm độ cao, 2 đồng mức, 3 đường 3D, 4 chữ độ cao;
 ghi hệ VN-2000 TM-3 EPSG khi kinh tuyến trục có mã) — mở thẳng bằng CloudCompare / Global Mapper, không cần đổi XYZ → LAS; **⬇ DXF đã gán Z** (đồng mức là
 POLYLINE có cao độ, lớp theo nguồn độ cao; điểm độ cao là POINT có Z; ô mật độ chưa đạt); **⬇ CSV đồng mức**; **➜ Dựng bề mặt** — lưới tam giác từ tập điểm,
-dùng ngay ở ⛏ Khối lượng, ⇄ So DEM, ✂ Mặt cắt, ☁ Mây điểm.
+dùng ngay ở ⛏ Khối lượng, ⇄ So DEM, ✂ Mặt cắt, ☁ Mây điểm; màu bề mặt chỉ phủ phần có số liệu (bỏ tam giác có cạnh mép dài hơn 6 cm trên bản đồ).
+**🗺 Bản vẽ CAD đè lên bề mặt** — mở chính bản vẽ ở 📂 Lớp file (cùng kinh tuyến trục, màu và lớp như AutoCAD): giao thông, thuỷ hệ, nhà, ranh…
+nằm trên ảnh bề mặt; bật / tắt, đổi màu từng lớp ở ☰ Lớp. Lớp địa vật (tên có *giao thông, thuỷ hệ, suối, sông, kênh, đường, nhà, tường, ranh, điện,
+thực vật…*) không tự nhận là đường đồng mức dù có cao độ.
 
 **🎯 Kiểm tra DEM** — so độ cao DEM với **điểm đo kiểm tra** ngoài thực địa (các điểm có H ở bảng Kết quả, hoặc file TXT / CSV /
 DAT X Y Z theo kinh tuyến trục đang chọn) theo **Điều 9 khoản 1 điểm đ, e, g TT 07/2021/TT-BTNMT** (VBHN 104/2026):

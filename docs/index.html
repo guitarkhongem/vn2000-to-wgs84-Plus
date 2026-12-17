@@ -16,7 +16,7 @@
 <script src="js/geo.js?v=2026.12.12b"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
 <script src="js/giadat.js?v=2026.12.12b"></script>
-<script src="js/lopfile.js?v=2026.12.16r"></script>
+<script src="js/lopfile.js?v=2026.12.17d"></script>
 <script src="js/xuatdgn.js?v=2026.12.16h"></script>
 <script src="js/hinhve.js?v=2026.12.16q"></script>
 <script src="js/mocdo.js?v=2026.12.12b"></script>
@@ -39,8 +39,8 @@
 <script src="js/wayback.js?v=2026.12.16m"></script>
 <script src="js/diahinh3d.js?v=2026.12.16q"></script>
 <script src="js/aplas.js?v=2026.12.17b"></script>
-<script src="js/binhdo.js?v=2026.12.17b"></script>
-<script src="js/tracdia.js?v=2026.12.17c"></script>
+<script src="js/binhdo.js?v=2026.12.17d"></script>
+<script src="js/tracdia.js?v=2026.12.17d"></script>
 </head>
 <body>
 <div class="layout">
@@ -370,14 +370,14 @@
         <summary>📍 Bề mặt từ điểm đo / đám mây điểm (TXT, CSV, XYZ, DAT, LAS, LAZ, PLY)</summary>
         <p class="muted small">Như phần mềm <b>VolMining</b> (TS. Trần Trung Anh, ĐH Mỏ - Địa chất): dựng lưới tam giác từ các điểm rồi nội suy tuyến tính độ cao tại tâm từng ô lưới (như <i>griddata</i> "linear").
           File chữ: mỗi dòng có X (Bắc), Y (Đông), Z — tên điểm, mã, thứ tự Đông/Bắc tự nhận (cả file .dat máy đo). LAS 1.0–1.4, LAZ (giải nén bằng laz-perf ngay trên máy), PLY (ascii / nhị phân, toạ độ gốc chưa dời).
-          Bề mặt dựng xong có trong danh sách DEM / DEM trước / DEM sau / Mây điểm, kèm vùng <i>bao lồi điểm đo</i>. File có màu (LAS định dạng 2, 3, 5, 7, 8, 10) hiện màu thật trên bản đồ. Điểm chỉ đọc trên máy, không tải lên đâu.</p>
+          Bề mặt dựng xong có trong danh sách DEM / DEM trước / DEM sau / Mây điểm, kèm vùng <i>ranh dữ liệu điểm đo</i> (mặc định bỏ các tam giác dài lấp chỗ lõm / ngoài khu đo). File có màu (LAS định dạng 2, 3, 5, 7, 8, 10) hiện màu thật trên bản đồ. Điểm chỉ đọc trên máy, không tải lên đâu.</p>
         <label class="field"><span>Kinh tuyến trục của file (VN-2000, múi 3°)</span><select id="tdg-tin-lon0"></select></label>
         <div class="row wrap">
           <label class="field grow"><span>Cỡ ô lưới</span><select id="tdg-tin-o">
             <option value="">Tự động (theo mật độ điểm)</option><option value="0.1">0,1 m</option><option value="0.25">0,25 m</option><option value="0.5">0,5 m</option>
             <option value="1">1 m</option><option value="2">2 m</option><option value="5">5 m</option><option value="10">10 m</option></select></label>
           <label class="field grow"><span>Cạnh tam giác dài nhất</span><select id="tdg-tin-canh">
-            <option value="0">Không giới hạn (như griddata)</option><option value="20">≤ 20 ô lưới</option><option value="50">≤ 50 ô lưới</option><option value="200">≤ 200 ô lưới</option></select></label>
+            <option value="tu" selected>Tự động — bỏ tam giác dài ở mép (màu chỉ phủ phần có dữ liệu)</option><option value="0">Không giới hạn — phủ cả bao lồi (như griddata)</option><option value="20">≤ 20 ô lưới (cả bên trong)</option><option value="50">≤ 50 ô lưới</option><option value="200">≤ 200 ô lưới</option></select></label>
         </div>
         <label class="tdg-chk"><input type="checkbox" id="tdg-tin-dat" checked> LAS: chỉ lấy điểm mặt đất (lớp 2) nếu file đã phân loại</label>
         <button type="button" id="tdg-tin-mo" class="btn small">📂 Chọn file điểm…</button>

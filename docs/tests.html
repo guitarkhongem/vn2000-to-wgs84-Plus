@@ -16,7 +16,7 @@
 <script src="js/geo.js?v=2026.12.12b"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
 <script src="js/giadat.js?v=2026.12.12b"></script>
-<script src="js/lopfile.js?v=2026.12.16r"></script>
+<script src="js/lopfile.js?v=2026.12.17d"></script>
 <script src="js/xuatdgn.js?v=2026.12.16h"></script>
 <script src="js/hinhve.js?v=2026.12.16q"></script>
 <script src="js/chupanh.js?v=2026.12.12b"></script>
@@ -36,8 +36,8 @@
 <script src="js/strava.js?v=2026.12.12b"></script>
 <script src="js/sosanhbase.js?v=2026.12.16e"></script>
 <script src="js/aplas.js?v=2026.12.17b"></script>
-<script src="js/binhdo.js?v=2026.12.17b"></script>
-<script src="js/tracdia.js?v=2026.12.17c"></script>
+<script src="js/binhdo.js?v=2026.12.17d"></script>
+<script src="js/tracdia.js?v=2026.12.17d"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -1273,6 +1273,12 @@ test("Bình đồ: đọc DXF (đồng mức có / không Z, nhãn, ký hiệu +
   eq([dl.duong.length, dl.diem.length, dl.chu.length, dl.duong[6].d3, dl.diem.find((d) => d.atv !== undefined).atv], [7, 7, 11, true, 101.75], "đếm đối tượng, đường 3D, thuộc tính khối");
   const v = VN.bdDoanVaiTro(dl);
   eq([v.vt["d:DM"], v.vt["c:NHAN"], v.vt["p:DIEM"], v.vt["c:CHU"], v.vt["c:COC"], v.kc], ["dm", "nhan", "diem", "chu", undefined, 1], "tự nhận vai trò lớp + khoảng cao đều; số hiệu cọc không phải nhãn");
+  {   // lớp địa vật có cao độ (Giao_thong, Thuy_he) không tự nhận là đồng mức
+    const g2 = [];
+    for (const [l, zs] of [["Giao_thong", [101, 102, 103, 104]], ["Thuy_he", [100, 101, 102]], ["DM", [100, 101, 102]]]) zs.forEach((z, i) => g2.push("0", "LWPOLYLINE", "8", l, "90", 2, "70", 0, "38", z, "10", 0, "20", 10 * i, "10", 50, "20", 10 * i + 3));
+    const v2 = VN.bdDoanVaiTro(VN.bdDocDxf(["0", "SECTION", "2", "ENTITIES", ...g2, "0", "ENDSEC", "0", "EOF"].join("\n") + "\n")).vt;
+    eq([v2["d:Giao_thong"], v2["d:Thuy_he"], v2["d:DM"]], [undefined, undefined, "dm"], "giao thông, thuỷ hệ không phải đồng mức");
+  }
   const vt = Object.assign({}, v.vt, { "d:D3": "dm" });
   const r = VN.bdXuLy(dl, { vt, kcLop: v.kcLop, kc: v.kc, zLo: v.zLo, zHi: v.zHi, tyLe: 500, giuDinh: true, chuLe: true, Del: Delaunator });
   const tt = r.dm.map((o) => [o.ng, o.z === o.z ? o.z : null]);
@@ -1326,6 +1332,22 @@ test("Kiểm tra thuật toán bằng hình mẫu: cục gạch V = a·b·c đú
   const bc = VN.aplasMauHinh("bancau", { R: 20, s: 0.5, z0: 3 }), d0 = VN.aplasDapAn(bc, bc.vung, 0);
   near(d0.V, bc.V + 3 * d0.S, 1e-6, "V đáp án = V bán cầu + (z nền − z tc)·S vùng");
   eq(VN.aplasDapAn(bc, VN.aplasVongTron(0, 0, 15, 60), 3).ok, false, "vùng bao cắt qua chân bán cầu → không có đáp án đóng");
+});
+
+test("Ranh bề mặt theo dữ liệu: bỏ tam giác dài lấp chỗ lõm (chữ L), cầu nối tới điểm lẻ ở xa; vùng thưa bên trong giữ nguyên", () => {
+  const P = [];
+  for (let x = 0; x <= 20; x++) for (let y = 0; y <= 20; y++) if (x <= 5 || y <= 5) P.push([x, y]);
+  P.push([200, 200], [201, 200], [200, 201]);                       // cụm điểm lẻ ở xa
+  const co = new Float64Array(P.flat()), dl = new Delaunator(co);
+  const r = VN.tdgCatMep(co, dl.triangles, dl.halfedges, 10);
+  const S = (v) => { let a = 0; for (let i = 0, j = v.length - 1; i < v.length; j = i++) a += co[2 * v[j]] * co[2 * v[i] + 1] - co[2 * v[i]] * co[2 * v[j] + 1]; return Math.abs(a) / 2; };
+  const Sr = S(r.vong);
+  if (!(Sr >= 175 && Sr < 200)) throw new Error(`diện tích ranh ${Sr} — mong đợi ≈ 175 m² (chữ L), bao lồi ${S(Array.from(dl.hull))}`);
+  eq(r.vong.some((i) => i >= P.length - 3), false, "cụm điểm lẻ ở xa không thuộc ranh");
+  // lưới thưa đều (cạnh 8 m < L): không bỏ tam giác nào
+  const Q = []; for (let x = 0; x <= 80; x += 8) for (let y = 0; y <= 80; y += 8) Q.push(x, y);
+  const c2 = new Float64Array(Q), d2 = new Delaunator(c2);
+  eq(VN.tdgCatMep(c2, d2.triangles, d2.halfedges, 10).bo, 0, "vùng thưa đều không bị khoét");
 });
 
 Promise.all(choTest).then(() => {

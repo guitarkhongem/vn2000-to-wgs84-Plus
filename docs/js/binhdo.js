@@ -212,6 +212,9 @@
   // ------------------------------------------------------------------ đoán vai trò từng lớp
   // khoá "d:<lớp>" (đường): "dm" | ""; "p:<lớp>" (điểm, ký hiệu): "diem" | ""; "c:<lớp>" (chữ số): "chu" | "nhan" | ""
   const TEN_DM = /cont|contour|binh ?d[oộ]|dong ?muc|đồng ?mức|bình ?độ|^dgm|^dm|^c[12]$|^mnr|^mjr/i;
+  // lớp địa vật (giao thông, thuỷ hệ, nhà, ranh…) — đường có cao độ cũng không tự nhận là đồng mức (người dùng vẫn chọn tay được)
+  const TEN_DIA_VAT = /giao ?thong|thuy ?he|thuy ?van|suoi|song|kenh|muong|tuong|ranh ?gioi|day ?dien|ta ?luy|thuc ?vat|dan ?cu|duong|road|river|stream|water|build|fence|bound|(^| )(nha|cau|cong|ranh|dien|ho|ao|bo)( |$)/;
+  const tenKhongDau = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase().replace(/[_\-.]+/g, " ");
   const phanVi = (s, q) => s[Math.min(s.length - 1, Math.max(0, Math.round(q * (s.length - 1))))];
   const lay400 = (a) => (a.length > 400 ? a.filter((_, i) => i % Math.ceil(a.length / 400) === 0) : a);
   // chỉ mục đoạn thẳng của các đường
@@ -243,7 +246,7 @@
       const kc = khoangCaoDeu(zs);
       kcLop[L.ten] = kc;
       const boi = zs.length ? zs.filter((z) => laBoi(z, kc)).length / zs.length : 0, khac = new Set(zs).size;
-      if ((L.duong >= 3 && L.duongZ >= 3 && L.duongZ >= 0.2 * L.duong && boi >= 0.9 && khac >= 3) || (L.duong >= 3 && TEN_DM.test(L.ten))) vt["d:" + L.ten] = "dm";
+      if (L.duong >= 3 && (TEN_DM.test(L.ten) || (!TEN_DIA_VAT.test(tenKhongDau(L.ten)) && L.duongZ >= 3 && L.duongZ >= 0.2 * L.duong && boi >= 0.9 && khac >= 3))) vt["d:" + L.ten] = "dm";
     }
     const dm = dl.duong.filter((d) => vt["d:" + d.l] === "dm");
     const hs = dl.chu.map((c) => c.h).sort((a, b) => a - b), hTB = hs.length ? hs[hs.length >> 1] : 1;
