@@ -548,7 +548,7 @@ Trang không chứa dữ liệu: hồ sơ nằm trong kho GitHub **riêng tư** 
 
 ## 14. Công cụ trắc địa (khối lượng, bài toán, công thức)
 
-Bấm biểu tượng **📐 Trắc địa**. Có sáu thẻ (⛏ Khối lượng, ⇄ So DEM, ✂ Mặt cắt, 🎯 Kiểm tra DEM, ☁ Mây điểm, 📐 Bài toán); kết quả nào cũng kèm **công thức và số thay vào** (hiển thị bằng KaTeX —
+Bấm biểu tượng **📐 Trắc địa**. Có bảy thẻ (⛏ Khối lượng, ⇄ So DEM, ✂ Mặt cắt, 🎯 Kiểm tra DEM, ☁ Mây điểm, 🗺 Bình đồ, 📐 Bài toán); kết quả nào cũng kèm **công thức và số thay vào** (hiển thị bằng KaTeX —
 cần mạng lần đầu để tải; không tải được thì công thức hiện dạng chữ).
 
 **⛏ Khối lượng** — khối lượng đào / đắp trong một vùng so với một mặt chuẩn, từ **DEM** đã mở ở mục *Lớp file*:
@@ -660,6 +660,42 @@ sai lệch diện tích (ΣS − S vùng bao)/S vùng bao. Với hai lần đo: 
 - Kiểm chứng với bộ dữ liệu mẫu ApLAS (2 chu kỳ LAS, vùng bao 9 đỉnh, D = 5 m): 1 239 / 1 239 ô trùng bảng kết quả ApLAS (lệch < 0,0000001 m),
   tổng −58 162,07 m³, đào 392,96 m³, đắp −58 555,03 m³; file DXF xuất ra giống hệt file của ApLAS.
 
+**🗺 Bình đồ — bản đồ địa hình AutoCAD → tập điểm XYZ / LAS**
+
+1. **📂 Mở bình đồ** (.dwg hoặc .dxf; DWG đổi sang DXF ngay trên máy bằng LibreDWG như ở mục Lớp file).
+2. Ứng dụng tự nhận **vai trò từng lớp** — sửa trong bảng nếu sai:
+   - *Đường đồng mức*: lớp có nhiều đường mang độ cao chẵn bội số một khoảng cao đều, hoặc tên lớp kiểu CONT, C1/C2, DGM, “đồng mức”…
+     Cột **kc** là khoảng cao đều của lớp (tự nhận; đường cái và đường con có kc riêng).
+   - *Điểm độ cao*: POINT / khối (INSERT) có Z, có thuộc tính số, hoặc có chữ số đứng sát.
+   - *Chữ ghi chú độ cao*: chữ số đứng sát ký hiệu điểm; với điểm đã có Z, lớp chữ ghi khác Z (số hiệu điểm, mô tả) bị loại.
+   - *Nhãn đồng mức*: chữ số nằm trên đường đồng mức và là bội số khoảng cao đều.
+3. Chọn **tỷ lệ bản đồ** (đoán sẵn theo cỡ chữ ghi chú ~ 2 mm), **khoảng cách điểm trên đồng mức** 0,5 / 1 / 2 cm trên bản đồ (1:500 → 2,5 / 5 / 10 m),
+   kinh tuyến trục, rồi **Xử lý bình đồ**.
+
+Cách lấy độ cao:
+- **Điểm**: Z của điểm (POINT / khối) nếu ≠ 0; không có thì thuộc tính số của khối, rồi đến chữ số đứng sát (ghép chữ – điểm một đối một, gần nhất trước;
+  điểm có Z ưu tiên ghép với chữ ghi đúng Z). Chữ độ cao không có ký hiệu: lấy vị trí điểm đặt chữ (tuỳ chọn). Điểm có Z khác chữ ghi chú, Z lệch xa độ cao vùng đo → báo.
+- **Đường đồng mức có Z = 0** (nét vẽ phẳng), theo thứ tự:
+  1. **theo nhãn** nằm trên đường (xét trong hệ trục của chữ: đường đi qua dải chữ, kể cả đường bị ngắt dưới nhãn);
+     nhãn trái với đường kề đã có Z sẵn thì bỏ; nhãn của bộ đồng mức khác (bản vẽ chồng nhiều bộ) bị loại;
+  2. **theo đường kề**: bắn tia vuông góc hai bên tìm đường liền kề — hai đường kề đã biết chênh 2 khoảng cao đều → lấy giữa;
+     biết một bên → ±1 khoảng cao đều, chọn hướng theo độ cao nội suy (lân cận tự nhiên) từ điểm độ cao và đường đã biết; lan dần cho tới hết;
+  3. còn lại: **gợi ý** = độ cao nội suy làm tròn về bội số khoảng cao đều — chỉ gán khi bấm **✓ Nhận gợi ý** (ở tỷ lệ nhỏ kém tin cậy).
+- Bấm một đường trên bản đồ để xem nguồn độ cao, nhãn, đường kề hai bên và **gán độ cao tay**; bấm *Xử lý bình đồ* lần nữa để lan sang các đường kề.
+  Bản vẽ toạ độ giả định (không phải VN-2000): không hiện trên bản đồ — xem hình nhanh trong khung kết quả, gán tay ngay trong danh sách *Cần xem lại*.
+- Màu đường: xanh lá có Z sẵn · xanh dương theo nhãn · cam theo đường kề · hồng theo gợi ý · tím gán tay · **đỏ chưa có độ cao** · xám đường 3D.
+- Kiểm tra: hai đường liền nhau chênh hơn một khoảng cao đều (thiếu đường hoặc sai độ cao), Z không chia hết khoảng cao đều, Z khác nhãn.
+
+**Mật độ điểm ghi chú độ cao — Thông tư 68/2015/TT-BTNMT**: số điểm ghi chú độ cao (gồm cả điểm đặc trưng và điểm độ cao rải đều) trong 1 dm² trên bản đồ
+không ít hơn **10 điểm**; vùng bằng phẳng không vẽ được đường đồng mức không ít hơn **25 điểm**. Lưới ô 1 dm² trên bản đồ (1:500 → 50 × 50 m, 1:1000 → 100 m,
+1:2000 → 200 m) trên vùng *bao lồi dữ liệu* hoặc vùng chọn; ô cắt mép tính yêu cầu theo tỷ lệ diện tích, ô < 25 % không xét. Ô chưa đạt tô đỏ, phóng to thấy
+“số điểm / số cần”.
+
+Xuất: **⬇ XYZ** (Đông Bắc Z) hoặc **XYZ (Bắc Đông)**; **⬇ LAS** 1.2 (lớp 2 mặt đất; *User Data* = nguồn: 1 điểm độ cao, 2 đồng mức, 3 đường 3D, 4 chữ độ cao;
+ghi hệ VN-2000 TM-3 EPSG khi kinh tuyến trục có mã) — mở thẳng bằng CloudCompare / Global Mapper, không cần đổi XYZ → LAS; **⬇ DXF đã gán Z** (đồng mức là
+POLYLINE có cao độ, lớp theo nguồn độ cao; điểm độ cao là POINT có Z; ô mật độ chưa đạt); **⬇ CSV đồng mức**; **➜ Dựng bề mặt** — lưới tam giác từ tập điểm,
+dùng ngay ở ⛏ Khối lượng, ⇄ So DEM, ✂ Mặt cắt, ☁ Mây điểm.
+
 **🎯 Kiểm tra DEM** — so độ cao DEM với **điểm đo kiểm tra** ngoài thực địa (các điểm có H ở bảng Kết quả, hoặc file TXT / CSV /
 DAT X Y Z theo kinh tuyến trục đang chọn) theo **Điều 9 khoản 1 điểm đ, e, g TT 07/2021/TT-BTNMT** (VBHN 104/2026):
 - số chênh vᵢ = Z<sub>DEM</sub> − Z<sub>đo</sub> (DEM lấy song tuyến ở mức chi tiết nhất), **sai số trung phương** m = √([vv]/n) so với
@@ -724,6 +760,8 @@ của ngành và đơn vị.
 | Công thức của mục 📐 Trắc địa | **Trần Trung Anh (2024), Chuyên đề 1 và 2** (phương pháp tính khối lượng; VolMining — lưới tam giác, nội suy tuyến tính tại tâm ô, bảng TT/X/Y/Zht/Ztc/Vi), ĐH Mỏ - Địa chất; Ghilani C.D., Wolf P.R., *Elementary Surveying: An Introduction to Geomatics* (Pearson); Porta J.M., Thomas F. (2009) — công thức Tienstra, J. Surv. Eng. 135(4); **Trần Trung Anh (2024)** — thuật toán khối lượng lưới ô vuông (VolMining), ĐH Mỏ - Địa chất; **Thông tư 34/2018/TT-BCT** (mặt cắt, thể trọng, hệ số nở rời); **Thông tư 07/2021/TT-BTNMT** (VBHN 104/2026) Bảng 3 sai số độ cao DEM; Yılmaz N. (2018) FIG Congress; Wen Y., Yao X. và cs. (2026) *Remote Sensing* 18(4):654. Hiển thị công thức: **KaTeX 0.16.47** (MIT) tải từ jsDelivr; lưới tam giác từ điểm đo: **Delaunator 5.1.0** (ISC, Mapbox) tải từ jsDelivr; giải nén LAZ: **laz-perf 0.0.7** (Apache-2.0, Hobu Inc.) tải từ jsDelivr | Mục 14 |
 | Điểm kiểm tra DEM | **Điểm đo của chính người dùng** (bảng Kết quả hoặc file) — chỉ đọc trên máy | Mục 14 |
 | Bề mặt từ điểm đo / đám mây điểm, vùng bao | **File của chính người dùng** (TXT, CSV, XYZ, DAT, LAS, LAZ, PLY; vùng bao Excel / CSV / DXF) — chỉ đọc trên máy | Mục 14 |
+| Mật độ điểm ghi chú độ cao (thẻ 🗺 Bình đồ) | **Thông tư 68/2015/TT-BTNMT** quy định kỹ thuật đo đạc trực tiếp địa hình phục vụ thành lập bản đồ địa hình và cơ sở dữ liệu nền địa lý tỷ lệ 1:500, 1:1000, 1:2000, 1:5000 — ≥ 10 điểm / 1 dm² bản đồ, vùng bằng phẳng ≥ 25 điểm | Mục 14 |
+| Bình đồ AutoCAD (thẻ 🗺 Bình đồ) | **File của chính người dùng** (.dwg, .dxf) — chỉ đọc trên máy; DWG đổi bằng LibreDWG (`@mlightcad/libredwg-web`, GPL) tải từ jsDelivr khi cần | Mục 14 |
 | Thuật toán khối lượng đám mây điểm (thẻ ☁ Mây điểm) | **ApLAS 2025** — TS. Trần Trung Anh, nhóm Địa tin học, Trường ĐH Mỏ - Địa chất: mã nguồn hàm tính khối lượng do chủ ứng dụng cung cấp, làm lại bằng JavaScript (`docs/js/aplas.js`) | Mục 14 |
 | Công thức chuyển đổi | Trần Trung Anh, Quách Mạnh Tuấn — *Công tác tính chuyển toạ độ trong công nghệ máy bay không người lái có định vị tâm chụp chính xác*, Hội nghị KH Quốc gia về Công nghệ Địa không gian | |
 

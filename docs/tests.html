@@ -36,7 +36,8 @@
 <script src="js/strava.js?v=2026.12.12b"></script>
 <script src="js/sosanhbase.js?v=2026.12.16e"></script>
 <script src="js/aplas.js?v=2026.12.16d"></script>
-<script src="js/tracdia.js?v=2026.12.16d"></script>
+<script src="js/binhdo.js?v=2026.12.17a"></script>
+<script src="js/tracdia.js?v=2026.12.17a"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -1247,6 +1248,52 @@ testAsync("ApLAS: ghi Excel .xlsx (ô số, tên sheet) đọc lại bằng bộ
   const z = await VN.mocZipDoc(u8), x = new TextDecoder().decode(z.get("xl/worksheets/sheet1.xml"));
   eq(x.includes("<v>-2.6814459652449427</v>"), true, "ghi đủ 17 chữ số như ApLAS (writematrix)");
   eq(ds[1].hang[0][0], "3", "sheet 2");
+});
+
+test("Bình đồ: đọc DXF (đồng mức có / không Z, nhãn, ký hiệu + chữ độ cao, thuộc tính, đường 3D), nhận vai trò lớp, gán độ cao, lấy điểm, mật độ TT 68/2015, LAS, DXF", () => {
+  eq([VN.bdSoCao("125,36"), VN.bdSoCao("+125.4m"), VN.bdSoCao("{\\fArial|b0;\\H2.5;101.25}"), VN.bdSoCao("P1"), VN.bdSoCao("1.234,5")].map((v) => (v === v ? v : "NaN")), [125.36, 125.4, 101.25, "NaN", "NaN"], "đọc số độ cao");
+  eq([VN.bdKhoangCao([510, 520, 530, 540]), VN.bdKhoangCao([543, 544, 546, 547, 548]), VN.bdKhoangCao([500, 550, 600])], [10, 1, 50], "khoảng cao đều");
+  const g = [];
+  const lw = (l, z, pts, kin) => { g.push("0", "LWPOLYLINE", "8", l, "90", pts.length, "70", kin ? 1 : 0, "38", z); for (const [x, y] of pts) g.push("10", x, "20", y); };
+  const tx = (l, s, x, y, h, opt = {}) => { g.push("0", "TEXT", "8", l, "10", x, "20", y, "30", 0, "40", h, "1", s); if (opt.giua) g.push("72", 4, "11", x, "21", y, "31", 0); };
+  const ins = (l, x, y, z, at) => { g.push("0", "INSERT", "8", l, "2", "DCAO", "10", x, "20", y, "30", z); if (at) { g.push("66", 1, "0", "ATTRIB", "8", l, "2", "CAODO", "1", at, "10", x, "20", y, "0", "SEQEND", "8", l); } };
+  g.push("0", "SECTION", "2", "HEADER", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES");
+  [[0, 100], [10, 101], [20, 102], [30, 0], [40, 104], [50, 0]].forEach(([y, z]) => lw("DM", z, [[0, y], [100, y]]));
+  tx("NHAN", "100", 50, 0, 2, { giua: 1 }); tx("NHAN", "102", 50, 20, 2, { giua: 1 }); tx("NHAN", "105", 50, 50, 2, { giua: 1 });
+  g.push("0", "POINT", "8", "DIEM", "10", 5, "20", 5, "30", 100.5);
+  [[95, 5, "100.25"], [95, 15, "100.75"], [5, 25, "101.50"], [95, 35, "103.25"]].forEach(([x, y, s]) => { ins("DIEM", x, y, 0); tx("CHU", s, x + 0.5, y, 1); });
+  ins("DIEM", 50, 15, 0, "101.75");
+  tx("CHU", "99.10", 20, 45, 1);
+  [["1", 20, 10], ["2", 30, 20], ["3", 40, 40]].forEach(([s, x, y]) => tx("COC", s, x, y, 2, { giua: 1 }));   // số hiệu cọc nằm trên đường đã có Z → không phải nhãn
+  g.push("0", "POINT", "8", "DIEM", "10", 60, "20", 45, "30", 0.00005);                                   // Z ≈ 0 → coi như chưa có độ cao
+  g.push("0", "POLYLINE", "8", "D3", "66", 1, "10", 0, "20", 0, "30", 0, "70", 8);
+  for (const [x, y, z] of [[0, 60, 105], [50, 60, 106], [100, 60, 105]]) g.push("0", "VERTEX", "8", "D3", "10", x, "20", y, "30", z, "70", 32);
+  g.push("0", "SEQEND", "8", "D3", "0", "ENDSEC", "0", "EOF");
+  const dl = VN.bdDocDxf(g.join("\r\n") + "\r\n");
+  eq([dl.duong.length, dl.diem.length, dl.chu.length, dl.duong[6].d3, dl.diem.find((d) => d.atv !== undefined).atv], [7, 7, 11, true, 101.75], "đếm đối tượng, đường 3D, thuộc tính khối");
+  const v = VN.bdDoanVaiTro(dl);
+  eq([v.vt["d:DM"], v.vt["c:NHAN"], v.vt["p:DIEM"], v.vt["c:CHU"], v.vt["c:COC"], v.kc], ["dm", "nhan", "diem", "chu", undefined, 1], "tự nhận vai trò lớp + khoảng cao đều; số hiệu cọc không phải nhãn");
+  const vt = Object.assign({}, v.vt, { "d:D3": "dm" });
+  const r = VN.bdXuLy(dl, { vt, kcLop: v.kcLop, kc: v.kc, zLo: v.zLo, zHi: v.zHi, tyLe: 500, giuDinh: true, chuLe: true, Del: Delaunator });
+  const tt = r.dm.map((o) => [o.ng, o.z === o.z ? o.z : null]);
+  eq(tt, [["z", 100], ["z", 101], ["z", 102], ["ke", 103], ["z", 104], ["nhan", 105], ["3d", null]], "đồng mức Z = 0: theo đường kề (102 | ? | 104 → 103), theo nhãn (105); đường 3D giữ Z từng đỉnh");
+  eq([r.tk.diem.z, r.tk.diem.chu, r.tk.diem.at, r.tk.diem.le, r.tk.diem.thieu, r.tk.diem.dung], [1, 4, 1, 1, 1, 7], "điểm độ cao: Z sẵn, theo chữ, theo thuộc tính, chữ không ký hiệu; Z ≈ 0 là chưa có");
+  eq(r.diem.filter((p) => p.ng === "chu").map((p) => p.z), [100.25, 100.75, 101.5, 103.25], "ghép chữ đúng ký hiệu");
+  eq(r.X.length, 7 + 6 * 21 + 21, "lấy điểm: 5 m (1 cm × 1:500), giữ đỉnh — 21 điểm / đường 100 m");
+  const i3 = [...r.NG].indexOf(3);
+  eq([r.Z[i3], r.Z[i3 + 5], r.Z[i3 + 10]], [105, 105.5, 106], "đường 3D: Z nội suy theo đỉnh");
+  const md = VN.bdMatDo(r.diem.map((p) => [p.x, p.y]), r.dm.map((o) => o.d), 500);
+  eq([md.L, md.o.length, md.o.every((o) => o.coDm), md.dat + md.thieu + md.le === md.o.length], [50, 4, true, true], "mật độ: ô 1 dm² = 50 m ở 1:500 (vùng 100 × 60 m → 4 ô), ô có đồng mức");
+  const o0 = md.o.find((o) => o.x0 === 0);
+  eq([o0.n, o0.can, o0.ok], [3, 10, false], "ô 0–50 m: 3 điểm < 10 → không đạt");
+  const las = VN.bdLas(r, { lon0: 106.25 }), dv = new DataView(las.buffer);
+  const off = dv.getUint32(96, true), x0 = dv.getInt32(off, true) * dv.getFloat64(131, true) + dv.getFloat64(155, true);
+  eq([String.fromCharCode(...las.subarray(0, 4)), las[24], las[25], dv.getUint32(107, true), dv.getUint16(105, true), dv.getUint32(100, true), las.length === off + 20 * r.X.length], ["LASF", 1, 2, r.X.length, 20, 1, true], "LAS 1.2 định dạng 0, có hệ toạ độ EPSG");
+  near(x0, r.X[0], 1e-6, "toạ độ điểm đầu đọc lại");
+  eq([las[off + 15], las[off + 17]], [2, 1], "lớp 2 (mặt đất), User Data = 1 (điểm độ cao)");
+  const dx = VN.bdDxf(r, md);
+  eq([dx.includes("DM_THEO_DUONG_KE"), dx.includes("DM_THEO_NHAN"), dx.includes("\nPOINT\n8\nDIEM_DO_CAO\n"), dx.includes("MAT_DO_THIEU"), dx.endsWith("EOF\n")], [true, true, true, true, true], "DXF đã gán Z");
+  eq(VN.bdXyz(r).split("\r\n")[0], "5.000 5.000 100.500", "XYZ: Đông Bắc Z");
 });
 
 Promise.all(choTest).then(() => {

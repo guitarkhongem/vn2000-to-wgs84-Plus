@@ -1137,6 +1137,29 @@ tbody tr:hover { background: var(--accent-soft); }
 .tdg-md-nhan { pointer-events: none; display: flex; flex-direction: column; align-items: center; font: 600 11px/1.15 system-ui, sans-serif; color: #111;
   text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; white-space: nowrap; }
 .tdg-md-nhan b { font-size: 10px; color: #2e7d32; }
+.tdg-bd-lop-cuon { max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+.tdg-bd-lop th:first-child, .tdg-bd-lop td:first-child { width: 22%; overflow-wrap: anywhere; }
+.tdg-bd-lop th:nth-child(2), .tdg-bd-lop td:nth-child(2) { width: 36%; font-size: .85em; }
+.tdg-bd-lop td { text-align: left; vertical-align: middle; }
+.tdg-bd-lop tr.co td:first-child { font-weight: 700; }
+.tdg-bd-lop select { width: 100%; font-size: .85em; padding: 2px; }
+.tdg-bd-kc { display: inline-flex; gap: 3px; align-items: center; margin-left: 4px; font-size: .85em; }
+#tdg-card .tdg-bd-kc input { width: 4.2em; padding: 2px 4px; }
+.tdg-bd-cv { width: 100%; display: block; background: #fafafa; border: 1px solid var(--line); border-radius: 6px; margin: 8px 0 4px; }
+.tdg-bd-chu { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 8px; }
+.tdg-bd-chu span { display: inline-flex; align-items: center; gap: 4px; }
+.tdg-bd-chu i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; }
+.tdg-bd-chu i.o-thieu { height: 10px; background: rgba(229,57,53,.3); border: 1px dashed #e53935; }
+.tdg-bd-canh { margin: 4px 0; }
+.tdg-bd-canh summary { cursor: pointer; font-weight: 600; }
+.tdg-bd-canh ul { margin: 4px 0 6px; padding-left: 18px; max-height: 220px; overflow: auto; font-size: .88em; }
+.tdg-bd-canh li { cursor: pointer; margin: 2px 0; }
+.tdg-bd-canh li:hover { color: var(--accent); }
+.tdg-bd-gan { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.tdg-bd-gan input { width: 7em; }
+.tdg-bd-nhan { pointer-events: none; font: 700 11px/1 system-ui, sans-serif; padding: 2px 4px; border-radius: 4px; background: rgba(255,255,255,.85); white-space: nowrap; }
+.tdg-bd-nhan.ok { color: #2e7d32; }
+.tdg-bd-nhan.thieu { color: #c62828; }
 .tdg-pc-ky td:not(:first-child) { white-space: nowrap; overflow-wrap: normal; }
 .tdg-mc-hinh { margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; padding: 6px; background: var(--card); }
 .tdg-mc-tieu { font-size: .88em; margin-bottom: 4px; }
