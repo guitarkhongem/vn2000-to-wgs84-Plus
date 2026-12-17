@@ -676,7 +676,7 @@
     if (!n) x0 = y0 = z0 = x1 = y1 = z1 = 0;
     const s = 0.001, ox = Math.floor(x0 / 1000) * 1000, oy = Math.floor(y0 / 1000) * 1000, oz = 0;
     chu(0, "LASF", 4); u8[24] = 1; u8[25] = 2;
-    chu(26, "vn2000-to-wgs84-Plus", 32); chu(58, "Binh do -> LAS", 32);
+    chu(26, "vn2000-to-wgs84-Plus", 32); chu(58, opt.phanMem || "Binh do -> LAS", 32);
     const nay = opt.ngay || new Date(), dau = Date.UTC(nay.getFullYear(), 0, 1);
     dv.setUint16(90, Math.floor((Date.UTC(nay.getFullYear(), nay.getMonth(), nay.getDate()) - dau) / 864e5) + 1, true); dv.setUint16(92, nay.getFullYear(), true);
     dv.setUint16(94, 227, true); dv.setUint32(96, off, true); dv.setUint32(100, vlr.length, true); u8[104] = 0; dv.setUint16(105, 20, true);

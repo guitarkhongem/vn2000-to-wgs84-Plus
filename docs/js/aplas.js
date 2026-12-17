@@ -391,8 +391,166 @@
     return { pts: dao ? p.map(([x, y]) => [y, x]) : p.map((q) => q.slice()), dao };
   }
 
+  // ======================================================================= Kiểm tra thuật toán bằng hình mẫu
+  // Như kiểm tra "tổng 3 góc tam giác = 180°": hình biết trước thể tích V (đáp án) → tạo đám mây điểm mặt trên /
+  // mặt dưới → tính V' bằng đúng thuật toán ApLAS ở trên → so V' với V. Toạ độ (Đông, Bắc) quanh gốc (E0, N0).
+  //   hop    — cục gạch dài a × rộng b × cao c, xoay g độ: mặt trên z0 + c, mặt dưới z0 → V = a·b·c (đúng tuyệt đối)
+  //   bancau — bán cầu bán kính R đặt trên mặt nền z0 → V = ½·4/3·πR³ = 2/3·πR³
+  //   chom   — chỏm cầu bán kính R, cao h (0 < h < 2R) → V = πh²(3R − h)/3
+  //   non    — nón tròn bán kính đáy R, cao h → V = πR²h/3
+  // s: khoảng cách điểm (m); le: lề mặt nền quanh chân hình tròn (m).
+  function mauHinh(loai, p) {
+    const s = p.s > 0 ? p.s : 1, E0 = p.E0 || 0, N0 = p.N0 || 0, z0 = p.z0 || 0;
+    const tren = { E: [], N: [], Z: [] }, duoi = { E: [], N: [], Z: [] };
+    const them = (o, E, N, Z) => { o.E.push(E); o.N.push(N); o.Z.push(Z); };
+    const xong = (o) => ({ E: Float64Array.from(o.E), N: Float64Array.from(o.N), Z: Float64Array.from(o.Z) });
+    if (loai === "hop") {
+      const a = +p.a, b = +p.b, c = +p.c, g = ((+p.g || 0) * Math.PI) / 180, cg = Math.cos(g), sg = Math.sin(g);
+      if (!(a > 0 && b > 0 && c > 0)) throw new Error("Cục gạch: dài, rộng, cao phải > 0");
+      const nu = Math.max(1, Math.ceil(a / s)), nv = Math.max(1, Math.ceil(b / s));
+      if ((nu + 1) * (nv + 1) > 4e6) throw new Error("Quá nhiều điểm — tăng khoảng cách điểm");
+      const dt = (u, v) => [E0 + u * cg - v * sg, N0 + u * sg + v * cg];
+      for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+        const [E, N] = dt(-a / 2 + (i * a) / nu, -b / 2 + (j * b) / nv);
+        them(tren, E, N, z0 + c); them(duoi, E, N, z0);
+      }
+      const vung = [dt(-a / 2, -b / 2), dt(a / 2, -b / 2), dt(a / 2, b / 2), dt(-a / 2, b / 2)];
+      const ten = `Cục gạch ${so(a)} × ${so(b)} × ${so(c)} m${p.g ? `, xoay ${so(+p.g)}°` : ""}`;
+      return { loai, ten, tren: xong(tren), duoi: xong(duoi), vung, V: a * b * c, zNen: z0, zTop: z0 + c, chan: { kieu: "nhat", poly: vung.map((q) => q.slice()) },
+        ct: `V = a \\cdot b \\cdot c = ${tex(a)} \\cdot ${tex(b)} \\cdot ${tex(c)}`, so: (nu + 1) * (nv + 1) };
+    }
+    const R = +p.R, h = loai === "bancau" ? R : +p.h;
+    if (!(R > 0 && h > 0)) throw new Error("Bán kính, chiều cao phải > 0");
+    if (loai === "chom" && !(h < 2 * R)) throw new Error("Chỏm cầu: chiều cao h phải nhỏ hơn 2R");
+    let a, zf, V, ct, ten;
+    if (loai === "non") { a = R; zf = (r) => z0 + h * (1 - r / R); V = (Math.PI * R * R * h) / 3; ct = `V = \\tfrac{1}{3}\\pi R^2 h = \\tfrac{1}{3}\\pi \\cdot ${tex(R)}^2 \\cdot ${tex(h)}`; ten = `Nón R = ${so(R)} m, h = ${so(h)} m`; }
+    else {
+      const zc = z0 + h - R; a = Math.sqrt(h * (2 * R - h));
+      zf = (r) => zc + Math.sqrt(Math.max(0, R * R - r * r));
+      V = (Math.PI * h * h * (3 * R - h)) / 3;
+      if (loai === "bancau") { ct = `V = \\tfrac{1}{2}\\cdot\\tfrac{4}{3}\\pi R^3 = \\tfrac{2}{3}\\pi \\cdot ${tex(R)}^3`; ten = `Bán cầu R = ${so(R)} m`; }
+      else { ct = `V = \\frac{\\pi h^2 (3R - h)}{3} = \\frac{\\pi \\cdot ${tex(h)}^2 \\cdot (3 \\cdot ${tex(R)} - ${tex(h)})}{3}`; ten = `Chỏm cầu R = ${so(R)} m, h = ${so(h)} m`; }
+    }
+    const le = p.le > 0 ? p.le : Math.max(0.15 * a, 6 * s), B = a + le, n = Math.max(2, Math.ceil((2 * B) / s));
+    if ((n + 1) * (n + 1) > 4e6) throw new Error("Quá nhiều điểm — tăng khoảng cách điểm");
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) {
+      const u = -B + (2 * B * i) / n, v = -B + (2 * B * j) / n, r = Math.hypot(u, v);
+      them(tren, E0 + u, N0 + v, r < a ? zf(r) : z0);
+    }
+    const nd = 20;
+    for (let i = 0; i <= nd; i++) for (let j = 0; j <= nd; j++) them(duoi, E0 - B + (2 * B * i) / nd, N0 - B + (2 * B * j) / nd, z0);
+    // vùng bao: đa giác ngoại tiếp vòng tròn bán kính a + ¾·le (chứa trọn chân hình + lề ≥ vài khoảng cách điểm, nằm trong vùng có điểm)
+    const vung = vongTron(E0, N0, a + 0.75 * le, 360);
+    return { loai, ten, tren: xong(tren), duoi: xong(duoi), vung, V, zNen: z0, chan: { kieu: "tron", E: E0, N: N0, a }, ct, so: (n + 1) * (n + 1), le };
+  }
+  function so(x) { return Number(x).toLocaleString("vi-VN", { maximumFractionDigits: 3 }); }
+  function tex(x) { return String(Math.round(x * 1000) / 1000).replace(".", "{,}"); }
+  // đa giác đều M đỉnh NGOẠI TIẾP vòng tròn (E, N, r) — chứa trọn vòng tròn
+  function vongTron(E, N, r, M = 360) {
+    const Rv = r / Math.cos(Math.PI / M), out = [];
+    for (let k = 0; k < M; k++) out.push([E + Rv * Math.cos((2 * Math.PI * (k + 0.5)) / M), N + Rv * Math.sin((2 * Math.PI * (k + 0.5)) / M)]);
+    return out;
+  }
+  // giải hệ tuyến tính nhỏ (khử Gauss, chọn trụ)
+  function giaiHe(A, b) {
+    const n = b.length, M = A.map((r, i) => r.concat(b[i]));
+    for (let c = 0; c < n; c++) {
+      let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      if (Math.abs(M[p][c]) < 1e-300) return null;
+      [M[c], M[p]] = [M[p], M[c]];
+      for (let r = c + 1; r < n; r++) { const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+    }
+    const x = new Array(n);
+    for (let r = n - 1; r >= 0; r--) { let t = M[r][n]; for (let k = r + 1; k < n; k++) t -= M[r][k] * x[k]; x[r] = t / M[r][r]; }
+    return x;
+  }
+  // Khớp mặt cầu từ đám mây điểm một chỏm cầu / bán cầu nằm trên mặt nền phẳng (như file Cau2.las):
+  //   mặt nền z_nền = độ cao gặp nhiều nhất (≥ 5 % số điểm), không có thì Z nhỏ nhất;
+  //   điểm cao hơn mặt nền → khớp cầu: đại số (Kåsa) rồi hình học (Gauss–Newton, cực tiểu Σ(|p − c| − R)²).
+  // Trả tâm, R, chỏm cầu trên mặt nền: cao h = Zc + R − z_nền, bán kính chân a, thể tích πh²(3R − h)/3.
+  function cauKhop(E, N, Z, opt = {}) {
+    const n = Z.length;
+    if (n < 10) throw new Error("Cần ít nhất 10 điểm");
+    const buoc = Math.max(1, Math.ceil(n / 300000));
+    let zMin = Infinity, zMax = -Infinity, e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity;
+    for (let i = 0; i < n; i++) { const z = Z[i]; if (z < zMin) zMin = z; if (z > zMax) zMax = z; if (E[i] < e0) e0 = E[i]; if (E[i] > e1) e1 = E[i]; if (N[i] < n0) n0 = N[i]; if (N[i] > n1) n1 = N[i]; }
+    let zNen = opt.zNen, nNen = 0;
+    if (!(zNen === zNen && zNen != null)) {
+      const dem = new Map(); let m = 0, best = 0, bz = zMin;
+      for (let i = 0; i < n; i += buoc) { const k = Math.round(Z[i] * 1000), c = (dem.get(k) || 0) + 1; dem.set(k, c); m++; if (c > best) { best = c; bz = k / 1000; } }
+      zNen = best >= 0.05 * m ? bz : zMin;
+    }
+    const tol = Math.max(1e-3, 1e-4 * (zMax - zNen));
+    const id = [];
+    for (let i = 0; i < n; i++) { if (Z[i] > zNen + tol) id.push(i); else if (Math.abs(Z[i] - zNen) <= tol) nNen++; }
+    if (id.length < 10) throw new Error("Không thấy phần nhô lên khỏi mặt nền để khớp mặt cầu");
+    const lay = id.length > 300000 ? id.filter((_, k) => k % Math.ceil(id.length / 300000) === 0) : id;
+    let me = 0, mn = 0, mz = 0;
+    for (const i of lay) { me += E[i]; mn += N[i]; mz += Z[i]; }
+    me /= lay.length; mn /= lay.length; mz /= lay.length;
+    // đại số: x² + y² + z² = 2Ax + 2By + 2Cz + D
+    const A = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], b = [0, 0, 0, 0];
+    for (const i of lay) {
+      const x = E[i] - me, y = N[i] - mn, z = Z[i] - mz, r = [2 * x, 2 * y, 2 * z, 1], t = x * x + y * y + z * z;
+      for (let p = 0; p < 4; p++) { b[p] += r[p] * t; for (let q = 0; q < 4; q++) A[p][q] += r[p] * r[q]; }
+    }
+    const k = giaiHe(A, b);
+    if (!k) throw new Error("Không khớp được mặt cầu (các điểm đồng phẳng?)");
+    let cx = k[0], cy = k[1], cz = k[2], R = Math.sqrt(k[3] + cx * cx + cy * cy + cz * cz);
+    // hình học: Gauss–Newton
+    for (let it = 0; it < 30; it++) {
+      const G = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], g = [0, 0, 0, 0];
+      for (const i of lay) {
+        const dx = E[i] - me - cx, dy = N[i] - mn - cy, dz = Z[i] - mz - cz, d = Math.hypot(dx, dy, dz) || 1e-12;
+        const J = [-dx / d, -dy / d, -dz / d, -1], r = d - R;
+        for (let p = 0; p < 4; p++) { g[p] -= J[p] * r; for (let q = 0; q < 4; q++) G[p][q] += J[p] * J[q]; }
+      }
+      const dx = giaiHe(G, g); if (!dx) break;
+      cx += dx[0]; cy += dx[1]; cz += dx[2]; R += dx[3];
+      if (Math.hypot(dx[0], dx[1], dx[2], dx[3]) < 1e-10 * Math.max(1, R)) break;
+    }
+    let ss = 0, mx = 0;
+    for (const i of id) { const v = Math.hypot(E[i] - me - cx, N[i] - mn - cy, Z[i] - mz - cz) - R; ss += v * v; if (Math.abs(v) > mx) mx = Math.abs(v); }
+    const Zc = cz + mz, h = Zc + R - zNen;
+    if (!(h > 0 && h < 2 * R + 1e-9)) throw new Error("Mặt cầu khớp được không nhô lên trên mặt nền");
+    const a = Math.sqrt(Math.max(0, R * R - (zNen - Zc) ** 2)), V = (Math.PI * h * h * (3 * R - h)) / 3;
+    return { E: cx + me, N: cy + mn, Zc, R, zNen, nNen, nCau: id.length, n, rms: Math.sqrt(ss / id.length), max: mx, h, a, V,
+      banCau: Math.abs(h - R) <= 1e-3 * R, kc: Math.sqrt(Math.max(1e-12, (e1 - e0) * (n1 - n0)) / n) };
+  }
+  // Đáp án của hình mẫu trong vùng bao vung [[E, N]…], tham chiếu là mặt phẳng zRef:
+  //   hình tròn (cầu, chỏm, nón): chân hình phải nằm trọn trong vùng → V = V hình + (z nền − zRef)·S vùng
+  //   cục gạch: vùng phải nằm trong mặt trên → V = (z mặt trên − zRef)·S vùng
+  function mauDapAn(m, vung, zRef) {
+    const S = dienTichTam(vung.map(([x, y]) => [x - vung[0][0], y - vung[0][1]])).S;   // dời gốc: toạ độ VN-2000 lớn mất chữ số
+    if (!(zRef === zRef)) return { ok: false, S, ly: "Tham chiếu không phải mặt phẳng đã biết độ cao" };
+    if (m.chan.kieu === "tron") {
+      const { E, N, a } = m.chan;
+      let le = Infinity;
+      for (let k = 0; k < 720; k++) {
+        const x = E + a * Math.cos((2 * Math.PI * k) / 720), y = N + a * Math.sin((2 * Math.PI * k) / 720);
+        if (!trongDaGiac(vung, x, y)) return { ok: false, S, ly: "Vùng bao cắt qua chân hình — không có đáp án đóng; chọn vùng bao chứa trọn chân hình" };
+      }
+      for (let i = 0, j = vung.length - 1; i < vung.length; j = i++) le = Math.min(le, kcDoan(E, N, vung[j], vung[i]) - a);
+      return { ok: true, S, le, V: m.V + (m.zNen - zRef) * S };
+    }
+    const P = m.chan.poly, kt = Math.sqrt(dienTichTam(P).S) * 1e-9;
+    let sg = 0;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) sg += (P[i][0] - P[j][0]) * (P[i][1] + P[j][1]);
+    const chieu = sg < 0 ? 1 : -1;                         // ngược chiều kim đồng hồ: tích có hướng ≥ 0 bên trong
+    for (const [x, y] of vung) for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const cr = ((P[i][0] - P[j][0]) * (y - P[j][1]) - (P[i][1] - P[j][1]) * (x - P[j][0])) * chieu;
+      if (cr < -kt * Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1])) return { ok: false, S, ly: "Vùng bao vượt ra ngoài mặt cục gạch — không có đáp án đóng" };
+    }
+    return { ok: true, S, V: (m.zTop - zRef) * S };
+  }
+  function kcDoan(x, y, [ax, ay], [bx, by]) {
+    const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)) : 0;
+    return Math.hypot(x - ax - t * dx, y - ay - t * dy);
+  }
+
   Object.assign(VN, {
     aplasO, aplasKetQua, aplasDxf, aplasNhan: nhanO, aplasTieuDe: tieuDeVung, aplasTenSheet: tenSheet, aplasSo: soMat, aplasLamTron: lamTron,
     aplasCatVuong: catVuong, aplasDienTich: dienTichTam, aplasVungTuBang: vungTuBang, aplasVungEN: vungEN, nnTao, xlsxGhi,
+    aplasMauHinh: mauHinh, aplasCauKhop: cauKhop, aplasDapAn: mauDapAn, aplasVongTron: vongTron,
   });
 })(typeof window !== "undefined" ? window : globalThis);

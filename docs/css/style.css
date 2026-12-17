@@ -1171,3 +1171,9 @@ tbody tr:hover { background: var(--accent-soft); }
 #tdg-kt-tep-o { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 #tdg-kt-tep-o[hidden], #tdg-mc-z0-o[hidden], #tdg-mc-dem2-o[hidden] { display: none; }
 .tdg-svg .tdg-svg-sau { fill: none; stroke: #1565c0; stroke-width: 1.6; }
+/* 🧪 kiểm tra thuật toán bằng hình mẫu (thẻ ☁ Mây điểm) */
+.tdg-mau { margin-top: 10px; border: 1px dashed #b0bec5; border-radius: 8px; padding: 6px 8px; }
+.tdg-mau > summary { cursor: pointer; font-weight: 600; }
+.tdg-mau .tdg-nut { margin: 6px 0; }
+.tdg-bang tr.tdg-dat td { color: #1b5e20; background: #e8f5e9; }
+.tdg-mau [hidden] { display: none !important; }

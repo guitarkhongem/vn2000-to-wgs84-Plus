@@ -457,7 +457,10 @@
   const txGoc = (d) => gocDMS(d).replace(/,(\d)/, "{,}$1").replace("°", "^\\circ ").replace("′", "'\\,").replace("″", "''");
 
   // ======================================================================= trạng thái chung
-  const S = { map: null, h: null, kq: null, tin: [], tinSeq: 0, an: false, pv: { kieu: "tat", lop: null, buoc: "", dm: "dz", luoi: "tu" }, nhanDm: [], nhanCos: [] };
+  // toạ độ giả định (đám mây điểm / vùng bao không thuộc miền VN-2000, vd file kiểm tra thuật toán): chỉ tính, không vẽ lên bản đồ
+  const GD = "gd", laGD = (L) => L === GD, tenHe = (L) => (L === GD ? "toạ độ giả định" : `KTT ${L}°`);
+  const LOI_GD = "Bề mặt dùng toạ độ giả định (không phải VN-2000) — chỉ tính được ở thẻ ☁ Mây điểm, với vùng bao cùng hệ (bao lồi / khung bao của đám mây điểm, file vùng bao toạ độ giả định)";
+  const S = { map: null, h: null, kq: null, tin: [], tinSeq: 0, an: false, mau: new Map(), pv: { kieu: "tat", lop: null, buoc: "", dm: "dz", luoi: "tu" }, nhanDm: [], nhanCos: [] };
   const $ = (id) => document.getElementById(id);
   const e = (s) => (S.h && S.h.escapeHtml ? S.h.escapeHtml(String(s)) : String(s));
   const soVao = (s) => {
@@ -488,7 +491,10 @@
     const out = [];
     for (const h of (VN.hinhVeDs ? VN.hinhVeDs() : [])) if (h.loai === "vung" && h.pts && h.pts.length >= 3) out.push({ ma: "hv:" + h.id, ten: `⬠ ${h.ten} (${h.pts.length} đỉnh)`, wgs: h.pts });
     for (const v of S.vungBao || []) out.push({ ma: v.ma, ten: `📄 ${v.ten} (${v.en.length} đỉnh)`, vn: v.vn, lon0: v.lon0, en: v.en, nhom: v.nhom, tep: v.tep });
-    for (const d of S.tin || []) out.push({ ma: "tin:" + d.id, ten: `⬡ Bao lồi điểm đo: ${d.ten} (${d.bao.length} đỉnh)`, vn: d.bao, lon0: d.vn.lon0 });
+    for (const d of S.tin || []) {
+      out.push({ ma: "tin:" + d.id, ten: `⬡ Bao lồi điểm đo: ${d.ten} (${d.bao.length} đỉnh)`, vn: d.bao, lon0: d.vn.lon0 });
+      if (d.khung) { const [x0, y0, x1, y1] = d.khung; out.push({ ma: "khung:" + d.id, ten: `▭ Khung chữ nhật bao điểm đo: ${d.ten}`, vn: [[x0, y0], [x0, y1], [x1, y1], [x1, y0]], lon0: d.vn.lon0 }); }
+    }
     const kq = S.h.getKq ? S.h.getKq() : null;
     if (kq && kq.rows && kq.rows.length >= 3) {
       const rs = kq.rows.slice().sort((a, b) => VN.comparePointNames(a.name, b.name));
@@ -498,6 +504,7 @@
   }
   // vùng → VN-2000 theo KTT lon0 (của DEM)
   function vungVn(v, lon0) {
+    if (v.lon0 !== lon0 && (laGD(lon0) || laGD(v.lon0))) throw new Error(LOI_GD);
     if (v.vn) return v.lon0 === lon0 ? v.vn.map((p) => p.slice()) : v.vn.map(([x, y]) => { const [la, lo] = VN.vn2000ToWgs84(x, y, 0, v.lon0); return wgsVn(la, lo, lon0); });
     return v.wgs.map(([lo, la]) => wgsVn(la, lo, lon0));
   }
@@ -662,7 +669,7 @@
   // ======================================================================= giao diện: khối lượng
   function luaChonDem(sel, giu) {
     const ds = dsDem(), cu = giu || sel.value;
-    sel.innerHTML = ds.length ? ds.map((d) => `<option value="${e(d.id)}">${d.laTin ? "📍 " : ""}${e(d.ten)} (${d.laTin ? "điểm đo, " : ""}${cm(d.dem.gsd)}, KTT ${d.vn.lon0}°)</option>`).join("")
+    sel.innerHTML = ds.length ? ds.map((d) => `<option value="${e(d.id)}">${d.laTin ? "📍 " : ""}${e(d.ten)} (${d.laTin ? "điểm đo, " : ""}${cm(d.dem.gsd)}, ${tenHe(d.vn.lon0)})</option>`).join("")
       : `<option value="">— chưa có DEM: mở file DEM ở mục 📂 Lớp file hoặc dựng từ điểm đo bên dưới —</option>`;
     if (ds.some((d) => d.id === cu)) sel.value = cu;
   }
@@ -677,8 +684,8 @@
     if (!d) { selMuc.innerHTML = ""; return; }
     let dt = 0;
     const v = dsVung().find((x) => x.ma === selVung.value);
-    if (v) dt = dienTichGauss(vungVn(v, d.vn.lon0)).S;
-    else { const he = heDem(d); dt = he.a0 * d.muc[0].w * d.muc[0].h; }
+    try { if (v) dt = dienTichGauss(vungVn(v, d.vn.lon0)).S; } catch (_) { dt = 0; }   // vùng khác hệ (toạ độ giả định): báo khi bấm tính
+    if (!dt) { const he = heDem(d); dt = he.a0 * d.muc[0].w * d.muc[0].h; }
     const ms = cacMuc(d, dt), tu = mucTuDong(ms), cu = selMuc.value;
     selMuc.innerHTML = `<option value="tu">Tự chọn (${cm(ms[tu].o)} · ${soO(ms[tu].n)})</option>` +
       ms.map((m) => `<option value="${m.li}">${cm(m.o)} · ${soO(m.n)}${m.n > 2e7 ? " — rất chậm" : m.n > 6e6 ? " — chậm" : ""}</option>`).join("");
@@ -697,6 +704,7 @@
     const selDem = $(hai ? "tdg-truoc" : "tdg-dem"), selVung = $(hai ? "tdg-vung2" : "tdg-vung"), selMuc = $(hai ? "tdg-muc2" : "tdg-muc");
     const d = dsDem().find((x) => x.id === selDem.value);
     if (!d) { S.h.toast("Chưa có DEM — mở file DEM (.tif) ở mục 📂 Lớp file"); return; }
+    if (laGD(d.vn.lon0) || (hai && dsDem().some((x) => x.id === $("tdg-sau").value && laGD(x.vn.lon0)))) { S.h.toast(LOI_GD); return; }
     let d2 = null;
     if (hai) {
       d2 = dsDem().find((x) => x.id === $("tdg-sau").value);
@@ -1247,10 +1255,10 @@
     const lay = (A, T) => (chon ? T.from(chon, (i) => A[i]) : A);
     let Xs = lay(X, Float64Array), Ys = lay(Y, Float64Array);
     if (dao) [Xs, Ys] = [Ys, Xs];
-    if (!(Xs[0] >= 500000 && Xs[0] <= 2650000 && Ys[0] >= 330000 && Ys[0] <= 670000)) throw new Error("Toạ độ trong file không thuộc miền VN-2000 (X Bắc 500 000–2 650 000, Y Đông 330 000–670 000)");
+    const gd = !(Xs[0] >= 500000 && Xs[0] <= 2650000 && Ys[0] >= 330000 && Ys[0] <= 670000);   // ngoài miền VN-2000 → toạ độ giả định
     let Ms = null;
     if (M) { if (chon) { Ms = new Uint8Array(3 * chon.length); chon.forEach((i, k) => { Ms[3 * k] = M[3 * i]; Ms[3 * k + 1] = M[3 * i + 1]; Ms[3 * k + 2] = M[3 * i + 2]; }); } else Ms = M; }
-    return { X: Xs, Y: Ys, Z: lay(Z, Float64Array), M: Ms, n: chon ? chon.length : tong, tong, soDat, loi: [], ten };
+    return { X: Xs, Y: Ys, Z: lay(Z, Float64Array), M: Ms, n: chon ? chon.length : tong, tong, soDat, loi: [], ten, gd };
   }
   async function docTepDiem(file, matDat, td) {
     const ten = file.name;
@@ -1364,7 +1372,7 @@
     for (let i = 0; i < n; i++) { px[i] = (Y[i] - E0) / o; py[i] = (N0 - X[i]) / o; }
     const v = toTin(px, py, Z, dl.triangles, W, H, +canh || 0);
     td && td(0.85, "đang vẽ ảnh xem trước…"); await nhuong();
-    let anh = null; try { anh = anhXemTin(v, W, H, o, E0, N0, lon0, X, Y, M, n); } catch (_) { anh = null; }
+    let anh = null; if (!laGD(lon0)) try { anh = anhXemTin(v, W, H, o, E0, N0, lon0, X, Y, M, n); } catch (_) { anh = null; }
     // mức thô hơn (×2, ×4…) — tính nhanh vùng rộng
     const muc = [{ w: W, h: H, v, f: 1 }];
     while (muc[muc.length - 1].w > 512 || muc[muc.length - 1].h > 512) {
@@ -1383,7 +1391,7 @@
     const T = 256;
     const id = "tin" + ++S.tinSeq;
     return {
-      id, ten: p.ten, laTin: true, n, tong: p.tong, soDat: p.soDat, thua, o, zMin, zMax, Sb, bao, mau, canh: +canh || 0, nn, anh, xem: anh ? (anh.mau ? "mau" : "cao") : "an",
+      id, ten: p.ten, laTin: true, n, tong: p.tong, soDat: p.soDat, thua, o, zMin, zMax, Sb, bao, mau, khung: [nMin, eMin, nMax, eMax], canh: +canh || 0, nn, anh, xem: anh ? (anh.mau ? "mau" : "cao") : "an",
       dem: { gsd: o }, vn: { aff: [E0, o, 0, N0, 0, -o], crs: "vn2000", lon0 },
       muc: muc.map((m) => ({ w: m.w, h: m.h, fx: W / m.w, fy: H / m.h, tw: T, th: T, tiled: true })),
       async duyet(li, x0, y0, x1, y1, cb) {
@@ -1410,6 +1418,7 @@
     };
   }
   function veTin(d) {
+    if (laGD(d.vn.lon0)) return;
     const m = S.map, lon0 = d.vn.lon0, ll = ([X, Y]) => { const [la, lo] = VN.vn2000ToWgs84(X, Y, 0, lon0); return [lo, la]; };
     const ring = d.bao.map(ll); ring.push(ring[0]);
     const gj = { type: "FeatureCollection", features: [{ type: "Feature", properties: { k: "bao" }, geometry: { type: "LineString", coordinates: ring } }]
@@ -1434,30 +1443,31 @@
   function veDsTin() {
     const ul = $("tdg-tin-ds"); if (!ul) return;
     ul.innerHTML = S.tin.map((d) => `<li data-id="${d.id}"><b>📍 ${e(d.ten)}</b> — ${d.n.toLocaleString("vi-VN")} điểm${d.soDat ? " mặt đất (lớp 2)" : ""}${d.thua > 1 ? ` (lấy 1/${d.thua})` : ""},
-      ô ${cm(d.o)}, cos ${soChu(d.zMin, 2)} … ${soChu(d.zMax, 2)} m, bao lồi ${soChu(d.Sb, 0)} m², KTT ${d.vn.lon0}°
-      <span class="tdg-tin-nut">${d.anh ? `<button type="button" class="btn small ghost" data-tin-act="xem" title="Ảnh trên bản đồ: ${d.anh.mau ? "màu thật (RGB của điểm) → " : ""}màu độ cao → ẩn">${{ mau: "🎨", cao: "⛰", an: "🙈" }[d.xem]}</button>` : ""}<button type="button" class="btn small ghost" data-tin-act="zoom" title="Phóng tới">⤢</button><button type="button" class="btn small ghost" data-tin-act="xoa" title="Bỏ bề mặt này">✕</button></span></li>`).join("");
+      ô ${cm(d.o)}, cos ${soChu(d.zMin, 2)} … ${soChu(d.zMax, 2)} m, bao lồi ${soChu(d.Sb, 0)} m², ${laGD(d.vn.lon0) ? "<b>toạ độ giả định</b> (không hiện trên bản đồ)" : `KTT ${d.vn.lon0}°`}
+      <span class="tdg-tin-nut">${d.anh ? `<button type="button" class="btn small ghost" data-tin-act="xem" title="Ảnh trên bản đồ: ${d.anh.mau ? "màu thật (RGB của điểm) → " : ""}màu độ cao → ẩn">${{ mau: "🎨", cao: "⛰", an: "🙈" }[d.xem]}</button>` : ""}${laGD(d.vn.lon0) ? "" : `<button type="button" class="btn small ghost" data-tin-act="zoom" title="Phóng tới">⤢</button>`}<button type="button" class="btn small ghost" data-tin-act="xoa" title="Bỏ bề mặt này">✕</button></span></li>`).join("");
   }
   async function moTepDiem(file) {
     const td = tienDo($("tdg-tien"));
     try {
-      const lon0 = lon0Tep();
       td(0, `đang đọc ${file.name}…`);
       const p = await docTepDiem(file, $("tdg-tin-dat").checked, td);
+      const lon0 = p.gd ? GD : lon0Tep();
       const d = await dungBeMat(p, $("tdg-tin-o").value, $("tdg-tin-canh").value, lon0, td);
       S.tin.push(d); veTin(d); veDsTin(); lamMoiDs();
-      const xs = d.bao.map(([X, Y]) => { const [la, lo] = VN.vn2000ToWgs84(X, Y, 0, lon0); return [lo, la]; });
-      S.map.fitBounds([[Math.min(...xs.map((q) => q[0])), Math.min(...xs.map((q) => q[1]))], [Math.max(...xs.map((q) => q[0])), Math.max(...xs.map((q) => q[1]))]], { padding: 40, maxZoom: 19 });
+      const xs = p.gd ? null : d.bao.map(([X, Y]) => { const [la, lo] = VN.vn2000ToWgs84(X, Y, 0, lon0); return [lo, la]; });
+      if (xs) S.map.fitBounds([[Math.min(...xs.map((q) => q[0])), Math.min(...xs.map((q) => q[1]))], [Math.max(...xs.map((q) => q[0])), Math.max(...xs.map((q) => q[1]))]], { padding: 40, maxZoom: 19 });
       // chọn sẵn bề mặt vừa dựng + bao lồi của nó
       if (S.tab === "md") {
         // file đầu → hiện trạng; đã có hiện trạng → file mới làm hiện trạng, file cũ làm tham chiếu (mở chu kỳ 1 rồi chu kỳ 2)
         const cu = $("tdg-md-ht").value;
         $("tdg-md-ht").value = d.id;
         if (cu && cu !== d.id) $("tdg-md-tc").value = cu;
+        if (p.gd) $("tdg-md-vung").value = "khung:" + d.id;
       }
       const sel = $(S.tab === "hai" ? "tdg-sau" : "tdg-dem"); sel.value = d.id;
       const sv = $(S.tab === "hai" ? "tdg-vung2" : "tdg-vung"); if ([...sv.options].some((op) => op.value === "tin:" + d.id)) sv.value = "tin:" + d.id;
       if (S.tab === "hai") capNhatMuc($("tdg-truoc"), $("tdg-vung2"), $("tdg-muc2"), true); else capNhatMuc($("tdg-dem"), $("tdg-vung"), $("tdg-muc"));
-      S.h.toast(`Đã dựng bề mặt từ ${d.n.toLocaleString("vi-VN")} điểm${p.loi.length ? ` (bỏ ${p.loi.length} dòng không đọc được: ${p.loi.slice(0, 5).join(", ")}${p.loi.length > 5 ? "…" : ""})` : ""}`);
+      S.h.toast(`Đã dựng bề mặt từ ${d.n.toLocaleString("vi-VN")} điểm${p.loi.length ? ` (bỏ ${p.loi.length} dòng không đọc được: ${p.loi.slice(0, 5).join(", ")}${p.loi.length > 5 ? "…" : ""})` : ""}${p.gd ? " — toạ độ không thuộc miền VN-2000: coi là toạ độ giả định, chỉ tính ở thẻ ☁ Mây điểm, không hiện trên bản đồ" : ""}`);
     } catch (err) {
       S.h.toast("⚠ " + (err.message || err));
     } finally { $("tdg-tien").hidden = true; }
@@ -1573,7 +1583,7 @@
     const laN = (x) => x >= 500000 && x <= 2650000, laE = (x) => x >= 330000 && x <= 670000;
     if (laE(A[0]) && laN(B[0])) return { X: B, Y: A, Z, n, loi: [], dao: false };
     if (laN(A[0]) && laE(B[0])) return { X: A, Y: B, Z, n, loi: [], dao: true };
-    throw new Error("Toạ độ trong PLY không thuộc miền VN-2000 — có thể phần mềm đã dời gốc toạ độ (global shift) khi xuất; xuất lại với toạ độ gốc");
+    return { X: B, Y: A, Z, n, loi: [], dao: false, gd: true };   // toạ độ giả định (hoặc phần mềm đã dời gốc khi xuất)
   }
 
   // ======================================================================= LAZ (laz-perf, WebAssembly)
@@ -1635,6 +1645,7 @@
   async function tinhChuoi() {
     const ds = dsDem(), chon = (S.chuoi || []).filter((x) => x.chon).map((x) => ds.find((d) => d.id === x.id)).filter(Boolean);
     if (chon.length < 2) { S.h.toast("Chọn ít nhất 2 DEM / bề mặt (nên ≥ 3) theo thứ tự thời gian"); return; }
+    if (chon.some((d) => laGD(d.vn.lon0))) { S.h.toast(LOI_GD); return; }
     const kqEl = $("tdg-kq"), td = tienDo($("tdg-tien")), d0 = chon[0];
     let vn, ten;
     const sv = $("tdg-vung2").value;
@@ -1712,6 +1723,7 @@
   async function tinhMatCatTuyen() {
     const d = dsDem().find((x) => x.id === $("tdg-mc-dem").value);
     if (!d) { S.h.toast("Chưa có DEM / bề mặt"); return; }
+    if (laGD(d.vn.lon0)) { S.h.toast(LOI_GD); return; }
     const tu = dsTuyen().find((h) => "hv:" + h.id === $("tdg-mc-tuyen").value);
     if (!tu) { S.h.toast("Chọn tuyến (bấm 〰 Vẽ tuyến để vẽ trên bản đồ)"); return; }
     const kieu = $("tdg-mc-chuan").value, z0 = soVao($("tdg-mc-z0").value), kc = soVao($("tdg-mc-kc").value), W = soVao($("tdg-mc-rong").value);
@@ -1869,6 +1881,7 @@
   async function kiemTraDem() {
     const d = dsDem().find((x) => x.id === $("tdg-kt-dem").value);
     if (!d) { S.h.toast("Chưa có DEM / bề mặt"); return; }
+    if (laGD(d.vn.lon0)) { S.h.toast(LOI_GD); return; }
     const mcp = Number($("tdg-kt-kcd").value), lon0D = d.vn.lon0;
     let ds = [];
     if ($("tdg-kt-nguon").value === "kq") {
@@ -2193,26 +2206,26 @@
       const { pts } = VN.aplasVungEN(x.p);
       if (pts.length < 3) continue;
       const vn = pts.map(([E, N]) => [N, E]);
-      if (!(vn[0][0] >= 500000 && vn[0][0] <= 2650000 && vn[0][1] >= 330000 && vn[0][1] <= 670000)) throw new Error(`${ten} › ${x.ten}: toạ độ không thuộc miền VN-2000 (Bắc 500 000–2 650 000, Đông 330 000–670 000)`);
-      const v = { ma: "vb:" + ++S.vbSeq, ten: ds.length > 1 ? `${ten} › ${x.ten}` : ten, en: pts, vn, lon0: L, nhom, tep: goc };
+      const gd = !(vn[0][0] >= 500000 && vn[0][0] <= 2650000 && vn[0][1] >= 330000 && vn[0][1] <= 670000);   // ngoài miền VN-2000 → toạ độ giả định
+      const v = { ma: "vb:" + ++S.vbSeq, ten: ds.length > 1 ? `${ten} › ${x.ten}` : ten, en: pts, vn, lon0: gd ? GD : L, nhom, tep: goc };
       S.vungBao.push(v); moi.push(v);
     }
     if (!moi.length) throw new Error(`${ten}: không thấy vùng bao nào (cần ≥ 3 dòng có 2 cột số x, y)`);
     veVungBao(); lamMoiDs();
     const sel = $("tdg-md-vung"); sel.value = moi.length > 1 ? "vbf:" + nhom : moi[0].ma;
-    const ll = moi.flatMap((v) => v.vn.map(([X, Y]) => { const [la, lo] = VN.vn2000ToWgs84(X, Y, 0, v.lon0); return [lo, la]; }));
-    S.map.fitBounds([[Math.min(...ll.map((q) => q[0])), Math.min(...ll.map((q) => q[1]))], [Math.max(...ll.map((q) => q[0])), Math.max(...ll.map((q) => q[1]))]], { padding: 40, maxZoom: 19 });
-    S.h.toast(`Đã nhập ${moi.length} vùng bao từ ${ten} (KTT ${L}°)`);
+    const ll = moi.filter((v) => !laGD(v.lon0)).flatMap((v) => v.vn.map(([X, Y]) => { const [la, lo] = VN.vn2000ToWgs84(X, Y, 0, v.lon0); return [lo, la]; }));
+    if (ll.length) S.map.fitBounds([[Math.min(...ll.map((q) => q[0])), Math.min(...ll.map((q) => q[1]))], [Math.max(...ll.map((q) => q[0])), Math.max(...ll.map((q) => q[1]))]], { padding: 40, maxZoom: 19 });
+    S.h.toast(`Đã nhập ${moi.length} vùng bao từ ${ten} (${tenHe(moi[0].lon0)})`);
   }
   function veVungBao() {
-    const m = S.map, f = S.vungBao.map((v) => {
+    const m = S.map, f = S.vungBao.filter((v) => !laGD(v.lon0)).map((v) => {
       const ring = v.vn.map(([X, Y]) => { const [la, lo] = VN.vn2000ToWgs84(X, Y, 0, v.lon0); return [lo, la]; }); ring.push(ring[0]);
       return { type: "Feature", properties: { ma: v.ma }, geometry: { type: "LineString", coordinates: ring } };
     });
     datGeo("tdg-vb", { type: "FeatureCollection", features: f }, [{ id: "tdg-vb", type: "line", source: "tdg-vb", paint: { "line-color": "#ff6d00", "line-width": 2.2, "line-dasharray": [3, 1.5] } }]);
     const ul = $("tdg-md-vb-ds");
-    if (ul) ul.innerHTML = S.vungBao.map((v) => `<li data-ma="${e(v.ma)}"><span>📄 ${e(v.ten)} — ${v.en.length} đỉnh, ${soChu(VN.aplasDienTich(v.en).S, 2)} m², KTT ${v.lon0}°</span>
-      <span class="tdg-tin-nut"><button type="button" class="btn small ghost" data-vb-act="zoom" title="Phóng tới">⤢</button><button type="button" class="btn small ghost" data-vb-act="xoa" title="Bỏ vùng bao này">✕</button></span></li>`).join("");
+    if (ul) ul.innerHTML = S.vungBao.map((v) => `<li data-ma="${e(v.ma)}"><span>📄 ${e(v.ten)} — ${v.en.length} đỉnh, ${soChu(VN.aplasDienTich(v.en).S, 2)} m², ${tenHe(v.lon0)}</span>
+      <span class="tdg-tin-nut">${laGD(v.lon0) ? "" : `<button type="button" class="btn small ghost" data-vb-act="zoom" title="Phóng tới">⤢</button>`}<button type="button" class="btn small ghost" data-vb-act="xoa" title="Bỏ vùng bao này">✕</button></span></li>`).join("");
   }
   // các vùng chọn được ở thẻ ☁ (thêm "tất cả vùng của một file")
   function luaChonVungMd() {
@@ -2244,6 +2257,7 @@
     const z0 = laCo ? soVao($("tdg-md-z0").value) : NaN;
     if (laCo && !isFinite(z0)) { S.h.toast("Nhập cao trình tham chiếu"); return; }
     if (!laCo && !tc) { S.h.toast("Chọn đám mây điểm tham chiếu (chu kỳ trước)"); return; }
+    if (tc && tc.vn.lon0 !== ht.vn.lon0 && (laGD(tc.vn.lon0) || laGD(ht.vn.lon0))) { S.h.toast("Hiện trạng và tham chiếu phải cùng hệ toạ độ (một bên là toạ độ giả định)"); return; }
     const D = soVao($("tdg-md-d").value), fft = Number($("tdg-md-fft").value);
     if (!(D > 0)) { S.h.toast("Cạnh ô lưới D phải > 0"); return; }
     const sv = $("tdg-md-vung").value, L = ht.vn.lon0;
@@ -2282,7 +2296,8 @@
       donBanDo("md");
       S.md = { kqs: kqs.filter((r) => !r.boQua), boQua: kqs.filter((r) => r.boQua), ht, tc, z0, D, fft, L, giay: (performance.now() - t0) / 1000 };
       if (!S.md.kqs.length) throw new Error("Vùng bao nhỏ hơn một ô lưới (diện tích ≤ D²) — giảm D");
-      veMdBanDo(true); hienMd(); cuonToiKq();
+      if (!laGD(L)) veMdBanDo(true);
+      hienMd(); cuonToiKq();
     } catch (err) {
       kqEl.innerHTML = `<p class="tdg-loi">⚠ ${e(err.message || err)}</p>`;
     } finally { $("tdg-md-tinh").disabled = false; $("tdg-tien").hidden = true; }
@@ -2294,7 +2309,7 @@
     const dong = [
       ["Hiện trạng Z<sub>ht</sub>", `${e(m.ht.ten)} — ${m.ht.nn ? `nội suy lân cận tự nhiên (Sibson) từ ${m.ht.n.toLocaleString("vi-VN")} điểm` : "DEM, nội suy song tuyến"}`],
       ["Tham chiếu Z<sub>tc</sub>", m.tc ? `${e(m.tc.ten)} — ${m.tc.nn ? `lân cận tự nhiên, ${m.tc.n.toLocaleString("vi-VN")} điểm` : "DEM, song tuyến"}` : `cao trình cố định ${soChu(m.z0, 3)} m`],
-      ["Lưới ô", `cạnh D = ${soChu(m.D, 2)} m, phủ vùng bao mở rộng D mỗi phía · độ cao lấy tại trọng tâm phần ô trong vùng bao · VN-2000 KTT ${m.L}° · làm tròn ${m.fft} số lẻ`],
+      ["Lưới ô", `cạnh D = ${soChu(m.D, 2)} m, phủ vùng bao mở rộng D mỗi phía · độ cao lấy tại trọng tâm phần ô trong vùng bao · ${laGD(m.L) ? "toạ độ giả định (không hiện trên bản đồ)" : `VN-2000 KTT ${m.L}°`} · làm tròn ${m.fft} số lẻ`],
     ];
     if (!nhieu) dong.push(
       ["Vùng bao", `${e(r0.ten)}`],
@@ -2314,14 +2329,15 @@
       `Z(x) = \\sum_k \\lambda_k\\, z_k,\\qquad \\lambda_k = \\frac{A_k}{\\sum_j A_j}\\ \\text{(lân cận tự nhiên Sibson — }A_k\\text{: phần ô Voronoi của điểm }k\\text{ bị chiếm)}`,
       `\\delta_S = \\frac{\\sum S_i - S_{\\text{vùng bao}}}{S_{\\text{vùng bao}}} \\cdot 100\\%`];
     const MAX = 400, hang = r0.hang.slice(0, MAX);
-    kqEl.innerHTML = `<h3>☁ Khối lượng từ đám mây điểm — thuật toán ApLAS</h3>${bang(dong)}${bangVung}
+    kqEl.innerHTML = `<h3>☁ Khối lượng từ đám mây điểm — thuật toán ApLAS</h3>${bang(dong)}${bangVung}${kiemTraMauHtml(m)}
+      ${laGD(m.L) ? `<canvas id="tdg-md-cv" class="tdg-bd-cv" aria-label="Ô lưới tô theo ΔZ (toạ độ giả định)"></canvas><p class="muted small">Toạ độ giả định — ô lưới tô theo ΔZ (đỏ dương, xanh âm), viền đỏ là vùng bao.</p>` : ""}
       ${m.boQua.length ? `<p class="tdg-canh small">Bỏ qua (vùng bao ≤ D²): ${m.boQua.map((r) => e(r.ten)).join(", ")}</p>` : ""}
       <p class="muted small">ΔZ = Z<sub>ht</sub> − Z<sub>tc</sub>. Hai lần đo (Z<sub>ht</sub> lần sau, Z<sub>tc</sub> lần trước): <b>Đắp (âm)</b> là khối lượng bị hạ thấp — đã khai thác; <b>Đào (dương)</b> là phần bồi thêm.
         So với cao trình thiết kế: Đào là phần cao hơn cao trình phải đào đi, Đắp là phần thấp hơn phải đắp.</p>
       <div class="tdg-nut"><button type="button" class="btn small" data-md-act="xlsx" title="Bảng 9 cột như ApLAS: X tâm ô, Y tâm ô, Zht, Ztc, ΔZ, S, V, hàng, cột — mỗi vùng bao một sheet">⬇ Excel (ApLAS)</button>
         <button type="button" class="btn small" data-md-act="dxf" title="Bản vẽ ô lưới như ApLAS: lớp V1_region, V1_Cell, V1_Volume — toạ độ x = Đông, y = Bắc">⬇ DXF (ApLAS)</button>
         <button type="button" class="btn small" data-md-act="csv">⬇ CSV</button>
-        <button type="button" class="btn small" data-md-act="phong">⤢ Phóng tới</button></div>
+        ${laGD(m.L) ? "" : `<button type="button" class="btn small" data-md-act="phong">⤢ Phóng tới</button>`}</div>
       <details class="tdg-ct-hop"><summary>Công thức</summary>${ct.map((t) => `<div class="ct" data-tex="${e(t)}"></div>`).join("")}
         <p class="muted small">Thuật toán: mã nguồn hàm tính khối lượng của ApLAS 2025 (TS. Trần Trung Anh, ĐH Mỏ - Địa chất) — MATLAB <i>scatteredInterpolant(…, 'natural', 'nearest')</i>, <i>polyshape</i> / <i>intersect</i> / <i>centroid</i>.
           Ngoài bao lồi các điểm: lấy độ cao điểm gần nhất. Điểm trùng toạ độ: Z trung bình.</p></details>
@@ -2329,12 +2345,149 @@
       ${hang.map((h) => `<tr data-md-o="${h[9]}"><td>${VN.aplasNhan(h[7], h[8])}</td><td>${f(h[2])}</td><td>${f(h[3])}</td><td>${f(h[4])}</td><td>${f(h[5])}</td><td class="tdg-k-${h[6] >= 0 ? "dao" : "dap"}">${f(h[6])}</td></tr>`).join("")}
       </tbody></table>${r0.hang.length > MAX ? `<p class="muted small">… còn ${(r0.hang.length - MAX).toLocaleString("vi-VN")} ô — xem đủ trong file Excel.</p>` : ""}`;
     veCongThuc(kqEl);
+    if (laGD(m.L)) veXemMd($("tdg-md-cv"));
     kqEl.onclick = (ev) => {
       const b = ev.target.closest("[data-md-act]");
       if (b) { xuatMd(b.dataset.mdAct); return; }
       const tr = ev.target.closest("tr[data-md-o]");
       if (tr) { const c = S.mdO && S.mdO.get(r0.so + ":" + tr.dataset.mdO); if (c) { S.map.flyTo({ center: c.ll, zoom: Math.max(S.map.getZoom(), Math.min(21, Math.log2((78271.517 * Math.cos((c.ll[1] * Math.PI) / 180) * 60) / c.D))) }); moPopupMd(c, c.ll); cuonToiBanDo(); } }
     };
+  }
+  // ======================================================================= 🧪 Kiểm tra thuật toán bằng hình mẫu
+  // Hình biết trước V (cục gạch, bán cầu, chỏm cầu, nón) → 2 đám mây điểm mặt trên / mặt dưới → tính V′ bằng đúng
+  // tinhAplas → so V′ với V (như kiểm tra tổng 3 góc tam giác = 180°). Hoặc khớp mặt cầu từ đám mây điểm thật (Cau2.las).
+  function docMau() {
+    const loai = $("tdg-mau-loai").value, g = (id) => soVao($(id).value);
+    return { loai, a: g("tdg-mau-a"), b: g("tdg-mau-b"), c: g("tdg-mau-c"), g: g("tdg-mau-g") || 0, R: g("tdg-mau-r"), h: g("tdg-mau-h"), s: g("tdg-mau-s"), z0: g("tdg-mau-z0") || 0 };
+  }
+  function hienOMau() {
+    const loai = $("tdg-mau-loai").value;
+    for (const el of document.querySelectorAll("#tdg-mau [data-mau]")) el.hidden = !el.dataset.mau.split(" ").includes(loai);
+  }
+  async function taoMau() {
+    const p = docMau(), td = tienDo($("tdg-tien")), nut = $("tdg-mau-tao");
+    if (!(p.s > 0)) { S.h.toast("Nhập khoảng cách điểm > 0"); return; }
+    S.h.store.set("tdgMau", JSON.stringify({ loai: p.loai, a: $("tdg-mau-a").value, b: $("tdg-mau-b").value, c: $("tdg-mau-c").value, g: $("tdg-mau-g").value, R: $("tdg-mau-r").value, h: $("tdg-mau-h").value, s: $("tdg-mau-s").value, z0: $("tdg-mau-z0").value }));
+    // đặt hình ở tâm bản đồ (VN-2000 theo KTT đang chọn) để xem được trên bản đồ; ngoài miền VN-2000 thì toạ độ giả định quanh gốc 0
+    let L = lon0Tep(), E0 = 0, N0 = 0;
+    try {
+      const c = S.map.getCenter(), [X, Y] = wgsVn(c.lat, c.lng, L);
+      if (X >= 500000 && X <= 2650000 && Y >= 330000 && Y <= 670000) { E0 = Math.round(Y); N0 = Math.round(X); } else L = GD;
+    } catch (_) { L = GD; }
+    nut.disabled = true;
+    try {
+      const m = VN.aplasMauHinh(p.loai, { ...p, E0, N0 });
+      td(0.05, `${m.ten}: dựng mặt trên (${m.so.toLocaleString("vi-VN")} điểm)…`); await nhuong();
+      const mat = async (o, ten) => dungBeMat({ X: o.N, Y: o.E, Z: o.Z, M: null, n: o.E.length, tong: o.E.length, soDat: 0, ten, loi: [] }, "", 0, L, td);
+      const tren = await mat(m.tren, `🧪 ${m.ten} — mặt trên`);
+      td(0.5, `${m.ten}: dựng mặt dưới…`); await nhuong();
+      const duoi = await mat(m.duoi, `🧪 ${m.ten} — mặt dưới`);
+      S.tin.push(tren, duoi); veTin(tren); veTin(duoi); veDsTin();
+      const nhom = "f" + ++S.vbSeq, v = { ma: "vb:" + ++S.vbSeq, ten: `🧪 ${m.ten} — vùng bao`, en: m.vung, vn: m.vung.map(([E, N]) => [N, E]), lon0: L, nhom, tep: "hinh_mau_" + p.loai };
+      S.vungBao.push(v); veVungBao();
+      S.mau.set(tren.id, { ...m, tcId: duoi.id, vbMa: v.ma, L });
+      lamMoiDs();
+      $("tdg-md-ht").value = tren.id; $("tdg-md-loai").value = "dem"; $("tdg-md-loai").dispatchEvent(new Event("change"));
+      $("tdg-md-tc").value = duoi.id; $("tdg-md-vung").value = v.ma;
+      if (!laGD(L)) {
+        const ll = m.vung.map(([E, N]) => { const [la, lo] = VN.vn2000ToWgs84(N, E, 0, L); return [lo, la]; });
+        S.map.fitBounds([[Math.min(...ll.map((q) => q[0])), Math.min(...ll.map((q) => q[1]))], [Math.max(...ll.map((q) => q[0])), Math.max(...ll.map((q) => q[1]))]], { padding: 40, maxZoom: 21 });
+      }
+      veTtMau(tren.id);
+      $("tdg-tien").hidden = true;
+      await tinhAplas();
+    } catch (err) { S.h.toast("⚠ " + (err.message || err)); $("tdg-tien").hidden = true; }
+    finally { nut.disabled = false; }
+  }
+  // thông tin hình mẫu / mặt cầu khớp được + nút tải dữ liệu thử (để chạy thử cả ở ApLAS, CloudCompare, Global Mapper)
+  function veTtMau(id) {
+    const mu = S.mau.get(id), el = $("tdg-mau-tt"); if (!el) return;
+    if (!mu) { el.innerHTML = ""; return; }
+    if (mu.cau) {
+      const c = mu.cau;
+      el.innerHTML = `<p>◯ <b>${e(mu.ten)}</b> — khớp từ ${c.nCau.toLocaleString("vi-VN")} điểm nhô lên khỏi mặt nền (${c.nNen.toLocaleString("vi-VN")} điểm mặt nền):
+        tâm Đông ${soChu(c.E, 4)}, Bắc ${soChu(c.N, 4)}, Z<sub>tâm</sub> ${soChu(c.Zc, 4)} m · <b>R = ${soChu(c.R, 4)} m</b> · mặt nền z = ${soChu(c.zNen, 3)} m ·
+        chỏm cao h = ${soChu(c.h, 4)} m, bán kính chân a = ${soChu(c.a, 4)} m · độ lệch điểm so với mặt cầu: trung phương ${soChu(c.rms, 4)} m, lớn nhất ${soChu(c.max, 4)} m ·
+        <b>V = ${soChu(c.V, 2)} m³</b>${c.banCau ? ` (bán cầu: ½ · 4/3 · πR³)` : ""}. Vùng bao “◯ vòng tròn bao chân cầu” đã chọn sẵn — chọn tham chiếu, D rồi bấm Tính.</p>`;
+      return;
+    }
+    el.innerHTML = `<p>🧪 <b>${e(mu.ten)}</b> — mặt trên ${mu.tren.E.length.toLocaleString("vi-VN")} điểm, mặt dưới ${mu.duoi.E.length.toLocaleString("vi-VN")} điểm, cách ${soChu(docMau().s, 2)} m;
+      ${laGD(mu.L) ? "toạ độ giả định" : `đặt ở tâm bản đồ, VN-2000 KTT ${mu.L}°`}. <b>V đáp án = ${soChu(mu.V, 4)} m³</b>.</p>
+      <div class="tdg-nut"><button type="button" class="btn small" data-mau-tai="tren">⬇ LAS mặt trên</button><button type="button" class="btn small" data-mau-tai="duoi">⬇ LAS mặt dưới</button>
+        <button type="button" class="btn small" data-mau-tai="vung">⬇ Vùng bao .xlsx</button></div>
+      <p class="muted small">Ba file này dùng để chạy thử cùng hình mẫu ở ApLAS / CloudCompare / Global Mapper.</p>`;
+    el.onclick = (ev) => {
+      const b = ev.target.closest("[data-mau-tai]"); if (!b) return;
+      const k = b.dataset.mauTai, goc = "hinh_mau_" + mu.loai;
+      if (k === "vung") { taiXuong(new Blob([VN.xlsxGhi([{ ten: "Sheet1", hang: mu.vung.map(([E, N]) => [E, N]) }])], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), goc + "_vung_bao.xlsx"); return; }
+      const o = mu[k];
+      taiXuong(new Blob([VN.bdLas({ X: o.E, Y: o.N, Z: o.Z, NG: new Uint8Array(o.E.length) }, { lon0: laGD(mu.L) ? null : mu.L, phanMem: "Hinh mau kiem tra" })], { type: "application/octet-stream" }), `${goc}_${k === "tren" ? "mat_tren" : "mat_duoi"}.las`);
+    };
+  }
+  // khớp mặt cầu từ đám mây điểm hiện trạng (vd Cau2.las: bán cầu R = 200 m trên mặt nền z = 3 m)
+  function khopCau() {
+    const ht = dsDem().find((d) => d.id === $("tdg-md-ht").value);
+    if (!ht || !ht.nn) { S.h.toast("Chọn đám mây điểm hiện trạng (mở .las ở 📂 Mở .las…)"); return; }
+    try {
+      const nn = ht.nn, n = nn.n, E = new Float64Array(n), N = new Float64Array(n);
+      for (let i = 0; i < n; i++) { E[i] = nn.co[2 * i] + nn.E0; N[i] = nn.co[2 * i + 1] + nn.N0; }
+      const c = VN.aplasCauKhop(E, N, nn.z), D = soVao($("tdg-md-d").value) || 1;
+      // vùng bao: vòng tròn bao chân cầu + lề (nội suy quanh chân cầu dốc đứng cần vài khoảng cách điểm)
+      const le = Math.max(0.05 * c.a, 3 * c.kc, 2 * D), poly = VN.aplasVongTron(c.E, c.N, c.a + le, 360);
+      const nhom = "f" + ++S.vbSeq, v = { ma: "vb:" + ++S.vbSeq, ten: `◯ Vòng tròn bao chân cầu (a ${soChu(c.a, 2)} + lề ${soChu(le, 2)} m) — ${ht.ten}`, en: poly, vn: poly.map(([x, y]) => [y, x]), lon0: ht.vn.lon0, nhom, tep: ht.ten.replace(/\.[^.]+$/, "") };
+      S.vungBao.push(v); veVungBao();
+      S.mau.set(ht.id, { loai: "cau", ten: c.banCau ? "Bán cầu (khớp từ đám mây điểm)" : "Chỏm cầu (khớp từ đám mây điểm)", V: c.V, zNen: c.zNen, chan: { kieu: "tron", E: c.E, N: c.N, a: c.a }, cau: c, tcId: null, L: ht.vn.lon0,
+        ct: c.banCau ? `V = \\tfrac{1}{2}\\cdot\\tfrac{4}{3}\\pi R^3 = \\tfrac{2}{3}\\pi \\cdot ${tx(c.R, 4)}^3` : `V = \\frac{\\pi h^2 (3R - h)}{3},\\quad R = ${tx(c.R, 4)},\\ h = ${tx(c.h, 4)}` });
+      lamMoiDs(); $("tdg-md-vung").value = v.ma;
+      if ($("tdg-md-loai").value === "co" && !$("tdg-md-z0").value) $("tdg-md-z0").value = "0";
+      veTtMau(ht.id);
+      S.h.toast(`Khớp mặt cầu: R = ${soChu(c.R, 3)} m, mặt nền z = ${soChu(c.zNen, 3)} m — bấm Tính khối lượng để đối chiếu`);
+    } catch (err) { S.h.toast("⚠ " + (err.message || err)); }
+  }
+  // phần "🧪 Kiểm tra thuật toán" trong kết quả: V đáp án ↔ V′ tính được
+  function kiemTraMauHtml(m) {
+    const mu = S.mau.get(m.ht.id); if (!mu) return "";
+    const zRef = m.tc ? (m.tc.id === mu.tcId ? mu.zNen : NaN) : m.z0;
+    const f = (x, k = 4) => soChu(x, k), dong = [], ct = [mu.ct];
+    for (const r of m.kqs) {
+      const da = VN.aplasDapAn(mu, r.poly, zRef), ten = m.kqs.length > 1 ? `Volume${r.so}: ` : "";
+      if (!da.ok) { dong.push([`${ten}Đáp án`, `<span class="tdg-canh">${e(da.ly)}</span>`]); continue; }
+      const nen = mu.chan.kieu === "tron" && Math.abs(mu.zNen - zRef) > 1e-9;
+      const dV = r.V - da.V, dt = da.V ? (dV / da.V) * 100 : NaN, tuyet = Math.abs(dV) <= 1e-6 * Math.max(1, Math.abs(da.V));
+      dong.push([`${ten}V hình (công thức)`, `${f(mu.V)} m³`]);
+      if (nen) dong.push([`${ten}Phần mặt nền (z<sub>nền</sub> − z<sub>tc</sub>)·S<sub>vùng</sub>`, `(${f(mu.zNen, 3)} − ${f(zRef, 3)}) × ${f(da.S)} = ${f((mu.zNen - zRef) * da.S)} m³`]);
+      if (mu.chan.kieu === "nhat" && Math.abs(mu.zTop - zRef - (mu.zTop - mu.zNen)) > 1e-9) dong.push([`${ten}Theo vùng bao`, `(z<sub>mặt trên</sub> − z<sub>tc</sub>)·S<sub>vùng</sub> = (${f(mu.zTop, 3)} − ${f(zRef, 3)}) × ${f(da.S)}`]);
+      dong.push([`${ten}<b>V đáp án</b>`, `<b>${f(da.V)}</b> m³`],
+        [`${ten}<b>V′ tính (ApLAS)</b>`, `<b>${f(r.V)}</b> m³`],
+        [`${ten}Chênh V′ − V`, `${f(dV)} m³ · <b>δ = ${tuyet ? "0" : soChu(dt, 4)} %</b>`, tuyet || Math.abs(dt) <= 0.1 ? "tdg-dat" : "tdg-canh"]);
+      if (r.min) { const vm = r.min.dao - r.min.dap; dong.push([`${ten}Đối chiếu lưới mịn (TIN tuyến tính)`, `${f(vm, 2)} m³ · δ = ${soChu(((vm - da.V) / da.V) * 100, 4)} %`]); }
+      if (mu.chan.kieu === "tron" && da.le < 2 * (mu.cau ? mu.cau.kc : docMau().s) - 1e-6) dong.push([`${ten}Lưu ý`, `<span class="tdg-canh">vùng bao chỉ cách chân hình ${f(da.le, 2)} m (< 2 khoảng cách điểm) — nội suy quanh chân dốc đứng bị cắt bớt, δ lớn hơn thực tế</span>`]);
+      dong.push([`${ten}Kết luận`, tuyet ? "✓ <b>Khớp tuyệt đối</b> — thuật toán (lưới ô, cắt ô theo vùng bao, V = ΔZ·S) đúng, như tổng 3 góc tam giác = 180°"
+        : Math.abs(dt) <= 0.1 ? `✓ <b>Đạt</b> — sai số ${soChu(Math.abs(dt), 4)} % do nội suy mặt cong từ điểm rời rạc (không phải do công thức); điểm dày hơn / ô nhỏ hơn thì δ giảm`
+          : Math.abs(dt) <= 1 ? `⚠ Sai số ${soChu(Math.abs(dt), 3)} % — tăng mật độ điểm hoặc giảm D` : `✗ Sai số ${soChu(Math.abs(dt), 3)} % — kiểm tra lại vùng bao, tham chiếu`]);
+    }
+    if (!(zRef === zRef)) dong.push(["Đáp án", `<span class="tdg-canh">Tham chiếu không phải mặt nền đã biết — chọn ${mu.tcId ? "mặt dưới của hình mẫu" : "cao trình cố định"} để có đáp án</span>`]);
+    ct.push(mu.chan.kieu === "tron" ? `V_{\\text{đáp án}} = V_{\\text{hình}} + \\left(z_{\\text{nền}} - z_{tc}\\right) S_{\\text{vùng bao}}` : `V_{\\text{đáp án}} = \\left(z_{\\text{mặt trên}} - z_{tc}\\right) S_{\\text{vùng bao}}`,
+      `\\delta = \\frac{V' - V_{\\text{đáp án}}}{V_{\\text{đáp án}}} \\cdot 100\\%`);
+    if (mu.cau) ct.push(`\\min_{E_c, N_c, Z_c, R} \\sum_i \\left(d_i - R\\right)^2`, `d_i = \\sqrt{(E_i - E_c)^2 + (N_i - N_c)^2 + (Z_i - Z_c)^2}`);
+    return `<h4>🧪 Kiểm tra thuật toán — ${e(mu.ten)}</h4>${bang(dong)}
+      <details class="tdg-ct-hop" open><summary>Công thức đáp án</summary>${ct.map((t) => `<div class="ct" data-tex="${e(t)}"></div>`).join("")}
+        <p class="muted small">Hình cầu: V = 4/3·πR³, S = 4πR², d = 2R; bán cầu lấy một nửa. Chỏm cầu cao h: V = πh²(3R − h)/3. ${mu.cau ? "Mặt cầu khớp bằng bình phương nhỏ nhất (đại số Kåsa rồi hình học Gauss–Newton) qua các điểm nhô lên khỏi mặt nền; mặt nền = độ cao gặp nhiều nhất." : ""}</p></details>`;
+  }
+  // xem nhanh ô lưới khi toạ độ giả định (không có bản đồ)
+  function veXemMd(cv) {
+    const m = S.md; if (!cv || !m) return;
+    const W = cv.clientWidth || 360, H = Math.round(W * 0.75), dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px";
+    const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, vmax = 0;
+    for (const r of m.kqs) { for (const [x, y] of r.poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } for (const h of r.hang) vmax = Math.max(vmax, Math.abs(h[4])); }
+    const k = Math.min((W - 16) / (x1 - x0 || 1), (H - 16) / (y1 - y0 || 1)), X = (x) => 8 + (x - x0) * k, Y = (y) => H - 8 - (y - y0) * k;
+    for (const r of m.kqs) {
+      const d = Math.max(1, r.D * k);
+      for (const h of r.hang) { const t = Math.min(1, Math.abs(h[4]) / (vmax || 1)); g.fillStyle = h[4] >= 0 ? `rgba(229,57,53,${0.1 + 0.8 * t})` : `rgba(30,136,229,${0.1 + 0.8 * t})`; g.fillRect(X(h[0]) - d / 2, Y(h[1]) - d / 2, d, d); }
+      g.strokeStyle = "#d50000"; g.lineWidth = 1.5; g.beginPath(); r.poly.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)))); g.closePath(); g.stroke();
+    }
   }
   function tenTepMd() { const m = S.md, r = m.kqs[0]; return (r.tep || (r.ten || "vung_bao").replace(/[\\/:*?"<>|›]+/g, "_").trim() || "vung_bao") + "_volume"; }
   function xuatMd(loai) {
@@ -2512,7 +2665,7 @@
   function matDoBd() {
     const b = S.bd, r = b.kq, sv = $("tdg-bd-vung").value;
     let vung = null;
-    if (sv && b.laVn) { const v = dsVung().find((x) => x.ma === sv); if (v) vung = vungVn(v, b.lon0).map(([X, Y]) => [Y, X]); }
+    if (sv && b.laVn) { const v = dsVung().find((x) => x.ma === sv); if (v && !laGD(v.lon0)) vung = vungVn(v, b.lon0).map(([X, Y]) => [Y, X]); }
     try { return VN.bdMatDo(r.diem.map((p) => [p.x, p.y]), r.dm.map((o) => o.d), b.tyLe, vung); } catch (err) { return { loi: err.message }; }
   }
   // sau khi gán tay / nhận gợi ý: lấy lại điểm, đếm lại
@@ -2633,7 +2786,7 @@
     const b = S.bd, r = b.kq, td = tienDo($("tdg-tien"));
     try {
       const p = { X: r.Y, Y: r.X, Z: r.Z, M: null, n: r.X.length, tong: r.X.length, soDat: 0, ten: `${b.goc} (bình đồ)`, loi: [] };
-      const d = await dungBeMat(p, $("tdg-tin-o").value, 0, b.lon0, td);
+      const d = await dungBeMat(p, $("tdg-tin-o").value, 0, b.laVn ? b.lon0 : GD, td);
       S.tin.push(d); veTin(d); veDsTin(); lamMoiDs();
       S.h.toast(`Đã dựng bề mặt "${d.ten}" từ ${d.n.toLocaleString("vi-VN")} điểm — có trong danh sách DEM / bề mặt của các thẻ ⛏ ⇄ ✂ ☁`);
     } catch (err) { S.h.toast("⚠ " + (err.message || err)); } finally { $("tdg-tien").hidden = true; }
@@ -2883,6 +3036,11 @@
       cuonToiBanDo();
     });
     $("tdg-md-tinh").addEventListener("click", tinhAplas);
+    try { const m = JSON.parse(S.h.store.get("tdgMau", "{}")) || {}; for (const [k, id] of [["loai", "tdg-mau-loai"], ["a", "tdg-mau-a"], ["b", "tdg-mau-b"], ["c", "tdg-mau-c"], ["g", "tdg-mau-g"], ["R", "tdg-mau-r"], ["h", "tdg-mau-h"], ["s", "tdg-mau-s"], ["z0", "tdg-mau-z0"]]) if (m[k] != null && m[k] !== "") $(id).value = m[k]; } catch (_) { /* bỏ qua */ }
+    $("tdg-mau-loai").addEventListener("change", hienOMau); hienOMau();
+    $("tdg-mau-tao").addEventListener("click", taoMau);
+    $("tdg-mau-cau").addEventListener("click", khopCau);
+    $("tdg-md-ht").addEventListener("change", () => veTtMau($("tdg-md-ht").value));
     // 🗺 bình đồ AutoCAD
     try { const m = JSON.parse(S.h.store.get("tdgBd", "{}")) || {}; if (m.buoc) $("tdg-bd-buoc").value = m.buoc; if (m.dinh === false) $("tdg-bd-dinh").checked = false; if (m.le === false) $("tdg-bd-le").checked = false; } catch (_) { /* bỏ qua */ }
     $("tdg-bd-mo").addEventListener("click", () => $("tdg-bd-tep").click());

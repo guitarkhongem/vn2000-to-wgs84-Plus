@@ -659,6 +659,29 @@ sai lệch diện tích (ΣS − S vùng bao)/S vùng bao. Với hai lần đo: 
 - Dòng **Đối chiếu**: cùng vùng bao tính bằng lưới mịn của ứng dụng (lưới tam giác, nội suy tuyến tính, ô có tâm trong vùng) — để thấy mức chênh do cách nội suy và cỡ ô.
 - Kiểm chứng với bộ dữ liệu mẫu ApLAS (2 chu kỳ LAS, vùng bao 9 đỉnh, D = 5 m): 1 239 / 1 239 ô trùng bảng kết quả ApLAS (lệch < 0,0000001 m),
   tổng −58 162,07 m³, đào 392,96 m³, đắp −58 555,03 m³; file DXF xuất ra giống hệt file của ApLAS.
+- **Toạ độ giả định**: file điểm / vùng bao có toạ độ ngoài miền VN-2000 (file kiểm tra, toạ độ cục bộ) vẫn mở được — chỉ tính ở thẻ ☁, không hiện trên bản đồ
+  (kết quả có hình xem nhanh các ô); vùng bao chọn *⬡ Bao lồi* / *▭ Khung chữ nhật bao điểm đo* của chính đám mây điểm, hoặc file vùng bao cùng hệ.
+
+**🧪 Kiểm tra thuật toán bằng hình mẫu** (trong thẻ ☁, mục gập *Kiểm tra thuật toán…*) — giống kiểm tra *tổng 3 góc tam giác = 180°*:
+hình biết trước thể tích **V (đáp án)** → tạo đám mây điểm **mặt trên** (hiện trạng) và **mặt dưới** (tham chiếu) → tính **V′** bằng đúng thuật toán ở trên → so V′ với V.
+
+| Hình mẫu | Đáp án | Kết quả mong đợi |
+|---|---|---|
+| Cục gạch dài a × rộng b × cao c (xoay tuỳ ý) | V = a·b·c | **V′ = V tuyệt đối** (mặt phẳng nội suy đúng; kiểm phần cắt ô theo vùng bao, V = ΔZ·S) |
+| Bán cầu bán kính R | V = ½·4/3·πR³ = 2/3·πR³ | sai số rất nhỏ, chỉ do nội suy mặt cong từ điểm rời rạc |
+| Chỏm cầu bán kính R, cao h | V = πh²(3R − h)/3 | như trên |
+| Nón bán kính đáy R, cao h | V = πR²h/3 | như trên |
+
+- Nhập kích thước, **khoảng cách điểm**, cao độ mặt đáy → **🧪 Tạo hình mẫu và tính**: hình đặt ở tâm bản đồ (VN-2000 theo kinh tuyến trục đang chọn),
+  tự chọn hiện trạng / tham chiếu / vùng bao rồi tính; kết quả có mục **🧪 Kiểm tra thuật toán**: V đáp án, V′, chênh V′ − V, **δ %**, đối chiếu lưới mịn, kết luận.
+- **⬇ LAS mặt trên / mặt dưới, ⬇ Vùng bao .xlsx** — chạy thử cùng hình mẫu ở ApLAS, CloudCompare, Global Mapper.
+- **◯ Khớp mặt cầu từ đám mây điểm hiện trạng** — cho file thật của một bán cầu / chỏm cầu đặt trên mặt nền phẳng (vd file kiểm tra *Cau2.las*):
+  mặt nền = độ cao gặp nhiều nhất; các điểm nhô lên khớp mặt cầu bằng bình phương nhỏ nhất → tâm, **R**, độ lệch điểm so với mặt cầu → V hình; tự thêm vùng bao
+  *◯ vòng tròn bao chân cầu* (chân + lề vài khoảng cách điểm). Đáp án khi tham chiếu là cao trình z<sub>tc</sub>: **V = V hình + (z<sub>nền</sub> − z<sub>tc</sub>)·S<sub>vùng bao</sub>**
+  (mặt nền cao hơn cao trình thì phần đế cũng là khối lượng).
+- Kiểm chứng: *Cau2.las* (10 000 điểm, bán cầu R = 200 m trên mặt nền +3 m) → khớp R = 200,0000 m, lệch điểm ≤ 0,5 mm; cao trình 0 m, lưới 1 m:
+  V′ lệch đáp án −0,0015 % (khung bao 600 × 600 m: 17 834 895,35 / 17 835 160,42 m³; cao trình 3 m: 16 754 895,35 / 16 755 160,42 m³ = 2/3·π·200³).
+  Cục gạch 20 × 10 × 3 m xoay 30°: V′ = 600,0000 m³ đúng tuyệt đối.
 
 **🗺 Bình đồ — bản đồ địa hình AutoCAD → tập điểm XYZ / LAS**
 

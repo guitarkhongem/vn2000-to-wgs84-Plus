@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.17a">
+<link rel="stylesheet" href="css/style.css?v=2026.12.17b">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
@@ -38,9 +38,9 @@
 <script src="js/google.js?v=2026.12.12b"></script>
 <script src="js/wayback.js?v=2026.12.16m"></script>
 <script src="js/diahinh3d.js?v=2026.12.16q"></script>
-<script src="js/aplas.js?v=2026.12.16d"></script>
-<script src="js/binhdo.js?v=2026.12.17a"></script>
-<script src="js/tracdia.js?v=2026.12.17a"></script>
+<script src="js/aplas.js?v=2026.12.17b"></script>
+<script src="js/binhdo.js?v=2026.12.17b"></script>
+<script src="js/tracdia.js?v=2026.12.17b"></script>
 </head>
 <body>
 <div class="layout">
@@ -448,6 +448,32 @@
           <label class="field grow"><span>Làm tròn kết quả</span><select id="tdg-md-fft"><option value="0">0 số lẻ</option><option value="1">1 số lẻ</option><option value="2" selected>2 số lẻ</option><option value="3">3 số lẻ</option><option value="4">4 số lẻ</option></select></label>
         </div>
         <button type="button" id="tdg-md-tinh" class="btn primary">Tính khối lượng (ApLAS)</button>
+        <details id="tdg-mau" class="tdg-mau">
+          <summary>🧪 Kiểm tra thuật toán bằng hình mẫu (biết trước V đáp án)</summary>
+          <p class="muted small">Như kiểm tra tổng 3 góc tam giác = 180°: hình có thể tích <b>V</b> biết trước theo công thức → tạo đám mây điểm <b>mặt trên</b> (hiện trạng)
+            và <b>mặt dưới</b> (tham chiếu) → tính <b>V′</b> bằng đúng thuật toán ở trên → đối chiếu V′ với V. Cục gạch phải ra đúng V = dài × rộng × cao;
+            hình cong (cầu, nón) còn sai số rất nhỏ do nội suy từ điểm rời rạc — điểm càng dày sai số càng nhỏ.</p>
+          <div class="row wrap">
+            <label class="field grow"><span>Hình mẫu</span><select id="tdg-mau-loai">
+              <option value="hop">Cục gạch (hộp): V = dài × rộng × cao</option>
+              <option value="bancau">Bán cầu: V = ½ · 4/3 · πR³</option>
+              <option value="chom">Chỏm cầu: V = πh²(3R − h)/3</option>
+              <option value="non">Nón: V = πR²h/3</option></select></label>
+          </div>
+          <div class="row wrap">
+            <label class="field grow" data-mau="hop"><span>Dài a (m)</span><input id="tdg-mau-a" inputmode="decimal" value="20"></label>
+            <label class="field grow" data-mau="hop"><span>Rộng b (m)</span><input id="tdg-mau-b" inputmode="decimal" value="10"></label>
+            <label class="field grow" data-mau="hop"><span>Cao c (m)</span><input id="tdg-mau-c" inputmode="decimal" value="3"></label>
+            <label class="field grow" data-mau="hop"><span>Xoay (độ)</span><input id="tdg-mau-g" inputmode="decimal" value="30"></label>
+            <label class="field grow" data-mau="bancau chom non" hidden><span>Bán kính R (m)</span><input id="tdg-mau-r" inputmode="decimal" value="20"></label>
+            <label class="field grow" data-mau="chom non" hidden><span>Cao h (m)</span><input id="tdg-mau-h" inputmode="decimal" value="8"></label>
+            <label class="field grow"><span>Khoảng cách điểm (m)</span><input id="tdg-mau-s" inputmode="decimal" value="0,5"></label>
+            <label class="field grow"><span>Cao độ mặt đáy (m)</span><input id="tdg-mau-z0" inputmode="decimal" value="100"></label>
+          </div>
+          <div class="tdg-nut"><button type="button" id="tdg-mau-tao" class="btn">🧪 Tạo hình mẫu và tính</button>
+            <button type="button" id="tdg-mau-cau" class="btn" title="Đám mây điểm thật của một bán cầu / chỏm cầu đặt trên mặt nền phẳng (vd file kiểm tra Cau2.las): khớp mặt cầu → tâm, R, mặt nền → V đáp án">◯ Khớp mặt cầu từ đám mây điểm hiện trạng</button></div>
+          <div id="tdg-mau-tt" class="small"></div>
+        </details>
       </div>
       <div id="tdg-bd" class="tdg-phan" hidden>
         <p class="muted small">Đọc <b>bình đồ</b> (bản đồ địa hình) AutoCAD <b>.dwg / .dxf</b>: điểm ghi chú độ cao (điểm có Z, ký hiệu kèm chữ số) và

@@ -35,9 +35,9 @@
 <script src="js/mymaps.js?v=2026.12.12b"></script>
 <script src="js/strava.js?v=2026.12.12b"></script>
 <script src="js/sosanhbase.js?v=2026.12.16e"></script>
-<script src="js/aplas.js?v=2026.12.16d"></script>
-<script src="js/binhdo.js?v=2026.12.17a"></script>
-<script src="js/tracdia.js?v=2026.12.17a"></script>
+<script src="js/aplas.js?v=2026.12.17b"></script>
+<script src="js/binhdo.js?v=2026.12.17b"></script>
+<script src="js/tracdia.js?v=2026.12.17b"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -1294,6 +1294,38 @@ test("Bình đồ: đọc DXF (đồng mức có / không Z, nhãn, ký hiệu +
   const dx = VN.bdDxf(r, md);
   eq([dx.includes("DM_THEO_DUONG_KE"), dx.includes("DM_THEO_NHAN"), dx.includes("\nPOINT\n8\nDIEM_DO_CAO\n"), dx.includes("MAT_DO_THIEU"), dx.endsWith("EOF\n")], [true, true, true, true, true], "DXF đã gán Z");
   eq(VN.bdXyz(r).split("\r\n")[0], "5.000 5.000 100.500", "XYZ: Đông Bắc Z");
+});
+
+test("Kiểm tra thuật toán bằng hình mẫu: cục gạch V = a·b·c đúng tuyệt đối, bán cầu / chỏm cầu / nón sai số nhỏ, khớp mặt cầu, đáp án theo vùng bao", () => {
+  const tinh = (m, D) => {
+    const nt = VN.nnTao(m.tren.E, m.tren.N, m.tren.Z, Delaunator), nd = VN.nnTao(m.duoi.E, m.duoi.N, m.duoi.Z, Delaunator);
+    const luoi = VN.aplasO(m.vung, D), tam = luoi.o.map((c) => [c.cx, c.cy]);
+    return VN.aplasKetQua(luoi, Float64Array.from(tam, ([x, y]) => nt.zTai(x, y)), Float64Array.from(tam, ([x, y]) => nd.zTai(x, y)), 4);
+  };
+  // cục gạch xoay 33°, đặt ở toạ độ VN-2000 lớn: V′ = a·b·c tới sai số làm tròn máy
+  const hop = VN.aplasMauHinh("hop", { a: 23.7, b: 11.3, c: 2.5, g: 33, s: 0.5, E0: 512345, N0: 1834567, z0: 100 });
+  const rh = tinh(hop, 1), dh = VN.aplasDapAn(hop, hop.vung, 100);
+  near(hop.V, 23.7 * 11.3 * 2.5, 1e-9, "V đáp án cục gạch");
+  near(dh.V, hop.V, 1e-6, "đáp án theo vùng bao = a·b·c (toạ độ ~1,8 triệu m: sai số làm tròn máy)");
+  near(rh.V, hop.V, 1e-7, "V′ (ApLAS) = a·b·c");
+  near(rh.S, 23.7 * 11.3, 1e-6, "ΣS ô = diện tích mặt gạch");
+  near(VN.aplasDapAn(hop, hop.vung, 90).V, 12.5 * 23.7 * 11.3, 1e-6, "tham chiếu cao trình 90 m: (z mặt trên − 90)·S");
+  eq(VN.aplasDapAn(hop, VN.aplasVongTron(512345, 1834567, 20, 36), 100).ok, false, "vùng bao vượt ra ngoài mặt gạch → không có đáp án đóng");
+  // bán cầu, chỏm cầu, nón
+  for (const [loai, p, D, tol] of [["bancau", { R: 20 }, 0.5, 0.05], ["chom", { R: 30, h: 10 }, 0.5, 0.05], ["non", { R: 15, h: 10 }, 0.5, 0.05]]) {
+    const m = VN.aplasMauHinh(loai, { ...p, s: 0.5 }), r = tinh(m, D), da = VN.aplasDapAn(m, m.vung, 0);
+    if (!(da.ok && Math.abs((r.V - da.V) / da.V) * 100 < tol)) throw new Error(`${m.ten}: V′ ${r.V.toFixed(2)} ≈ V ${da.V.toFixed(2)} (δ ${(((r.V - da.V) / da.V) * 100).toFixed(4)} %)`);
+  }
+  near(VN.aplasMauHinh("bancau", { R: 3 }).V, (2 / 3) * Math.PI * 27, 1e-9, "bán cầu = ½·4/3·πR³");
+  near(VN.aplasMauHinh("chom", { R: 5, h: 5 }).V, (2 / 3) * Math.PI * 125, 1e-9, "chỏm cầu h = R là bán cầu");
+  // khớp mặt cầu: chỏm cầu R 30, h 10 trên mặt nền z = 5, tâm (7, −3)
+  const ch = VN.aplasMauHinh("chom", { R: 30, h: 10, s: 0.5, E0: 7, N0: -3, z0: 5 }), c = VN.aplasCauKhop(ch.tren.E, ch.tren.N, ch.tren.Z);
+  near(c.R, 30, 1e-8, "R"); near(c.E, 7, 1e-8, "tâm Đông"); near(c.N, -3, 1e-8, "tâm Bắc"); near(c.zNen, 5, 1e-9, "mặt nền"); near(c.h, 10, 1e-8, "chỏm cao h");
+  near(c.V, ch.V, 1e-6, "thể tích chỏm cầu khớp được"); eq(c.banCau, false, "không phải bán cầu");
+  // bán cầu trên mặt nền z = 3, tham chiếu cao trình 0 → thêm 3·S vùng bao (như file kiểm tra Cau2.las)
+  const bc = VN.aplasMauHinh("bancau", { R: 20, s: 0.5, z0: 3 }), d0 = VN.aplasDapAn(bc, bc.vung, 0);
+  near(d0.V, bc.V + 3 * d0.S, 1e-6, "V đáp án = V bán cầu + (z nền − z tc)·S vùng");
+  eq(VN.aplasDapAn(bc, VN.aplasVongTron(0, 0, 15, 60), 3).ok, false, "vùng bao cắt qua chân bán cầu → không có đáp án đóng");
 });
 
 Promise.all(choTest).then(() => {
