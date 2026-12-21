@@ -117,11 +117,14 @@ function noiDung(k){
 function tai(k){
   if(!kq)return;
   const ngay=new Date(),d=`${ngay.getFullYear()}${String(ngay.getMonth()+1).padStart(2,"0")}${String(ngay.getDate()).padStart(2,"0")}`;
+  const ten=`gop_diem_${d}_${kq.g.ds.length}.${k}`;
+  if(dl){dl.save({filename:ten,data:noiDung(k)}).then(()=>{$("msg").textContent="Đã lưu "+ten;},()=>{$("msg").textContent="Chưa lưu được file — bấm Sao chép TXT.";});return;}
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([noiDung(k)],{type:k==="csv"?"text/csv;charset=utf-8":"text/plain;charset=utf-8"}));
   a.download=`gop_diem_${d}_${kq.g.ds.length}.${k}`;document.body.appendChild(a);a.click();a.remove();
   $("msg").textContent="Đã tạo file — nếu trình duyệt không tải về, bấm Sao chép TXT.";
 }
+let dl=null;try{if(window.claude&&claude.use)claude.use("downloads").then((x)=>{dl=x;},()=>{});}catch(_){}
 $("tm").addEventListener("change",(e)=>{nhan(e.target.files,true);});
 $("fi").addEventListener("change",(e)=>{nhan(e.target.files,false);});
 $("sai").addEventListener("change",()=>{if(files.length)chay();});
