@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gộp điểm đo</title>
+<meta name="claude:search" content="Công cụ gộp file điểm đo .dat và .txt của máy toàn đạc, GNSS RTK. Chọn cả thư mục hoặc kéo thả file, điểm trùng toạ độ VN-2000 chỉ giữ một, xem thống kê từng file và tải hoặc sao chép kết quả TXT, DAT, CSV.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#ffffff,#0c3242);--mut:light-dark(#3d6270,#8fb6c4);--acc:#ff2e7e;--line:light-dark(#b9dce8,#174a5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 16px 60px}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Space Grotesk",sans-serif;margin:0 0 8px}
+h2{font:700 20px/1.2 "Space Grotesk",sans-serif;margin:0 0 10px}
+p{margin:0 0 12px;max-width:70ch}.mut{color:var(--mut)}
+.drop{border:2px dashed var(--line);border-radius:14px;background:var(--card);padding:26px;display:grid;gap:14px;justify-items:start}
+.drop.on{border-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+button,.btn{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center}
+button.pri,.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,.btn:focus-within,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+select{font:16px Inter,sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+label{display:inline-flex;gap:8px;align-items:center}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;margin:22px 0}
+.big div{background:var(--card);border-radius:14px;padding:16px}
+.big b{display:block;font:700 clamp(30px,4vw,44px)/1 "Space Grotesk",sans-serif}
+.big .a b{color:var(--acc)}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0 2px}.bar i{display:block;height:100%;background:var(--acc)}
+section{margin-top:26px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;overflow-wrap:anywhere}
+th{font-weight:600;color:var(--mut)}
+.scroll{overflow-x:auto;max-height:60vh;overflow-y:auto;border-radius:12px}
+#msg{min-height:24px;font-weight:600}
+@media(max-width:600px){table{font-size:13px}}
+</style></head><body><main>
+<h1>Gộp điểm đo</h1>
+<p class="mut">Chọn thư mục chứa file <b>.dat, .txt</b> của máy toàn đạc / GNSS RTK. Trang đọc hết, điểm <b>trùng toạ độ chỉ giữ 1</b> (file cũ nhất giữ tên điểm), rồi cho tải hoặc sao chép kết quả. File chỉ đọc trong trình duyệt của bạn, không tải lên đâu cả.</p>
+<div class="drop" id="drop">
+  <div class="row">
+    <label class="btn pri">📁 Chọn thư mục<input id="tm" type="file" webkitdirectory multiple hidden></label>
+    <label class="btn">Chọn file<input id="fi" type="file" accept=".dat,.txt,text/plain" multiple hidden></label>
+    <span class="mut">hoặc kéo thả file vào đây</span>
+  </div>
+  <div class="row">
+    <label>Trùng khi cách ≤ <select id="sai"><option value="0">0 (trùng đến mm)</option><option value="0.01">1 cm</option><option value="0.02">2 cm</option><option value="0.05">5 cm</option><option value="0.1">10 cm</option></select></label>
+    <label>Tên điểm <select id="ten"><option value="khongtrung">Giữ tên gốc, trùng tên thêm _2, _3…</option><option value="goc">Giữ nguyên tên gốc</option><option value="so">Đánh số lại 1, 2, 3…</option></select></label>
+    <label><input type="checkbox" id="con" checked> Cả thư mục con</label>
+  </div>
+  <div id="msg" class="mut" aria-live="polite">Chưa có file nào.</div>
+</div>
+<div id="kq" hidden>
+  <div class="big">
+    <div class="a"><b id="s-con">0</b>điểm không trùng</div>
+    <div><b id="s-tong">0</b>điểm đọc được</div>
+    <div><b id="s-trung">0</b>điểm trùng đã bỏ<div class="bar"><i id="s-bar"></i></div><span class="mut" id="s-pt"></span></div>
+    <div><b id="s-file">0</b>file</div>
+  </div>
+  <div class="row">
+    <button class="pri" id="b-txt">Tải TXT</button><button id="b-dat">Tải DAT</button><button id="b-csv">Tải CSV</button>
+    <button id="b-chep">Sao chép TXT</button><span class="mut small">TXT: Tên X Y H · DAT: Tên,,Y,X,H (kiểu máy đo) · CSV: kèm file nguồn</span>
+  </div>
+  <section><h2>Từng file (cũ → mới)</h2><div class="scroll"><table><thead><tr><th>File</th><th>Điểm</th><th>Điểm mới</th><th>Dòng bỏ</th></tr></thead><tbody id="t-file"></tbody></table></div></section>
+  <section><h2>Điểm sau khi gộp <span class="mut" id="xem-so"></span></h2><div class="scroll"><table><thead><tr><th>Tên</th><th>X (Bắc)</th><th>Y (Đông)</th><th>H</th><th>Gặp</th><th>File đầu tiên</th></tr></thead><tbody id="t-diem"></tbody></table></div></section>
+</div>
+<p class="mut" style="margin-top:30px">Đọc toạ độ bằng bộ đọc của ứng dụng vn2000-to-wgs84-Plus: nhận <code>Pt1,,Y,X,H</code>, <code>pt1,X,Y,H,</code>, tab / dấu cách, có / không cột mã; dòng Y (Đông) trước X (Bắc) tự đảo; điểm 0,0,0 và dòng sai bị bỏ.</p>
+</main>
+<script src="js/parse.js?v=2026.12.12b"></script>
+<script src="js/gopdiem.js?v=2026.12.21a"></script>
+<script>
+{
+const $=(i)=>document.getElementById(i);
+const DUOI=/\.(dat|txt)$/i;
+let files=[],kq=null;
+const so=(n)=>Number(n).toLocaleString("vi-VN");
+const esc=(s)=>String(s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function nhan(list,laTm){
+  files=[...list].filter((f)=>DUOI.test(f.name)).filter((f)=>{
+    if(!laTm||$("con").checked)return true;
+    return (f.webkitRelativePath||"").split("/").length<=2;
+  });
+  chay();
+}
+async function chay(){
+  if(!files.length){$("msg").textContent="Không có file .dat / .txt nào.";$("kq").hidden=true;return;}
+  const ds=files.slice().sort((a,b)=>(a.lastModified-b.lastModified)||a.name.localeCompare(b.name));
+  const doc=[];
+  for(let i=0;i<ds.length;i++){
+    $("msg").textContent=`Đang đọc ${i+1}/${ds.length}: ${ds[i].name}`;
+    let t="";try{t=await ds[i].text();}catch(_){}
+    const r=VN.gdDoc(t);
+    doc.push({ten:ds[i].webkitRelativePath?ds[i].webkitRelativePath.split("/").slice(1).join("/"):ds[i].name,diem:r.diem,loi:r.loi});
+    if(i%5===4)await new Promise((ok)=>setTimeout(ok,0));
+  }
+  const g=VN.gdGop(doc,{sai:Number($("sai").value)||0});
+  kq={doc,g};
+  $("msg").textContent=`Xong — ${so(ds.length)} file.`;
+  ve();
+}
+function ve(){
+  const {doc,g}=kq;
+  $("kq").hidden=false;
+  $("s-con").textContent=so(g.ds.length);$("s-tong").textContent=so(g.tong);$("s-trung").textContent=so(g.trung);$("s-file").textContent=so(doc.length);
+  const pt=g.tong?g.trung/g.tong*100:0;$("s-bar").style.width=pt.toFixed(1)+"%";$("s-pt").textContent=pt.toFixed(1).replace(".",",")+" % số dòng điểm";
+  $("t-file").innerHTML=doc.map((d,i)=>`<tr><td>${esc(d.ten)}</td><td>${so(d.diem.length)}</td><td>${g.moi[i]?so(g.moi[i]):"–"}</td><td>${d.loi||""}</td></tr>`).join("");
+  const ten=VN.gdTen(g.ds,$("ten").value),N=Math.min(500,g.ds.length);
+  $("xem-so").textContent=g.ds.length>N?`(xem ${so(N)} / ${so(g.ds.length)} điểm đầu)`:"";
+  $("t-diem").innerHTML=g.ds.slice(0,N).map((d,i)=>`<tr><td>${esc(ten[i])}</td><td>${d.x.toFixed(3)}</td><td>${d.y.toFixed(3)}</td><td>${d.h.toFixed(3)}</td><td>${d.n}</td><td>${esc(doc[d.f].ten)}</td></tr>`).join("");
+}
+function noiDung(k){
+  const ten=VN.gdTen(kq.g.ds,$("ten").value);
+  if(k==="dat")return VN.gdDat(kq.g.ds,ten);
+  if(k==="csv")return VN.gdCsv(kq.g.ds,ten,kq.doc.map((d)=>d.ten));
+  return VN.gdTxt(kq.g.ds,ten);
+}
+function tai(k){
+  if(!kq)return;
+  const ngay=new Date(),d=`${ngay.getFullYear()}${String(ngay.getMonth()+1).padStart(2,"0")}${String(ngay.getDate()).padStart(2,"0")}`;
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([noiDung(k)],{type:k==="csv"?"text/csv;charset=utf-8":"text/plain;charset=utf-8"}));
+  a.download=`gop_diem_${d}_${kq.g.ds.length}.${k}`;document.body.appendChild(a);a.click();a.remove();
+  $("msg").textContent="Đã tạo file — nếu trình duyệt không tải về, bấm Sao chép TXT.";
+}
+$("tm").addEventListener("change",(e)=>{nhan(e.target.files,true);});
+$("fi").addEventListener("change",(e)=>{nhan(e.target.files,false);});
+$("sai").addEventListener("change",()=>{if(files.length)chay();});
+$("ten").addEventListener("change",()=>{if(kq)ve();});
+["b-txt","b-dat","b-csv"].forEach((id)=>$(id).addEventListener("click",()=>tai(id.slice(2))));
+$("b-chep").addEventListener("click",async()=>{if(!kq)return;try{await navigator.clipboard.writeText(noiDung("txt"));$("msg").textContent="Đã sao chép "+so(kq.g.ds.length)+" điểm (Tên X Y H).";}catch(_){$("msg").textContent="Trình duyệt chặn sao chép.";}});
+const dz=$("drop");
+dz.addEventListener("dragover",(e)=>{e.preventDefault();dz.classList.add("on");});
+dz.addEventListener("dragleave",()=>dz.classList.remove("on"));
+dz.addEventListener("drop",(e)=>{e.preventDefault();dz.classList.remove("on");nhan(e.dataTransfer.files,false);});
+}
+</script>
+</body></html>

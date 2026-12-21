@@ -491,6 +491,8 @@ Nút **📍 Gộp điểm** trên thanh bên trái gom mọi file điểm đo c�
 5. Đo thêm, chép file mới vào thư mục → bấm **⟳ Cập nhật**: ứng dụng quét lại và gộp lại từ đầu. Kết quả gộp lưu trên máy này, mở lại trang vẫn còn; **Gỡ liên kết** xoá khỏi máy.
 6. Xuất **TXT** (`Tên X Y H`), **DAT** (kiểu máy đo `Tên,,Y,X,H`), **CSV** (kèm file nguồn, số lần gặp) hoặc **🧭 Đưa vào Chuyển đổi** (tối đa 2 000 điểm một lần — phóng bản đồ vào vùng cần và đánh dấu **Chỉ điểm trong khung bản đồ**). Tên điểm khi xuất: giữ tên gốc và thêm `_2`, `_3`… cho tên trùng (mặc định), giữ nguyên, hoặc đánh số lại.
 
+Chỉ cần gộp và lấy file (không cần bản đồ): mở trang riêng [gop-diem.html](gop-diem.html) — chọn thư mục, xem thống kê, tải TXT / DAT / CSV.
+
 Toạ độ VN-2000 đổi sang WGS84 theo kinh tuyến trục đang chọn lúc gộp (đổi kinh tuyến thì bấm ⟳ Cập nhật). File chỉ đọc trên máy, không tải lên đâu cả.
 
 ## 13. Ghi lộ trình (tracklog)
