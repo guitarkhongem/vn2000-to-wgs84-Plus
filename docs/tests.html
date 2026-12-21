@@ -38,6 +38,7 @@
 <script src="js/aplas.js?v=2026.12.17b"></script>
 <script src="js/binhdo.js?v=2026.12.17e"></script>
 <script src="js/tracdia.js?v=2026.12.17f"></script>
+<script src="js/gopdiem.js?v=2026.12.21a"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -1440,6 +1441,28 @@ test("Ranh bề mặt theo dữ liệu: bỏ tam giác dài lấp chỗ lõm (ch
   const Q = []; for (let x = 0; x <= 80; x += 8) for (let y = 0; y <= 80; y += 8) Q.push(x, y);
   const c2 = new Float64Array(Q), d2 = new Delaunator(c2);
   eq(VN.tdgCatMep(c2, d2.triangles, d2.halfedges, 10).bo, 0, "vùng thưa đều không bị khoét");
+});
+
+test("Gộp điểm đo: đọc mọi kiểu file .dat / .txt, bỏ điểm trùng toạ độ", () => {
+  const a = VN.gdDoc("\uFEFFpt1,0.000,0.000,0.000,\npt4,1839020.483,551940.829,407.554,\npt5,1839020.475,551940.834,407.557,\n");
+  eq(a.diem.length, 2, "bỏ điểm 0,0,0"); eq(a.loi, 1, "1 dòng lỗi");
+  const b = VN.gdDoc("Pt1,,551940.829,1839020.483,407.554\nPt2,,551986.195,1840019.526,0\nName N E Z");
+  eq(b.diem[0].slice(1), [1839020.483, 551940.829, 407.554], ".dat Tên,,Y,X,H tự đảo");
+  const c = VN.gdDoc("Pt9\t1839020.483\t551940.829\t407.554\n1\t1838767.08\t363309.73");
+  eq(c.diem.length, 2, "tab, STT X Y");
+  const g = VN.gdGop([{ ten: "a", diem: a.diem }, { ten: "b", diem: b.diem }, { ten: "c", diem: c.diem }], { sai: 0 });
+  eq(g.ds.map((d) => d.ten), ["pt4", "pt5", "Pt2", "1"], "giữ điểm đầu tiên, file trước giữ tên");
+  eq([g.tong, g.trung, g.moi], [6, 2, [2, 1, 1]], "đếm");
+  eq([g.ds[0].n, g.ds[0].fs], [3, [0, 1, 2]], "pt4 gặp 3 lần ở 3 file");
+  const g2 = VN.gdGop([{ ten: "a", diem: a.diem }], { sai: 0.01 });
+  eq(g2.ds.length, 1, "pt4, pt5 cách 9 mm → trùng khi dung sai 1 cm");
+  const h0 = VN.gdGop([{ diem: [["A", 1839000, 551000, 0]] }, { diem: [["B", 1839000, 551000, 12.5]] }], {});
+  eq(h0.ds[0].h, 12.5, "điểm đầu thiếu cao độ lấy cao độ lần sau");
+  const ds = [{ ten: "P", x: 1, y: 2, h: 3 }, { ten: "P", x: 4, y: 5, h: 6 }, { ten: "P_2", x: 7, y: 8, h: 9 }];
+  eq(VN.gdTen(ds, "khongtrung"), ["P", "P_3", "P_2"], "trùng tên → hậu tố chưa dùng");
+  eq(VN.gdTen(ds, "so"), ["1", "2", "3"], "đánh số lại");
+  eq(VN.gdDat(ds.slice(0, 1), ["P"]), "P,,2.000,1.000,3.000\r\n", "DAT ghi Y trước X");
+  eq(VN.gdTxt(ds.slice(0, 1), ["P"]), "P 1.000 2.000 3.000\r\n", "TXT");
 });
 
 Promise.all(choTest).then(() => {

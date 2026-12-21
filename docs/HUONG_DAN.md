@@ -480,6 +480,21 @@ gắn ảnh vào điểm.
 - **Xoá mốc:** nút **🗑 Xoá mốc** trong hộp sửa (xoá cả ảnh của mốc). Sổ mốc nằm trong trình duyệt của máy này: xoá dữ liệu
   trang web là mất — nên **xuất KMZ kèm ảnh** định kỳ để sao lưu.
 
+### Gộp điểm đo từ nhiều file .dat / .txt
+
+Nút **📍 Gộp điểm** trên thanh bên trái gom mọi file điểm đo của máy toàn đạc / GNSS RTK trong **một thư mục**, điểm **trùng toạ độ chỉ giữ 1**:
+
+1. Bấm **📁 Chọn thư mục…** và chọn thư mục chứa file `.dat`, `.txt` (Chrome / Edge trên máy tính nhớ thư mục này; trình duyệt khác chọn cả thư mục qua hộp chọn file, hoặc bấm **Chọn file…** để chọn từng file). Đánh dấu **Cả thư mục con** nếu muốn quét thư mục con.
+2. Ứng dụng đọc mọi kiểu ghi thường gặp — `Pt1,,Y,X,H` (file `.dat` máy đo, Đông trước Bắc → tự đảo), `pt1,X,Y,H,`, cách bằng tab hoặc dấu cách, có / không cột mã, dòng tiêu đề `Name N E Z`; điểm `0,0,0` và dòng sai bị bỏ (đếm ở cột *Lỗi*).
+3. **Trùng toạ độ**: mặc định X, Y giống nhau đến mm; chọn **1 cm … 10 cm** để coi các lần đo cùng một điểm cách nhau ít hơn ngưỡng đó là trùng. File **cũ nhất** (theo ngày sửa file) giữ tên điểm; điểm đầu tiên thiếu cao độ thì lấy cao độ của lần đo sau. *Chi tiết file* cho biết mỗi file có bao nhiêu điểm và đóng góp bao nhiêu điểm **mới**.
+4. Điểm hiện trên bản đồ (cam đậm = gặp ở nhiều lần đo); bấm điểm xem X Y H, WGS84, các file chứa điểm, **△ Lưu thành mốc**. Từ zoom 17 hiện tên điểm.
+5. Đo thêm, chép file mới vào thư mục → bấm **⟳ Cập nhật**: ứng dụng quét lại và gộp lại từ đầu. Kết quả gộp lưu trên máy này, mở lại trang vẫn còn; **Gỡ liên kết** xoá khỏi máy.
+6. Xuất **TXT** (`Tên X Y H`), **DAT** (kiểu máy đo `Tên,,Y,X,H`), **CSV** (kèm file nguồn, số lần gặp) hoặc **🧭 Đưa vào Chuyển đổi** (tối đa 2 000 điểm một lần — phóng bản đồ vào vùng cần và đánh dấu **Chỉ điểm trong khung bản đồ**). Tên điểm khi xuất: giữ tên gốc và thêm `_2`, `_3`… cho tên trùng (mặc định), giữ nguyên, hoặc đánh số lại.
+
+Chỉ cần gộp và lấy file (không cần bản đồ): mở trang riêng [gop-diem.html](gop-diem.html) — chọn thư mục, xem thống kê, tải TXT / DAT / CSV.
+
+Toạ độ VN-2000 đổi sang WGS84 theo kinh tuyến trục đang chọn lúc gộp (đổi kinh tuyến thì bấm ⟳ Cập nhật). File chỉ đọc trên máy, không tải lên đâu cả.
+
 ## 13. Ghi lộ trình (tracklog)
 
 Mục **Ghi lộ trình** trong bảng điều khiển, hoặc nút **●** (đường chấm có chấm đỏ) ở cột nút bên phải bản đồ: ghi đường
