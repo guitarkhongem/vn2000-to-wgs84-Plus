@@ -955,6 +955,13 @@
     if (VN.hinhThuaInit) VN.hinhThuaInit(map, { escapeHtml, fmt, toast, getLon0 });
     // Trợ lý hồ sơ (TROLY_HOSO): tên chủ sử dụng theo mã xã + tờ + thửa, ưu tiên hơn nguồn khác — cùng chế độ ẩn (docs/js/trolyhoso.js)
     if (VN.troLyInit) VN.troLyInit(map, { escapeHtml, fmt, toast });
+    // Gộp điểm đo: mọi file .dat / .txt trong một thư mục, điểm trùng toạ độ giữ 1, nút ⟳ Cập nhật (docs/js/gopdiem.js)
+    if (VN.gopDiemInit) VN.gopDiemInit(map, { escapeHtml, toast, getLon0, store,
+      napToaDo: (txt) => {
+        setDir("vn2wgs"); coords.value = txt; store.set("input", txt);
+        $("convert").click();
+        if (VN.moMuc) VN.moMuc("ketqua");
+      } });
     if (VN.thuaDatRows) VN.thuaDatRows(state.rows);
   });
 

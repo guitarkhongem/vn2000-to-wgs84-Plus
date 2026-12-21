@@ -1177,3 +1177,16 @@ tbody tr:hover { background: var(--accent-soft); }
 .tdg-mau .tdg-nut { margin: 6px 0; }
 .tdg-bang tr.tdg-dat td { color: #1b5e20; background: #e8f5e9; }
 .tdg-mau [hidden] { display: none !important; }
+
+/* Gộp điểm đo (docs/js/gopdiem.js) */
+.dd-tuy { align-items: center; gap: 6px 12px; margin-top: 6px; }
+.dd-tuy label { display: inline-flex; align-items: center; gap: 4px; }
+.dd-tuy select { max-width: 100%; }
+.dd-chitiet { margin: 4px 0 6px; }
+.dd-chitiet[open] { max-height: 40vh; overflow-y: auto; }
+.dd-bang { width: 100%; border-collapse: collapse; margin-top: 4px; }
+.dd-bang th, .dd-bang td { padding: 2px 4px; border-bottom: 1px solid rgba(0,0,0,.08); text-align: right; }
+.dd-bang th:first-child, .dd-bang td:first-child { text-align: left; word-break: break-all; }
+.dd-nhan { font: 600 11px/1 system-ui, sans-serif; color: #d9480f; white-space: nowrap; pointer-events: none; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; font-size: calc(11px * var(--fs, 1)); }
+.dd-pop { display: flex; flex-direction: column; gap: 4px; min-width: 210px; }
+.dd-pop table td:first-child { color: #868e96; padding-right: 8px; }

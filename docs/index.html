@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.17b">
+<link rel="stylesheet" href="css/style.css?v=2026.12.21a">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
@@ -41,6 +41,7 @@
 <script src="js/aplas.js?v=2026.12.17b"></script>
 <script src="js/binhdo.js?v=2026.12.17e"></script>
 <script src="js/tracdia.js?v=2026.12.17f"></script>
+<script src="js/gopdiem.js?v=2026.12.21a"></script>
 </head>
 <body>
 <div class="layout">
@@ -56,6 +57,7 @@
     <button type="button" class="ray-nut" data-nhom="strava" data-ten="Hoạt động Strava" title="Hoạt động Strava" hidden><span class="ray-ico" aria-hidden="true">🏃</span><span class="ray-chu">Strava</span></button>
     <button type="button" class="ray-nut" data-nhom="ve" data-ten="Vẽ vùng, đường" title="Vẽ vùng, đường như Google Earth; xuất KML, DXF, DGN"><span class="ray-ico" aria-hidden="true">✏️</span><span class="ray-chu">Vẽ hình</span></button>
     <button type="button" class="ray-nut" data-nhom="tracdia" data-ten="Công cụ trắc địa" title="Trắc địa: khối lượng đào đắp từ DEM, so 2 DEM, bài toán thuận nghịch, giao hội — có công thức"><span class="ray-ico" aria-hidden="true">📐</span><span class="ray-chu">Trắc địa</span></button>
+    <button type="button" class="ray-nut" data-nhom="gopdiem" data-ten="Gộp điểm đo" title="Gộp mọi file .dat, .txt điểm đo trong một thư mục, điểm trùng toạ độ chỉ giữ 1"><span class="ray-ico" aria-hidden="true">📍</span><span class="ray-chu">Gộp điểm</span></button>
     <button type="button" class="ray-nut" data-nhom="file" data-ten="Lớp từ file" title="Lớp từ file: KML, DWG, DXF, DGN, ảnh trực giao"><span class="ray-ico" aria-hidden="true">📂</span><span class="ray-chu">Lớp file</span><span class="ray-so" hidden></span></button>
     <span class="ray-gian"></span>
     <a class="ray-nut ray-hd" href="huong-dan.html" title="Hướng dẫn sử dụng"><span class="ray-ico" aria-hidden="true">❓</span><span class="ray-chu">Hướng dẫn</span></a>
@@ -569,6 +571,56 @@
       <p class="muted small tdg-nguon">Nguồn công thức: Trần Trung Anh (2024), Chuyên đề 1, 2 — phương pháp tính khối lượng, VolMining (ĐH Mỏ - Địa chất); Ghilani &amp; Wolf, <i>Elementary Surveying: An Introduction to Geomatics</i> (Pearson); Tienstra — Porta &amp; Thomas (2009), J. Surv. Eng. 135(4); khối lượng lưới ô vuông — Trần Trung Anh (2024), ĐH Mỏ - Địa chất; mặt cắt, thể trọng, hệ số nở rời — Thông tư 34/2018/TT-BCT; sai số độ cao DEM — Thông tư 07/2021/TT-BTNMT (VBHN 104/2026); hai DEM đầu – cuối — Wen, Yao và cs. (2026), <i>Remote Sensing</i> 18(4):654. Hiển thị công thức: KaTeX (MIT). Toạ độ đổi bằng thuật toán chuyển đổi của ứng dụng.</p>
     </section>
 
+    <section class="card" id="dd-card" data-nhom="gopdiem">
+      <div class="row between">
+        <h2>Gộp điểm đo</h2>
+        <div class="row tight">
+          <button type="button" id="dd-phong" class="btn small ghost" title="Phóng bản đồ tới các điểm đã gộp" aria-label="Phóng tới các điểm">⤢</button>
+          <button type="button" id="dd-hien" class="btn small mc-hien" aria-pressed="true" title="Bật / tắt lớp điểm đo gộp trên bản đồ">● Hiện</button>
+        </div>
+      </div>
+      <p class="muted small">Chọn <b>thư mục</b> chứa các file điểm đo <b>.dat, .txt</b> (máy toàn đạc, GNSS RTK — mọi kiểu ghi: <code>Pt1,,Y,X,H</code>, <code>pt1,X,Y,H,</code>, cách bằng tab / dấu cách, có / không cột mã). Ứng dụng đọc hết, <b>điểm trùng toạ độ chỉ giữ 1</b> (file cũ nhất giữ tên điểm), hiện lên bản đồ; đo thêm file mới thì bấm <b>⟳ Cập nhật</b>. File chỉ đọc trên máy bạn, không tải lên đâu cả.</p>
+      <div class="row wrap">
+        <button type="button" id="dd-chon" class="btn primary">📁 Chọn thư mục…</button>
+        <button type="button" id="dd-capnhat" class="btn" title="Quét lại thư mục đã chọn, gộp lại từ đầu">⟳ Cập nhật</button>
+        <button type="button" id="dd-chon-file" class="btn ghost">Chọn file…</button>
+      </div>
+      <input type="file" id="dd-input" accept=".dat,.txt,text/plain" multiple hidden>
+      <input type="file" id="dd-input-tm" webkitdirectory multiple hidden>
+      <div class="row wrap small dd-tuy">
+        <span id="dd-lienket" class="muted grow"></span>
+        <button type="button" id="dd-xoa" class="link" hidden title="Gỡ liên kết thư mục và xoá kết quả gộp lưu trên máy này">Gỡ liên kết</button>
+      </div>
+      <div class="row wrap small dd-tuy">
+        <label><input type="checkbox" id="dd-con" checked> Cả thư mục con</label>
+        <label>Trùng khi cách ≤
+          <select id="dd-sai" aria-label="Dung sai trùng toạ độ">
+            <option value="0">0 (trùng đến mm)</option><option value="0.01">1 cm</option><option value="0.02">2 cm</option>
+            <option value="0.05">5 cm</option><option value="0.1">10 cm</option></select></label>
+      </div>
+      <p id="dd-tien" class="small muted" hidden></p>
+      <div id="dd-kq" hidden>
+        <p id="dd-tt" class="small"></p>
+        <details class="small dd-chitiet"><summary>Chi tiết <span id="dd-so-file"></span> file</summary>
+          <table class="dd-bang"><thead><tr><th>File (cũ → mới)</th><th>Điểm</th><th>Mới</th><th>Lỗi</th></tr></thead><tbody id="dd-files"></tbody></table>
+        </details>
+        <div class="row wrap small dd-tuy">
+          <label>Tên điểm
+            <select id="dd-ten" aria-label="Cách đặt tên điểm khi xuất">
+              <option value="khongtrung">Giữ tên gốc, trùng tên thêm _2, _3…</option>
+              <option value="goc">Giữ nguyên tên gốc</option>
+              <option value="so">Đánh số lại 1, 2, 3…</option></select></label>
+          <label><input type="checkbox" id="dd-khung"> Chỉ điểm trong khung bản đồ <span id="dd-khung-so" class="muted"></span></label>
+        </div>
+        <div class="row wrap">
+          <button type="button" id="dd-dua" class="btn primary grow" title="Đưa các điểm đã gộp vào ô Chuyển đổi và chuyển sang WGS84">🧭 Đưa vào Chuyển đổi</button>
+          <button type="button" id="dd-xuat-txt" class="btn small" title="Tên X Y H, cách bằng dấu cách">TXT</button>
+          <button type="button" id="dd-xuat-dat" class="btn small" title="Kiểu file máy đo: Tên,,Y,X,H">DAT</button>
+          <button type="button" id="dd-xuat-csv" class="btn small" title="Kèm file nguồn, số lần gặp">CSV</button>
+        </div>
+      </div>
+    </section>
+
     <section class="card" id="lf-card" data-nhom="file">
       <h2>Lớp từ file</h2>
       <p class="muted small">Mở file <b>KML, KMZ</b> (Google Earth), <b>DWG, DXF</b> (AutoCAD), <b>DGN</b> (MicroStation V7, V8) hoặc <b>ảnh bay / ảnh trực giao</b> (<b>GeoTIFF</b> .tif; ảnh .tif/.jpg/.png kèm file world .tfw/.jgw/.pgw, overview .ovr — chọn cùng lúc; hoặc <b>gói ảnh .pmtiles</b> xuất bằng nút 📦 — nhẹ, mở nhanh trên điện thoại), <b>DEM</b> (GeoTIFF độ cao một kênh — Metashape, Pix4D…; tô màu độ cao + bóng đổ, bấm <b>⛰ Xem 3D</b> để thấy ảnh bay phủ lên địa hình như Global Mapper), <b>đám mây điểm LAS, LAZ, PLY</b> (mở sang mục 📐 Trắc địa để tính khối lượng) để chồng lên bản đồ — bấm nút hoặc kéo thả file vào bản đồ. Toạ độ VN-2000: chọn kinh tuyến trục khi mở. File chỉ đọc trên máy bạn, không tải lên đâu cả.</p>
@@ -985,6 +1037,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.16q"></script>
+<script src="js/app.js?v=2026.12.21a"></script>
 </body>
 </html>
