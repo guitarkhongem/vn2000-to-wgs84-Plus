@@ -16,7 +16,7 @@
 <script src="js/geo.js?v=2026.12.12b"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
 <script src="js/giadat-tinh.js?v=2026.12.22c"></script>
-<script src="js/giadat.js?v=2026.12.23a"></script>
+<script src="js/giadat.js?v=2026.12.23b"></script>
 <script src="js/lopfile.js?v=2026.12.17d"></script>
 <script src="js/xuatdgn.js?v=2026.12.16h"></script>
 <script src="js/hinhve.js?v=2026.12.16q"></script>
@@ -468,6 +468,14 @@ test("Nhãn giá trên đường: chữ ngắn, vị trí giữa khúc nằm tro
   eq(VN.gdGiuaTrongKhung([[-10, -10], [-10, 200]], 200, 100), null, "ngoài khung");
   near(VN.gdGiuaTrongKhung([[10, 10], [50, 10], [50, 90]], 200, 100).y, 30, 1e-9, "giữa theo chiều dài đường gấp khúc");
   eq(VN.gdGiuaTrongKhung([[10, 10], [10, -50], [90, -50], [90, 80]], 200, 100).x, 90, "hai khúc trong khung → lấy khúc dài hơn");
+});
+test("Chỉ hiện đoạn đang chọn: đúng đoạn, cả tuyến cùng xã, tuyến chỉ biết tên đường", () => {
+  const h = [[0, 0], [1, 1]], a = { duong: "HCM", xa_id: 1, hinh: h }, b = { duong: "HCM", xa_id: 1, hinh: h }, c = { duong: "HCM", xa_id: 2, hinh: h }, k = { duong: "Lê Lợi", xa_id: 1 };
+  const D = [a, b, c, k], T = [{ duong: "Lê Lợi", xa_id: 1, hinh: h, ds: [k] }];
+  eq(VN.gdDoanLienQuan(D, T, a, false), [0], "một đoạn");
+  eq(VN.gdDoanLienQuan(D, T, a, true), [0, 1], "cả tuyến, không lấy xã khác");
+  eq(VN.gdDoanLienQuan(D, T, k, false), [4], "đoạn không có hình → tuyến chung");
+  eq(VN.gdDoanLienQuan([k], [], k, true), [], "chưa có trên bản đồ");
 });
 test("Giá đất 2027 so với 2026: giá NQ 12 suy theo phụ lục, bình quân theo chiều sâu, phân loại tăng giảm", () => {
   const d = { g12: 1250000, o: [1250000, 875000, 625000, 375000], tm: [688000, 481000, 344000, 206000], sx: [625000, 438000, 313000, 188000] };

@@ -268,6 +268,8 @@ Giá đất nông nghiệp, khoáng sản theo xã (NQ 12, không bị sửa đ�
 - Nút **Giá đất** trong *Lớp bản đồ*: đoạn đường hiện từ **mức zoom 11**, tô màu theo **giá đất ở Vị trí 1**. Bấm vào đường để xem giá.
 - **Giá ghi ngay trên đường** từ mức zoom 13 (triệu đ/m², đất ở VT1): đoạn giá cao được ghi trước, phóng gần để thấy đủ. Tắt ở ô *Ghi giá trên đường*
   trong chú giải.
+- **Chỉ xem một đoạn:** bấm một dòng trong danh sách giá đất → bản đồ phóng tới và chỉ hiện đường đó, các đường khác ẩn đi. Thanh dưới bản đồ có
+  nút **Cả tuyến** (mọi đoạn cùng tên đường trong xã) và **Hiện tất cả**; bấm lại dòng đang mở cũng hiện lại tất cả.
 - **Vùng Hướng Hóa** (Khe Sanh, Lao Bảo, Tân Lập, Lìa, A Dơi, Hướng Phùng): đường chia đúng đoạn theo **số tờ, số thửa** ghi trong bảng giá, ví dụ đường
   Hồ Chí Minh nhánh Tây ở Khe Sanh có 7 đoạn. Chỗ hai bên đường là hai mức giá khác nhau thì vẽ **hai vệt màu song song**, mỗi vệt một bên. Nét đứt = đầu đoạn
   chưa chắc (địa giới xã cũ, mô tả không có thửa).

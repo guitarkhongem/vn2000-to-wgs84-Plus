@@ -137,7 +137,7 @@
     if (sap === "tang" || sap === "giam") ds = ds.filter((i) => D[i].g12);
     const sx = { cao: (a, b) => g(b) - g(a), thap: (a, b) => g(a) - g(b), tang: (a, b) => tl(b) - tl(a), giam: (a, b) => tl(a) - tl(b) }[sap] || (S.kc && ((a, b) => S.kc.get(a) - S.kc.get(b)));
     if (sx) ds = ds.slice().sort(sx);
-    S.ds = ds; if (!giu) { S.hien = 25; if (!ds.includes(S.mo)) S.mo = -1; }
+    S.ds = ds; if (!giu) { S.hien = 25; if (S.mo >= 0 && !ds.includes(S.mo)) { S.mo = -1; S.u.chiHien(null); } }
     const c = kq.cau, hieu = [];
     for (const [a, b] of Object.entries(kq.sua)) hieu.push(`“${a}” hiểu là “${b}”`);
     if (c.thua != null || c.to != null) hieu.push(`thửa / tờ nêu trong mô tả đoạn: ${[c.thua != null && "thửa " + c.thua, c.to != null && "tờ " + c.to].filter(Boolean).join(", ")}`);
@@ -401,6 +401,7 @@
       const i = +b.dataset.gtMo; S.diem = null; if (S.mk) S.mk.remove(); veDiem();
       $("gt-q").value = G.doan[i].duong; $("gt-xa").value = G.doan[i].xa_id; $("gt-gc").value = ""; $("gt-sap").value = ""; $("gt-cohinh").checked = false; S.mo = i;
       if (VN.moMuc) VN.moMuc("giadat"); the("tim"); tim();
+      u.chiHien(G.doan[i], { bay: true });
       const p = S.ds.indexOf(i); if (p >= S.hien) { S.hien = p + 5; tim(true); }
       const li = document.querySelector(`#gt-kq [data-gt-i="${i}"]`); if (li) li.scrollIntoView({ block: "center" });
     });
@@ -413,11 +414,14 @@
       else if (t.id === "gt-sxl") taiSS();
       else if (s.gtCach) { luu("Cach", s.gtCach); tinh(); }
       else if (s.gtDo) { if (s.gtDo === "cham") choCham(); else if (s.gtDo === "toi") viTriToi(); else datDiem(tam(S.rows), "tâm thửa vừa đo"); }
-      else if (s.gtBay) u.bayToi(G.doan[+s.gtBay]);
+      else if (s.gtBay) {   // điện thoại: bản đồ nằm trên danh sách → cuộn tới bản đồ, không mở ô thông tin (dòng đang mở đã đủ giá)
+        if (root.matchMedia("(max-width: 820px)").matches) { u.chiHien(G.doan[+s.gtBay], { bay: true }); G.map.getContainer().scrollIntoView({ behavior: "smooth", block: "start" }); }
+        else u.bayToi(G.doan[+s.gtBay]);
+      }
       else if (s.gtChep) chep(chuGia(G.doan[+s.gtChep]));
       else if (s.gtKkt) chon(G.data.kkt[+s.gtKkt]);
       else if (s.gtXoa) { S.tong.splice(+s.gtXoa, 1); veTong(); }
-      else if (t.classList.contains("gt-dong")) { const i = +t.closest("li").dataset.gtI; S.mo = S.mo === i ? -1 : i; tim(true); const n = document.querySelector(`#gt-kq [data-gt-i="${i}"] .gt-dong`); if (n) n.focus({ preventScroll: true }); }
+      else if (t.classList.contains("gt-dong")) { const i = +t.closest("li").dataset.gtI; S.mo = S.mo === i ? -1 : i; tim(true); u.chiHien(S.mo < 0 ? null : G.doan[i], { bay: true }); const n = document.querySelector(`#gt-kq [data-gt-i="${i}"] .gt-dong`); if (n) n.focus({ preventScroll: true }); }
       else if (t.id === "gt-them") { S.hien += 25; tim(true); }
       else if (t.id === "gt-boqh") boDiem();
       else if (t.id === "gt-chep") { const id = $("gt-loai").value; chep([["Xã, phường", "Mục", "Đường", "Từ", "Đến", "VT1", "VT2", "VT3", "VT4", "Ghi chú"], ...S.ds.map((i) => { const d = G.doan[i]; return [d.xa, d.stt, d.duong, d.tu, d.den, ...VN.gtGia(d, id).map((v) => String(v).replace(".", ",")), d.gc || ""]; })].map((r) => r.join("\t")).join("\n")); }

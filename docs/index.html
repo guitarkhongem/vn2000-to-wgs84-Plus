@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.23a">
+<link rel="stylesheet" href="css/style.css?v=2026.12.23b">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
@@ -16,8 +16,8 @@
 <script src="js/geo.js?v=2026.12.12b"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
 <script src="js/giadat-tinh.js?v=2026.12.22c"></script>
-<script src="js/giadat.js?v=2026.12.23a"></script>
-<script src="js/giadat-form.js?v=2026.12.22c"></script>
+<script src="js/giadat.js?v=2026.12.23b"></script>
+<script src="js/giadat-form.js?v=2026.12.23b"></script>
 <script src="js/lopfile.js?v=2026.12.17d"></script>
 <script src="js/xuatdgn.js?v=2026.12.16h"></script>
 <script src="js/hinhve.js?v=2026.12.16q"></script>
@@ -986,6 +986,11 @@
         <button type="button" id="mc-tam-huy" class="btn small ghost">Huỷ</button>
         <button type="button" id="mc-tam-ok" class="btn small primary">✓ Chốt</button>
       </div>
+    </div>
+    <div id="gd-chi" class="gd-chi" role="status" hidden>
+      <div class="gd-chi-chu"><b id="gd-chi-ten"></b> <span id="gd-chi-mo"></span></div>
+      <button type="button" class="btn small" id="gd-chi-ca">Cả tuyến</button>
+      <button type="button" class="btn small primary" id="gd-chi-bo">Hiện tất cả</button>
     </div>
     <div id="hv-thanh" class="hv-thanh" role="dialog" aria-label="Vẽ hình trên bản đồ" hidden>
       <div class="hv-thanh-dau"><strong id="hv-thanh-tieu"></strong><small id="hv-thanh-goi"></small></div>

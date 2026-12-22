@@ -117,8 +117,16 @@
     return tot;
   }
 
+  // chỉ số các đối tượng bản đồ (đoạn i → i, tuyến chung c → doan.length + c) cần hiện khi chỉ xem một đoạn / cả tuyến đường
+  function doanLienQuan(doan, chung, d, caTuyen) {
+    const cung = (x) => x.duong === d.duong && x.xa_id === d.xa_id, out = [];
+    doan.forEach((x, i) => { if (x.hinh && (x === d || (caTuyen && cung(x)))) out.push(i); });
+    chung.forEach((t, c) => { if (t === d || (caTuyen ? cung(t) : !d.hinh && t.ds.includes(d))) out.push(doan.length + c); });
+    return out;
+  }
+
   root.VN = root.VN || {};
-  Object.assign(root.VN, { gdNhanGia: nhanGia, gdGiuaTrongKhung: giuaTrongKhung, BAC_GIA, mauGia, khoangCachToiDuong, doanGanNhat, boDau, dongGiaDat });
+  Object.assign(root.VN, { gdDoanLienQuan: doanLienQuan, gdNhanGia: nhanGia, gdGiuaTrongKhung: giuaTrongKhung, BAC_GIA, mauGia, khoangCachToiDuong, doanGanNhat, boDau, dongGiaDat });
 
   if (typeof document === "undefined") return;   // chạy trong Node (kiểm thử) → chỉ xuất hàm
 
@@ -181,7 +189,7 @@
       map.on("click", id, (e) => {
         if (root.VN.dangGhim || root.VN.dangVe) return;   // đang đặt ghim thửa mới (thuadat.js) / đang vẽ hình (hinhve.js)
         const f = e.features[0];
-        new maplibregl.Popup({ offset: 8, maxWidth: "340px" }).setLngLat(e.lngLat).setHTML(f.properties.c != null ? popupChung(G.chung[f.properties.c]) : popupHtml(G.doan[f.properties.i])).addTo(map);
+        G.pop = new maplibregl.Popup({ offset: 8, maxWidth: "340px" }).setLngLat(e.lngLat).setHTML(f.properties.c != null ? popupChung(G.chung[f.properties.c]) : popupHtml(G.doan[f.properties.i])).addTo(map);
       });
       map.on("mouseenter", id, () => { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", id, () => { map.getCanvas().style.cursor = ""; });
@@ -203,12 +211,51 @@
       if (li && !e.target.closest("button")) bayToi(G.doan[Number(li.dataset.i)]);
     });
     G.ready = true;
+    khoiTaoChi();
     khoiTaoNhan();
-    if (root.VN.giaDatFormInit) root.VN.giaDatFormInit(G, { tieuDe, tien, bayToi, bayChung, mauGia, doanGanNhat, NGUON: nguonHtml });
+    if (root.VN.giaDatFormInit) root.VN.giaDatFormInit(G, { tieuDe, tien, bayToi, bayChung, chiHien, mauGia, doanGanNhat, NGUON: nguonHtml });
     capNhatGan(G.lastRows || []);
   }
 
+  // ---- chỉ hiện đoạn đang chọn (bấm một dòng trong danh sách), ẩn các đường khác
+  const CHI = { d: null, ca: false, ids: null, loc: {} };
+  const LOP = ["gd-vien", "gd-line", "gd-line-nghi", "gd-line-ten", "gd-diem"];
+  function khoiTaoChi() {
+    for (const id of LOP) CHI.loc[id] = G.map.getFilter(id);
+    document.getElementById("gd-chi-ca").addEventListener("click", () => chiHien(CHI.d, { ca: !CHI.ca, bay: true }));
+    document.getElementById("gd-chi-bo").addEventListener("click", () => chiHien(null));
+  }
+  // d = null → hiện lại tất cả. bay: phóng tới các đường đang hiện. Trả về false nếu đoạn chưa có trên bản đồ (hiện tất cả)
+  function chiHien(d, { ca = false, bay = false } = {}) {
+    const ids = d ? doanLienQuan(G.doan, G.chung, d, ca) : [];
+    if (!ids.length && !CHI.ids) return false;
+    if (ids.length && !G.visible) setVisible(true);
+    CHI.d = ids.length ? d : null; CHI.ca = ca; CHI.ids = ids.length ? new Set(ids) : null;
+    for (const id of LOP) {
+      G.map.setFilter(id, CHI.ids ? ["all", CHI.loc[id], ["in", ["id"], ["literal", ids]]] : CHI.loc[id]);
+      G.map.setLayerZoomRange(id, CHI.ids ? 0 : 11, 24);   // tuyến dài: thu nhỏ vẫn thấy
+    }
+    if (G.pop) G.pop.remove();   // ô thông tin của đoạn khác
+    document.getElementById("gd-chi").hidden = !CHI.ids;
+    if (CHI.ids) {
+      const doan = [d.tu, d.den].filter(Boolean).join(" → "), nut = document.getElementById("gd-chi-ca");
+      document.getElementById("gd-chi-ten").textContent = d.duong;
+      document.getElementById("gd-chi-mo").textContent = ca ? `cả tuyến trong ${d.xa}` : doan;
+      nut.hidden = !ca && doanLienQuan(G.doan, G.chung, d, true).length <= ids.length;
+      nut.textContent = ca ? "Chỉ đoạn này" : "Cả tuyến";
+      if (bay) phongToi(ids.flatMap((i) => (i < G.doan.length ? G.doan[i] : G.chung[i - G.doan.length]).hinh));
+    }
+    veNhan();
+    return !!CHI.ids;
+  }
+  function phongToi(ds) {
+    const b = new maplibregl.LngLatBounds();
+    ds.forEach((c) => b.extend(c));
+    G.map.fitBounds(b, { padding: G.map.getContainer().clientWidth < 500 ? { top: 40, left: 30, right: 60, bottom: 105 } : { top: 80, left: 80, right: 80, bottom: 110 }, maxZoom: 17, duration: 600 });
+  }
+
   function setVisible(v) {
+    if (!v) chiHien(null);
     G.visible = v;
     G.h.store.set("gd", v ? "1" : "0");
     document.getElementById("gd-toggle").setAttribute("aria-pressed", String(v));
@@ -234,13 +281,14 @@
   }
   function veNhan() {
     NHAN.ds.forEach((m) => m.remove()); NHAN.ds = [];
-    if (!NHAN.bb || !NHAN.bat || !G.visible || G.map.getZoom() < 13) return;
+    if (!NHAN.bb || !NHAN.bat || !G.visible || (!CHI.ids && G.map.getZoom() < 13)) return;
     const map = G.map, b = map.getBounds(), el = map.getContainer(), w = el.clientWidth, h = el.clientHeight, uv = [];
     G.doan.forEach((d, i) => {
       const q = NHAN.bb[i];
+      if (CHI.ids && !CHI.ids.has(i)) return;
       if (!q || q[2] < b.getWest() || q[0] > b.getEast() || q[3] < b.getSouth() || q[1] > b.getNorth()) return;
       const g = giuaTrongKhung(d.hinh.map((c) => { const p = map.project(c); return [p.x, p.y]; }), w, h);
-      if (g && g.dai >= 36) uv.push({ d, g });
+      if (g && g.dai >= (CHI.ids ? 8 : 36)) uv.push({ d, g });
     });
     uv.sort((a, c) => c.d.o[0] - a.d.o[0] || c.g.dai - a.g.dai);
     const cho = [];
@@ -338,12 +386,9 @@
   }
   const bayChung = (t) => toiHinh(t, popupChung(t));
   function toiHinh(d, html) {
-    if (!G.visible) setVisible(true);
-    const b = new maplibregl.LngLatBounds();
-    d.hinh.forEach((c) => b.extend(c));
-    G.map.fitBounds(b, { padding: 80, maxZoom: 17, duration: 600 });
+    chiHien(d, { bay: true });
     const mid = d.hinh[Math.floor(d.hinh.length / 2)];
-    new maplibregl.Popup({ offset: 8, maxWidth: "340px" }).setLngLat(mid).setHTML(html).addTo(G.map);
+    G.pop = new maplibregl.Popup({ offset: 8, maxWidth: "340px" }).setLngLat(mid).setHTML(html).addTo(G.map);
   }
 
   // Độ đậm lớp giá đất (thanh "Độ đậm lớp phủ" trên bản đồ), f = 0…1
@@ -369,7 +414,7 @@
 
   root.VN.giadatInit = init;
   root.VN.giadatOpacity = setOpacity;
-  root.VN.giadatRows = (rows) => capNhatGan(rows);
+  root.VN.giadatRows = (rows) => { if (G.ready) chiHien(null); capNhatGan(rows); };
   root.VN.giaDatGan = giaGan;
   root.VN.giaDatDong = (lat, lon, r) => dongGiaDat(giaGan(lat, lon, r));
   // HTML cho ô "Vị trí của tôi": 1 dòng tóm tắt (đường, cách, giá VT1), bấm mở xem đoạn, VT2–VT4, lưu ý; dòng nguồn luôn hiện.
