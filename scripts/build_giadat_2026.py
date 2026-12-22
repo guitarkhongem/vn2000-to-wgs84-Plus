@@ -1,5 +1,7 @@
 """
-Bảng giá đất tỉnh Quảng Trị áp dụng từ 01/01/2026 → dữ liệu cho WebGIS (docs/data/giadat_2026.json).
+Bảng giá đất tỉnh Quảng Trị áp dụng từ 01/01/2026 → data/giadat_2026_nq12.json.
+Từ 22/12/2026 file này CHỈ dùng làm nguồn HÌNH TUYẾN cho scripts/build_giadat_nq41.py; ứng dụng đọc giá ở
+docs/data/giadat_nq41.json (giá trong bản Excel này lệch với văn bản ban hành — không dùng để tra cứu).
 
 NGUỒN:
     - Nghị quyết 12/2025/NQ-HĐND ngày 11/12/2025 của HĐND tỉnh Quảng Trị quy định Bảng giá đất áp dụng
@@ -272,7 +274,7 @@ def main(src, diem_out=None):
             rec["hinh"] = [[round(x, 5), round(y, 5)] for x, y in rec["hinh"]]
         out.append(rec)
 
-    dst = ROOT / "docs" / "data" / "giadat_2026.json"
+    dst = ROOT / "data" / "giadat_2026_nq12.json"
     dst.write_text(json.dumps({"nguon": NGUON, "nong_nghiep": nn, "doan": out}, ensure_ascii=False,
                               separators=(",", ":")), encoding="utf-8")
     print(f"{len(out)} đoạn đường, {len(nn)} xã; chất lượng hình học: {thong_ke}; "

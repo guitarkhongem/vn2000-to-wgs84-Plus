@@ -38,7 +38,7 @@ Repo này phát triển tiếp từ
   khối lượng thay đổi giữa 2 DEM (khác kinh tuyến trục, cỡ ô), sai số khối lượng theo σ<sub>h</sub> của DEM, thể trọng,
   hệ số nở rời; bài toán thuận / nghịch, giao hội góc, cạnh, nghịch (Tienstra), đo cao lượng giác, diện tích Gauss,
   khối lượng theo mặt cắt (TT 34/2018/TT-BCT) — mỗi kết quả kèm công thức và số thay vào (KaTeX);
-- **Giá đất 2026** (NQ 12/2025/NQ-HĐND, 78 xã phường): đoạn đường dò theo mạng đường OSM, tô màu theo giá;
+- **Dò giá đất** (NQ 41/2026/NQ-HĐND, hiệu lực 01/01/2027, 78 xã phường): form tìm đoạn đường, tính giá thửa theo vị trí 30/60/90 m; đoạn đường dò theo mạng đường OSM, tô màu theo giá;
   giá các đoạn gần thửa sau khi chuyển đổi; tra cứu theo xã / tên đường.
 
 ## Nguồn dữ liệu
@@ -53,7 +53,7 @@ Repo này phát triển tiếp từ
 | Ảnh vệ tinh Google | Google Maps Platform — Map Tiles API (2D Tiles); nguồn ảnh từng vùng hiện ở góc dưới trái bản đồ |
 | Quy hoạch Hướng Hóa | Bản đồ điều chỉnh quy hoạch sử dụng đất đến năm 2030 huyện Hướng Hóa |
 | Tư liệu Hướng Hóa 1970 | File KMZ *Hướng Hóa • Đối chiếu hồ sơ XD837362* do chủ ứng dụng cung cấp (ô lưới theo tư liệu 1968–1971, **chưa xác minh**); ảnh nền bản đồ địa hình L7014 tờ 6342 III Hướng Hóa 1:50.000, năm 1971 — xem `docs/data/tulieu/NGUON.md` |
-| Giá đất 2026 | Nghị quyết 12/2025/NQ-HĐND tỉnh Quảng Trị (bản tổng hợp Excel "BANG GIA DAT 2026"); hình đoạn đường dò theo mạng đường © OpenStreetMap contributors (Overpass API + dò tuyến ưu tiên đúng tên; một phần OSRM) |
+| Giá đất | Nghị quyết 41/2026/NQ-HĐND tỉnh Quảng Trị (hiệu lực 01/01/2027), sửa đổi Nghị quyết 12/2025/NQ-HĐND; đất nông nghiệp, khoáng sản theo NQ 12/2025; hình đoạn đường dò theo mạng đường © OpenStreetMap contributors (Overpass API; một phần OSRM) |
 | Hoạt động Strava (mục ẩn, chỉ chủ ứng dụng) | Strava — Strava API v3, dữ liệu của chính tài khoản đã kết nối (OAuth 2); chỉ hiển thị, không lưu (Strava API Agreement / API Policy) |
 | Bảng màu mặc định MicroStation, ký hiệu DGN V7, tô vùng DGN | GDAL / OGR dgnlib (MIT, © 2000 Avenza Systems); DGN V8 ứng dụng tự giải mã |
 | Bảng màu AutoCAD (ACI) cho bản vẽ DWG / DXF | Màu 1–249 theo bảng của thư viện ezdxf (MIT); xám 250–255 theo hộp chọn màu AutoCAD; luật màu theo Autodesk DXF Reference |

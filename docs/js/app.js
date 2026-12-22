@@ -362,7 +362,7 @@
     $("geo-body").innerHTML =
       `<div>WGS84: <b>${geoPos.lat.toFixed(7)}</b>, <b>${geoPos.lon.toFixed(7)}</b></div>${vn}` +
       `<div class="muted">Độ chính xác ±${fmt(geoPos.acc, 0)} m (GPS / Wi-Fi của thiết bị) — chỉ để tham khảo, không thay đo đạc.</div>` +
-      // trục đường gần nhất trong bảng giá đất 2026 + giá đất ở tham khảo + nguồn (docs/js/giadat.js)
+      // trục đường gần nhất trong bảng giá đất + giá đất ở tham khảo + nguồn (docs/js/giadat.js)
       (VN.giaDatHtml ? VN.giaDatHtml(geoPos.lat, geoPos.lon, 500, moGd) : "");
   });
   geo.on("error", (e) => {
@@ -573,6 +573,7 @@
     renderTable();
     renderProvinces();
     if (VN.giadatRows) VN.giadatRows(state.rows);
+    if (VN.giaDatFormRows) VN.giaDatFormRows(state.rows);
     if (VN.thuaDatRows) VN.thuaDatRows(state.rows);
     whenStyleReady(() => {
       renderMap(fit);
@@ -927,9 +928,9 @@
     // Địa hình 3D: ảnh bay phủ lên DEM như Global Mapper (docs/js/diahinh3d.js)
     if (VN.diaHinh3dInit) VN.diaHinh3dInit(map, { store, toast, escapeHtml });
     setBase(base); addPlanningLayer(); loadBasemap();
-    // Lớp giá đất 2026 (docs/js/giadat.js)
-    if (VN.giadatInit) VN.giadatInit(map, { store, escapeHtml, fmt, toast, opacity: overlayFactor,
-      attribution: '<a href="huong-dan.html#nguon-du-lieu" target="_blank">Giá đất: NQ 12/2025/NQ-HĐND tỉnh Quảng Trị; vị trí đoạn đường dò theo OSM/OSRM</a>' });
+    // Lớp giá đất + form dò giá (docs/js/giadat.js, giadat-form.js)
+    if (VN.giadatInit) VN.giadatInit(map, { store, escapeHtml, fmt, toast, getLon0, opacity: overlayFactor,
+      attribution: '<a href="huong-dan.html#nguon-du-lieu" target="_blank">Giá đất: NQ 41/2026/NQ-HĐND tỉnh Quảng Trị; vị trí đoạn đường dò theo OSM/OSRM</a>' });
     // Tư liệu lịch sử công khai (KMZ trong docs/data/tulieu/): thư mục bật / tắt, ảnh bản đồ cũ, ô thông tin có toạ độ VN-2000 (docs/js/tulieu.js)
     if (VN.tuLieuInit) VN.tuLieuInit(map, { escapeHtml, toast, getLon0, store });
     // Lớp từ file KML / KMZ / DXF / DGN (docs/js/lopfile.js)

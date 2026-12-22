@@ -15,7 +15,8 @@
 <script src="js/parse.js?v=2026.12.12b"></script>
 <script src="js/geo.js?v=2026.12.12b"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
-<script src="js/giadat.js?v=2026.12.12b"></script>
+<script src="js/giadat-tinh.js?v=2026.12.22b"></script>
+<script src="js/giadat.js?v=2026.12.22b"></script>
 <script src="js/lopfile.js?v=2026.12.17d"></script>
 <script src="js/xuatdgn.js?v=2026.12.16h"></script>
 <script src="js/hinhve.js?v=2026.12.16q"></script>
@@ -451,12 +452,62 @@ test("Giá đất: màu theo bậc giá, khoảng cách tới đoạn đường,
   eq(VN.boDau("Đường Lê Duẩn"), "duong le duan", "bỏ dấu");
   // dòng chữ trục đường gần nhất + giá đất ở + nguồn (ảnh chụp có toạ độ, chia sẻ vị trí)
   const g = { d: { duong: "Lê Duẩn", tu: "Cầu A", den: "Ngã tư B", o: [6500000, 3900000, 2600000, null], cl: "tot" }, k: 24.6 };
-  const dg = VN.dongGiaDat(g);
+  const sau = Date.UTC(2027, 0, 2), dg = VN.dongGiaDat(g, null, sau);
   eq(dg[0], "Gần trục đường: Lê Duẩn (đoạn Cầu A → Ngã tư B) · cách 25 m", "dòng trục đường");
   eq(dg[1], "Giá đất ở tham khảo (đ/m²): VT1\u00a06.500.000 · VT2\u00a03.900.000 · VT3\u00a02.600.000 · VT4\u00a0—", "dòng giá VT1–VT4");
-  eq(dg[2].startsWith("Nguồn: Bảng giá đất tỉnh Quảng Trị 2026 (NQ 12/2025/NQ-HĐND"), true, "dòng nguồn");
-  eq(VN.dongGiaDat({ d: { ...g.d, cl: "xem_lai" }, k: 5 })[2].endsWith("cần xem lại"), true, "cảnh báo vị trí đoạn");
+  eq(dg[2].startsWith("Nguồn: NQ 41/2026/NQ-HĐND tỉnh Quảng Trị"), true, "dòng nguồn");
+  eq(VN.dongGiaDat({ d: { ...g.d, cl: "xem_lai" }, k: 5 }, null, sau)[2].endsWith("cần xem lại"), true, "cảnh báo vị trí đoạn");
   eq(VN.dongGiaDat(null), [], "không có đoạn gần → không thêm dòng");
+  eq(VN.dongGiaDat({ d: { ...g.d, g12: 5000000 }, k: 5 }, null, Date.UTC(2026, 11, 22))[2], "Đang áp dụng đến 31/12/2026 (NQ 12/2025): VT1\u00a05.000.000", "trước 01/01/2027 nêu giá đang áp dụng");
+  eq(VN.dongGiaDat({ d: { duong: "A", ds: [{ o: [3e6] }, { o: [1e6] }] }, k: 5 })[1], "Giá đất ở VT1 tham khảo (đ/m²): 1.000.000 – 3.000.000 tuỳ đoạn", "chỉ biết tên đường → khoảng giá");
+  eq([VN.gtDaHieuLuc(Date.UTC(2026, 11, 31, 16, 59)), VN.gtDaHieuLuc(Date.UTC(2026, 11, 31, 17))], [false, true], "hiệu lực từ 0 giờ 01/01/2027 giờ Việt Nam");
+});
+test("Dò giá đất: đọc câu tìm, viết tắt, thửa / tờ, sửa lỗi gõ, chọn dòng theo mặt cắt ngang", () => {
+  eq(VN.gtDocCau("lê duẩn 2-5 triệu"), { tu: ["le", "duan"], thua: null, to: null, min: 2e6, max: 5e6 }, "khoảng giá");
+  eq([VN.gtDocCau("dưới 1,5tr").max, VN.gtDocCau("trên 10 triệu").min], [1.5e6, 1e7], "dưới / trên");
+  eq([VN.gtDocCau("thửa đất số 28, tờ BĐĐC số 70").thua, VN.gtDocCau("tờ 70 thửa 28").to], [28, 70], "thửa, tờ");
+  eq([VN.gtChuan("Quốc lộ 9"), VN.gtChuan("QL.9"), VN.gtChuan("Đường tỉnh 559B"), VN.gtChuan("ĐT559B")], ["ql 9", "ql 9", "tl 559b", "tl 559b"], "viết tắt");
+  eq(VN.gtThuaTrong("Từ thửa đất số 48 và thửa đất số 86, tờ BĐĐC số 70"), [[48, 70], [86, 70]], "thửa trong mô tả");
+  const D = [{ xa_id: 1, duong: "Lê Duẩn", tu: "Cầu Khe Sanh", den: "Thửa đất số 5, tờ BĐĐC số 7", o: [6e6, 4.2e6, 3e6, 1.8e6] }, { xa_id: 2, duong: "Quốc lộ 9", tu: "Đường Lê Duẩn", den: "", o: [2e6, 1.4e6, 1e6, 6e5] }, { xa_id: 2, duong: "Quốc lộ 90", tu: "", den: "", o: [1e6, 7e5, 5e5, 3e5] }];
+  const cm = VN.gtChiMuc(D, (d) => ["", "Xã Khe Sanh", "Xã Lao Bảo"][d.xa_id]), t = (q, o) => VN.gtTim(D, cm, { q, ...o });
+  eq([t("le duan").ds, t("ql9").ds, t("ql9 lao bao").ds, t("thửa 5 tờ 7").ds, t("dưới 3tr").ds, t("lê duẩn", { xa: 2 }).ds], [[0, 1], [1], [1], [0], [1, 2], [1]], "tìm: tên đường xếp trước mô tả, 9 không khớp 90");
+  eq([t("lê duâmn").ds.length, t("lê duamn").sua], [2, { duamn: "duan" }], "gõ sai 1 ký tự");
+  const k = VN.gtKhoangMatCat, tr = VN.gtTrongKhoang;
+  eq([tr(k("a) Đường nhựa có mặt cắt ngang từ 10,5m trở lên"), 10.5), tr(k("b) mặt cắt ngang từ 6m đến nhỏ hơn 10,5m"), 10.5), tr(k("mặt cắt ngang từ 6m đến 10,5m"), 10.5), tr(k("mặt cắt ngang trên 20,5m"), 20.5), tr(k("mặt cắt ngang nhỏ hơn 3m"), 2.9), k("Đường xóm")], [true, false, true, false, true, null], "khoảng mặt cắt");
+  eq([VN.gtMatCat(17, 14), VN.gtMatCat(11.5, 8.5), VN.gtMatCat(5, 0)], [15.5, 10, 5], "Phụ lục V mục 4: thửa Q, R, S");
+});
+test("Tính giá thửa theo NQ 41/2026: dải 30/60/90 m, lùi vị trí, che khuất, giáp ranh, nhiều mặt đường, đường gom, hệ số 70%", () => {
+  const xap = (a, b, t) => a.forEach((x, i) => near(x, b[i], 1e-6, `${t} [${i}]`));
+  xap(VN.gtChiaChuNhat(10, 100), [300, 300, 300, 100], "chữ nhật");
+  const hcn = [[0, 0], [100, 0], [100, 10], [0, 10]];
+  xap(VN.gtChiaDai(hcn, 3), [300, 300, 300, 100], "đa giác, cạnh 4"); xap(VN.gtChiaDai(hcn.slice().reverse(), 0), [1000, 0, 0, 0].map((v, i) => (i ? 0 : v)), "đảo chiều, cạnh dài giáp đường");
+  // thửa xoay 30° ở toạ độ VN-2000 lớn, chữ L
+  const L = [[0, 0], [0, 20], [50, 20], [50, 10], [70, 10], [70, 0]], c = Math.cos(Math.PI / 6), s = Math.sin(Math.PI / 6);
+  const X = L.map(([a, b]) => [1836000 + a * c - b * s, 549000 + a * s + b * c]);
+  VN.gtChiaDai(X, 0).forEach((v, i) => near(v, [600, 500, 100, 0][i], 1e-4, "chữ L xoay " + i));
+  const g = [10e6, 7e6, 5e6, 3e6], T = (o) => VN.gtTinhGia({ gia: g, dt: [300, 100, 0, 50], ...o });
+  eq(T({}).tien, 300 * 10e6 + 100 * 7e6 + 50 * 3e6, "cơ bản");
+  eq(T({ lui: true }).dong.map((x) => x.tinh), [2, 3, 4], "không giáp đường: VT1→2, VT2→3, VT4 giữ nguyên");
+  eq(T({ che: [50, 0, 0] }).tien, 250 * 10e6 + 50 * 7e6 + 100 * 7e6 + 50 * 3e6, "phần che khuất trong VT1 tính giá VT2");
+  eq(VN.gtTinhGia({ gia: [5e6, 3.5e6, 2.5e6, 1.5e6], dt: [100, 0, 0, 0], giap: g }).gia[0], 7.5e6, "Phụ lục V mục 3: (10 + 5) / 2 = 7,5 triệu");
+  eq(T({ giap: [5e6, 3.5e6, 2.5e6, 1.5e6] }).gia[0], 10e6, "đoạn kia thấp hơn → không bình quân");
+  eq([T({ gom: 0.4 }).gia[0], T({ dat: true }).gia[0]], [4e6, 9e6], "đường gom 40 %, đường đất 0,9 lần");
+  const M = (a, b, n2) => VN.gtMucTang({ lien: true, rong1: a, rong2: b, nhua1: true, nhua2: n2 !== false }).tyLe;
+  eq([M(22, 8), M(8, 4.5), M(8, 3, false), M(8, 22), VN.gtMucTang({ truocSau: true }).tyLe, VN.gtMucTang({}).tyLe], [0.2, 0.1, 0.05, 0.2, 0.05, 0], "Phụ lục V mục 2: thửa M 20 %, N 10 %, đường đất 5 %");
+  eq(T({ tang: { tyLe: 0.2, dt: 200, gia: 12e6 } }).tien - T({}).tien, 200 * 12e6 * 0.2, "mức tăng tính trên giá VT1 của đường cao hơn");
+  const q = T({ tang: { tyLe: 0.2, dt: 900 } }); eq([q.dong.slice(-1)[0].dt, q.loi.length], [300, 1], "diện tích tăng không vượt VT1");
+  const d = { o: g, tm: [5.5e6, 1, 1, 1], sx: [5e6, 1, 1, 1] };
+  eq([VN.gtGia(d, "cc")[0], VN.gtGia(d, "ts")[0], VN.gtGia({ ...d, khu: "KKT" }, "cc")[0], VN.gtGia({ tm: [null] }, "tm")], [3.5e6, 3.85e6, 5e6, null], "70 %; Phụ lục III không nhân 70 % cho đất công cộng có kinh doanh");
+  eq([VN.gtGiaVuon(2e6, 51000), VN.gtGiaVuon(80000, 51000)], [1e6, 51000], "đất vườn: 50 % đất ở, không thấp hơn giá nông nghiệp");
+});
+testAsync("Dữ liệu giá đất NQ 41/2026: đủ 78 xã, 5.782 đoạn, 65 dòng PL III, 54 KCN/CCN; tỉ lệ vị trí; vài giá đối chiếu bản quét", async () => {
+  const r = await fetch("data/giadat_nq41.json"); if (!r.ok) throw new Error("không tải được dữ liệu");
+  const D = await r.json();
+  eq([Object.keys(D.nong_nghiep).length, D.doan.length, D.kkt.length, D.kcn.length], [78, 5782, 65, 54], "số dòng");
+  eq(D.doan.filter((d) => ["o", "tm", "sx"].some((k) => [0.7, 0.5, 0.3].some((h, i) => Math.abs(d[k][i + 1] - d[k][0] * h) > 1010))).length, 0, "VT2–4 = 70 / 50 / 30 % VT1 (làm tròn nghìn đồng)");
+  const p = (stt, tu) => D.doan.find((d) => d.stt === stt && d.tu.startsWith(tu));
+  eq([p("1.41", "Đường Trần Hưng Đạo").o, p("1.41", "Đường Lê Lợi").tm, p("38.15", "Quốc lộ 12A").sx], [[38300000, 26810000, 19150000, 11490000], [16858000, 11800000, 8429000, 5057000], [1350000, 945000, 675000, 405000]], "đối chiếu Phụ lục I, II");
+  eq(D.tuyen_chung.every((t) => t.hinh.length > 1 && t.i.every((i) => D.doan[i])), true, "tuyến chỉ biết tên đường");
 });
 
 test("Sắp tên điểm theo số", () => {

@@ -166,9 +166,9 @@ Bảng **Kết quả** có đủ hai hệ cho mỗi điểm: Tên, X, Y, Vĩ đ�
   **Chia sẻ…** (điện thoại: gửi thẳng qua Zalo…). Ảnh đã lưu hiện biểu tượng 📷 trên bản đồ, bấm để xem. Ảnh chỉ xử lý
   trên máy, không tải lên mạng; toạ độ GPS điện thoại chỉ để tham khảo.
 - **🛣 Trục đường gần nhất & giá đất tham khảo**: ô *Vị trí của tôi* và dải chữ trên ảnh chụp có toạ độ có thêm đoạn
-  đường gần nhất trong **Bảng giá đất 2026** — tính theo khoảng cách từ toạ độ tới **tuyến đường đã dò** của từng đoạn
+  đường gần nhất trong **Bảng giá đất** — tính theo khoảng cách từ toạ độ tới **tuyến đường đã dò** của từng đoạn
   (bỏ các đoạn chỉ nối thẳng 2 điểm), bán kính 500 m — khoảng cách, **giá đất ở VT1–VT4** và **nguồn**: Nghị quyết
-  12/2025/NQ-HĐND ngày 11/12/2025 của HĐND tỉnh Quảng Trị. Trong ô, bấm dòng 🛣 để xem đoạn đường và VT2–VT4; nội dung
+  41/2026/NQ-HĐND của HĐND tỉnh Quảng Trị (áp dụng từ 01/01/2027). Trong ô, bấm dòng 🛣 để xem đoạn đường và VT2–VT4; nội dung
   *Sao chép* / *Chia sẻ* cũng kèm các dòng này. Đường gần nhất chưa chắc là đường thửa đất tiếp giáp; vị trí VT1–VT4 của
   thửa do cơ quan có thẩm quyền xác định — **chỉ để tham khảo**.
 - **🗺 Lớp bản đồ** (khung trong bảng điều khiển): bấm đầu khung để thu gọn / mở cả nhóm *Bản đồ – Vệ tinh*,
@@ -232,22 +232,45 @@ Nút **Tư liệu Hướng Hóa 1970** trong mục 🗺 *Lớp bản đồ* mở
 - **⬇ Tải KMZ** để mở bằng Google Earth. Mở thẳng bằng đường dẫn `index.html?tulieu`; lần sau mở trang, lớp tự bật lại nếu lần trước đang bật.
 - ⚠ Đây là **tư liệu đối chiếu, chưa xác minh trên thực địa** — các ô là tham chiếu lưới trong tư liệu, **không phải vị trí đã xác định**.
 
-## 9. Giá đất 2026
+## 9. Dò giá đất
 
-Lớp **Giá đất** hiển thị **Bảng giá đất tỉnh Quảng Trị áp dụng từ 01/01/2026** (Nghị quyết
-12/2025/NQ-HĐND ngày 11/12/2025 của HĐND tỉnh) — 78 xã, phường, đặc khu, khoảng 6 700 đoạn đường.
+Mục **💰 Giá đất** dùng **Bảng giá đất tỉnh Quảng Trị theo Nghị quyết 41/2026/NQ-HĐND** ngày 09/12/2026 (sửa đổi Nghị quyết
+12/2025/NQ-HĐND): 78 xã, phường, đặc khu, 5.782 đoạn đường, khu kinh tế, khu – cụm công nghiệp.
 
-- Nút **Giá đất** (dưới nút *Quy hoạch*): bật / tắt lớp. Đoạn đường hiện từ **mức zoom 11**, tô màu theo
-  **giá đất ở Vị trí 1** (chú giải góc dưới trái): vàng nhạt < 1 triệu … tím ≥ 20 triệu đ/m².
-- **Bấm vào đoạn đường** để xem: tên đường, đoạn từ … đến …, xã mới (và xã cũ), bảng giá **Vị trí 1–4** của
-  đất ở, đất thương mại dịch vụ (TMDV), đất cơ sở sản xuất phi nông nghiệp (SXKD), và mức thay đổi so với
-  bảng giá cũ.
-- **Sau khi chuyển đổi**, dưới bảng kết quả có mục *Giá đất 2026 quanh tâm thửa*: tối đa 4 đoạn đường gần
-  nhất (trong 400 m) kèm khoảng cách, và **giá đất nông nghiệp** của xã. Bấm vào một đoạn để bay tới đoạn đó.
-- **Tra cứu** (mục *Bảng giá đất 2026* trong bảng điều khiển): chọn xã và / hoặc gõ tên đường (không cần
-  dấu). Tra được **cả các đoạn không có toạ độ**; đoạn có toạ độ bấm vào để xem trên bản đồ.
+> **Hiệu lực từ 01/01/2027.** Hồ sơ đến hết 31/12/2026 vẫn theo NQ 12/2025/NQ-HĐND. Trước ngày đó ứng dụng hiện dòng nhắc ở đầu form,
+> và ghi kèm giá đất ở VT1 theo NQ 12 khi có.
 
-**Vị trí đoạn đường được xác định thế nào:** mỗi đoạn trong bảng giá có liên kết Google Maps nối điểm đầu
+### 🔎 Đoạn đường
+
+- **Một ô tìm** hiểu nhiều kiểu gõ, không cần dấu: `lê duẩn khe sanh`, `ql9 lao bảo` (QL9 = Quốc lộ 9, ĐT 559B = Tỉnh lộ 559B, HCM),
+  `thửa 28 tờ 70` (thửa nêu ở đầu / cuối đoạn), `2-5 triệu`, `dưới 1,5tr`. Gõ sai một ký tự thì tự sửa và ghi rõ đã hiểu là gì.
+- Lọc theo xã, loại đất, thay đổi so với NQ 12; sắp theo giá hoặc mức tăng giảm; **📋 Chép bảng** dán vào Excel.
+- **Dò quanh** một điểm: 🎯 *Chạm bản đồ*, 📍 *Vị trí của tôi*, ▱ *Tâm thửa vừa đo*, bán kính 100 m – 2 km. Chỉ dò được đoạn đã có hình trên bản đồ
+  (khoảng một phần ba số đoạn).
+- **Bấm một đoạn** để xem đủ 5 loại đất × 4 vị trí, so với NQ 12, mô tả cũ, 🗺 xem bản đồ, 🧮 tính giá thửa.
+- **Đường không có trong danh mục**: chọn xã, nhập mặt cắt ngang (không đều thì nhập hai đầu, lấy trung bình theo Điều 8), tích *đường đất,
+  cấp phối* nếu có → ứng dụng chọn đúng dòng "các tuyến đường còn lại".
+
+### 🧮 Tính thửa
+
+- **Diện tích** theo ba cách: rộng × sâu; nhập từng vị trí; hoặc **thửa trên bản đồ** (bảng Kết quả ≥ 3 điểm, hay vùng đã vẽ) — chọn cạnh giáp
+  đường, ứng dụng tự cắt thửa theo dải **30 / 60 / 90 m** vuông góc với cạnh đó. Cạnh chọn phải trùng ranh đất giao thông.
+- **Trường hợp riêng**: thửa không giáp đường (lùi 1 vị trí), phần bị che khuất, đường đất × 0,9, giáp ranh trong 100 m (bình quân hai đoạn),
+  đường gom 80 % / 40 %, giáp nhiều đường (tự xác định 20 / 10 / 5 % theo mặt cắt và mặt đường).
+- **Đất vườn cùng thửa đất ở**: 50 % giá đất ở cùng vị trí, không thấp hơn giá đất nông nghiệp của xã.
+- **＋ Cộng vào bảng tổng** để gộp nhiều phần đất, nhiều loại đất rồi chép ra.
+- Chưa tính: đường nội bộ dự án (Điều 7 khoản 4), hệ số K, miễn giảm và nghĩa vụ tài chính.
+
+### 🌾 Nông nghiệp · 🏭 Khu, cụm · 📖 Quy định
+
+Giá đất nông nghiệp, khoáng sản theo xã (NQ 12, không bị sửa đổi); Phụ lục III, IV; tóm tắt quy tắc và nội dung sửa đổi.
+
+### Trên bản đồ
+
+- Nút **Giá đất** trong *Lớp bản đồ*: đoạn đường hiện từ **mức zoom 11**, tô màu theo **giá đất ở Vị trí 1**. Bấm vào đường để xem giá.
+- **Sau khi chuyển đổi**, dưới bảng kết quả có mục *Giá đất quanh tâm thửa*: các đoạn trong 400 m và giá đất nông nghiệp của xã.
+
+**Vị trí đoạn đường được xác định thế nào:** hình tuyến lấy lại từ bộ dữ liệu trước cho các đoạn trùng xã, tên đường và điểm đầu – cuối. Ở bộ đó mỗi đoạn có liên kết Google Maps nối điểm đầu
 → điểm cuối (đôi khi có điểm giữa). Ứng dụng **dò tuyến theo mạng đường OpenStreetMap** giữa các
 điểm đó, nên đoạn vẽ ra bám theo con đường thật, không phải đường thẳng:
 
@@ -264,9 +287,9 @@ Lớp **Giá đất** hiển thị **Bảng giá đất tỉnh Quảng Trị áp
 |---|---|
 | Nét liền | Hai đầu bám đường ≤ 30 m, tuyến không vòng quá 2,5 lần đường thẳng, và ≥ 50 % chiều dài nằm trên đường trùng tên (khi OSM có tên đường) |
 | Nét đứt | **Cần xem lại**: không đạt một trong các điều kiện trên, hoặc không dò được (nối thẳng các điểm). Khi lý do là khác tên, ô thông tin ghi tên đường OSM mà tuyến nằm trên (thường là phố trong đô thị được OSM ghi theo tên quốc lộ, hoặc OSM chưa có tên) |
+| Nét chấm xám | **Chỉ biết tên đường**: mô tả đoạn đã thay đổi. Bấm vào để chọn đúng đoạn; ứng dụng không tự gán giá của một đoạn |
 
-Khoảng một phần ba số đoạn có liên kết toạ độ; số còn lại (*"Chưa gắn vị trí"* hoặc mô tả theo thửa, tờ
-bản đồ) chỉ tra cứu được trong bảng.
+Hình tuyến có cho 1.551 đoạn, thêm 347 tuyến chỉ biết tên đường. Số còn lại tra cứu được trong form.
 
 > **Lưu ý:** đoạn đường gần nhất chưa chắc là đường mà thửa đất tiếp giáp; vị trí (VT1–VT4) của thửa do cơ
 > quan có thẩm quyền xác định theo quy định kèm Nghị quyết. Thông tin chỉ để tham khảo.
@@ -840,7 +863,7 @@ của ngành và đơn vị.
 | Ảnh vệ tinh Google (nút *Google*) | **Google Maps Platform — Map Tiles API** (2D Tiles, ảnh vệ tinh); nhà cung cấp ảnh từng vùng theo chuỗi bản quyền Google trả về, hiện ở góc dưới trái bản đồ | Dùng theo điều khoản Google Maps Platform: không tải trước / lưu ảnh; khoá của chủ ứng dụng, giới hạn theo trang web và hạn mức theo ngày. Mục 7 |
 | Lớp quy hoạch Hướng Hóa | **Bản đồ điều chỉnh quy hoạch sử dụng đất đến năm 2030 huyện Hướng Hóa** | Chỉ để tham khảo (mục 8) |
 | Tư liệu Hướng Hóa 1970 (nút trong *Lớp bản đồ*) | File **Huong_Hoa_XD837362.kmz** — *Hướng Hóa • Đối chiếu hồ sơ XD837362* do chủ ứng dụng cung cấp (22/12/2026): ô lưới / điểm đọc từ tư liệu thời chiến 1968–1971 được dẫn trong mô tả từng ô (ảnh bản dịch P22, báo cáo của các đơn vị, hồ sơ 16, hồ sơ 03, sơ đồ Trung đoàn 45). Ảnh nền: **bản đồ địa hình L7014, tờ 6342 III Hướng Hóa, 1:50.000, năm 1971** (Indian 1960, UTM 48N), nắn theo lưới km và chuyển sang WGS 84 theo phép EPSG 1542 như ghi trong file | **Chưa xác minh trên thực địa**, chỉ dùng đối chiếu tư liệu. Ghi chú nguồn: `docs/data/tulieu/NGUON.md`. Mục 8 |
-| Giá đất 2026 | **Nghị quyết 12/2025/NQ-HĐND** ngày 11/12/2025 của HĐND tỉnh Quảng Trị — Bảng giá đất áp dụng từ 01/01/2026 (Phụ lục I: đất nông nghiệp; II: đất ở; III: đất TMDV, đất cơ sở SXKD phi nông nghiệp), qua bản tổng hợp Excel *"BANG GIA DAT 2026"* | Liên kết Google Maps điểm đầu – cuối từng đoạn lấy từ bản tổng hợp; hình đoạn đường dò theo mạng đường © **OpenStreetMap contributors** (ODbL) dữ liệu tải qua **Overpass API** (maps.mail.ru), dò tuyến trên máy; một phần bằng **OSRM** (máy chủ routing.openstreetmap.de của FOSSGIS). Mục 9 |
+| Giá đất | **Nghị quyết 41/2026/NQ-HĐND** ngày 09/12/2026 của HĐND tỉnh Quảng Trị, hiệu lực 01/01/2027 (Phụ lục I đất ở; II TMDV, SXKD phi nông nghiệp; III khu kinh tế, cửa khẩu, cảng hàng không, cao tốc; IV KCN, CCN; V minh hoạ), sửa đổi **Nghị quyết 12/2025/NQ-HĐND** ngày 11/12/2025; giá đất nông nghiệp, khoáng sản và giá so sánh theo NQ 12/2025. Số liệu dạng bảng do chủ ứng dụng cung cấp, đã đối chiếu bản quét các phụ lục | Hình đoạn đường dò theo mạng đường © **OpenStreetMap contributors** (ODbL), dữ liệu tải qua **Overpass API** (maps.mail.ru); một phần bằng **OSRM** (routing.openstreetmap.de, FOSSGIS). Mục 9 |
 | Tham số chuyển đổi VN-2000 ⇄ WGS84 (7 tham số) | **Quyết định số 05/2007/QĐ-BTNMT** ngày 27/02/2007 của Bộ Tài nguyên và Môi trường *về sử dụng hệ thống tham số tính chuyển giữa Hệ tọa độ quốc tế WGS-84 và Hệ tọa độ quốc gia VN-2000* | Dịch gốc −191,90441429 m; −39,30318279 m; −111,45032835 m · góc xoay −0,00928836″; 0,01975479″; −0,00427372″ · tỉ lệ k = 1,000000252906278 (cũng là bộ EPSG:6960, Coordinate Frame) |
 | Nhận dạng chữ (OCR) | **Tesseract.js 7.0.0** (Apache-2.0) và dữ liệu tiếng Anh *eng* của Tesseract, tải từ jsDelivr khi dùng | Mục 4 |
 | Ảnh bay / ảnh trực giao, DEM | **File của chính người dùng** (mục *Lớp từ file*) — chỉ đọc trên máy, không tải lên mạng; bộ đọc TIFF / GeoTIFF do ứng dụng tự viết (không thư viện ngoài) | Tên file ghi ở góc bản đồ khi bật. Mục 10 |
