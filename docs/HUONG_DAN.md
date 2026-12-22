@@ -218,20 +218,6 @@ Lớp lấy từ **Bản đồ điều chỉnh quy hoạch sử dụng đất đ
      ghi được **tên nhóm**.
 - Thông tin chỉ để **tham khảo**; khi giao dịch cần đối chiếu bản đồ, văn bản quy hoạch chính thức.
 
-### Tư liệu Hướng Hóa 1970 (tư liệu lịch sử)
-
-Nút **Tư liệu Hướng Hóa 1970** trong mục 🗺 *Lớp bản đồ* mở file KMZ công khai *Hướng Hóa • Đối chiếu hồ sơ XD837362*
-(`docs/data/tulieu/`) ngay trên bản đồ, như mở trong Google Earth:
-
-- **Bốn thư mục** bật / tắt riêng: *01 Tây nam Khe Sanh, tháng 7/1970* (bật sẵn), *02 Giả thuyết 35/81*, *03 Điểm P và hồ sơ 16*,
-  *04 Sơ đồ Trung đoàn 45 và hồ sơ 03*; nút ⤢ phóng tới từng thư mục (bật luôn thư mục đó).
-- **Ảnh bản đồ năm 1971** (L7014, tờ 6342 III Hướng Hóa, 1:50.000) phủ đúng khung toạ độ trong file, vẽ thành ô ảnh nên xem được cả
-  khi bật 3D; thanh **Độ rõ bản đồ cũ** để giảm, nhìn ảnh vệ tinh bên dưới.
-- Ô lưới (vùng) và điểm A, B, P, D giữ đúng màu, biểu tượng của file. **Bấm vào ô / điểm** → ô thông tin ở cột trái: mô tả trong file,
-  toạ độ WGS 84 và **VN-2000** theo kinh tuyến trục đang chọn (tính bằng thuật toán của ứng dụng), liên kết Google Maps nếu file có.
-- **⬇ Tải KMZ** để mở bằng Google Earth. Mở thẳng bằng đường dẫn `index.html?tulieu`; lần sau mở trang, lớp tự bật lại nếu lần trước đang bật.
-- ⚠ Đây là **tư liệu đối chiếu, chưa xác minh trên thực địa** — các ô là tham chiếu lưới trong tư liệu, **không phải vị trí đã xác định**.
-
 ## 9. Dò giá đất
 
 Mục **💰 Giá đất** dùng **Bảng giá đất tỉnh Quảng Trị theo Nghị quyết 41/2026/NQ-HĐND** ngày 09/12/2026 (sửa đổi Nghị quyết
@@ -874,7 +860,6 @@ của ngành và đơn vị.
 | Phiên bản ảnh vệ tinh các năm (ô *Phiên bản ảnh*) | **Esri World Imagery Wayback** — livingatlas.arcgis.com/wayback (Esri, Maxar, Earthstar Geographics, and the GIS User Community): danh sách phiên bản `waybackconfig.json`, ô ảnh và *tilemap* của wayback.maptiles.arcgis.com; ngày chụp, hãng ảnh, vệ tinh, độ phân giải, độ chính xác từ lớp siêu dữ liệu **World Imagery Metadata** của từng phiên bản (metadata.maptiles.arcgis.com) | Chỉ hiển thị, không tải trước / lưu ảnh. Độ chính xác vị trí của ảnh thường vài mét — không dùng thay số liệu đo. Mục 7 |
 | Ảnh vệ tinh Google (nút *Google*) | **Google Maps Platform — Map Tiles API** (2D Tiles, ảnh vệ tinh); nhà cung cấp ảnh từng vùng theo chuỗi bản quyền Google trả về, hiện ở góc dưới trái bản đồ | Dùng theo điều khoản Google Maps Platform: không tải trước / lưu ảnh; khoá của chủ ứng dụng, giới hạn theo trang web và hạn mức theo ngày. Mục 7 |
 | Lớp quy hoạch Hướng Hóa | **Bản đồ điều chỉnh quy hoạch sử dụng đất đến năm 2030 huyện Hướng Hóa** | Chỉ để tham khảo (mục 8) |
-| Tư liệu Hướng Hóa 1970 (nút trong *Lớp bản đồ*) | File **Huong_Hoa_XD837362.kmz** — *Hướng Hóa • Đối chiếu hồ sơ XD837362* do chủ ứng dụng cung cấp (22/12/2026): ô lưới / điểm đọc từ tư liệu thời chiến 1968–1971 được dẫn trong mô tả từng ô (ảnh bản dịch P22, báo cáo của các đơn vị, hồ sơ 16, hồ sơ 03, sơ đồ Trung đoàn 45). Ảnh nền: **bản đồ địa hình L7014, tờ 6342 III Hướng Hóa, 1:50.000, năm 1971** (Indian 1960, UTM 48N), nắn theo lưới km và chuyển sang WGS 84 theo phép EPSG 1542 như ghi trong file | **Chưa xác minh trên thực địa**, chỉ dùng đối chiếu tư liệu. Ghi chú nguồn: `docs/data/tulieu/NGUON.md`. Mục 8 |
 | Giá đất | **Nghị quyết 41/2026/NQ-HĐND** ngày 09/12/2026 của HĐND tỉnh Quảng Trị, hiệu lực 01/01/2027 (Phụ lục I đất ở; II TMDV, SXKD phi nông nghiệp; III khu kinh tế, cửa khẩu, cảng hàng không, cao tốc; IV KCN, CCN; V minh hoạ), sửa đổi **Nghị quyết 12/2025/NQ-HĐND** ngày 11/12/2025; giá đất nông nghiệp, khoáng sản và giá so sánh theo NQ 12/2025. Số liệu dạng bảng do chủ ứng dụng cung cấp, đã đối chiếu bản quét các phụ lục của cả hai nghị quyết | Hình đoạn đường dò theo mạng đường © **OpenStreetMap contributors** (ODbL), dữ liệu tải qua **Overpass API** (maps.mail.ru); một phần bằng **OSRM** (routing.openstreetmap.de, FOSSGIS). Mục 9 |
 | Tham số chuyển đổi VN-2000 ⇄ WGS84 (7 tham số) | **Quyết định số 05/2007/QĐ-BTNMT** ngày 27/02/2007 của Bộ Tài nguyên và Môi trường *về sử dụng hệ thống tham số tính chuyển giữa Hệ tọa độ quốc tế WGS-84 và Hệ tọa độ quốc gia VN-2000* | Dịch gốc −191,90441429 m; −39,30318279 m; −111,45032835 m · góc xoay −0,00928836″; 0,01975479″; −0,00427372″ · tỉ lệ k = 1,000000252906278 (cũng là bộ EPSG:6960, Coordinate Frame) |
 | Nhận dạng chữ (OCR) | **Tesseract.js 7.0.0** (Apache-2.0) và dữ liệu tiếng Anh *eng* của Tesseract, tải từ jsDelivr khi dùng | Mục 4 |

@@ -40,7 +40,6 @@
 <script src="js/binhdo.js?v=2026.12.17e"></script>
 <script src="js/tracdia.js?v=2026.12.17f"></script>
 <script src="js/gopdiem.js?v=2026.12.21a"></script>
-<script src="js/tulieu.js?v=2026.12.22a"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -1417,46 +1416,6 @@ test("Bình đồ — chuẩn hoá: Z = 0 theo độ cao xung quanh (ven biển)
     const lech = r.diem.filter((p) => p.trai);
     eq([lech.length >= 3, lech.every((p) => !p.bo && !p.trai.tho)], [true, true], "điểm lệch đồng mức mà khớp điểm lân cận: giữ");
   }
-});
-
-test("Tư liệu (KMZ công khai): đọc KML — kiểu, StyleMap, thư mục lồng nhau, GroundOverlay, LookAt; lọc HTML mô tả; màu KML; mức phóng", () => {
-  const kml = `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Thử</name><description>Mô &lt;b&gt;tả&lt;/b&gt;</description>
-    <LookAt><longitude>106.7</longitude><latitude>16.6</latitude><range>5000</range></LookAt>
-    <Style id="a"><IconStyle><scale>0.8</scale><Icon><href>files/A.png</href></Icon></IconStyle><LabelStyle><color>ff00ffff</color></LabelStyle></Style>
-    <Style id="v"><LineStyle><color>ff0000ff</color><width>3</width></LineStyle><PolyStyle><color>40ff0000</color><fill>1</fill></PolyStyle></Style>
-    <StyleMap id="sm"><Pair><key>normal</key><styleUrl>#a</styleUrl></Pair><Pair><key>highlight</key><styleUrl>#v</styleUrl></Pair></StyleMap>
-    <Placemark><name>Ngoài</name><styleUrl>#sm</styleUrl><Point><coordinates>106.71,16.61,0</coordinates></Point></Placemark>
-    <Folder><name>01 • Một</name><visibility>1</visibility>
-      <Placemark><name>Ô</name><description>Dòng 1&lt;br/&gt;&lt;a href="https://www.google.com/maps?q=1"&gt;GM&lt;/a&gt;&lt;script&gt;x()&lt;/script&gt;</description><styleUrl>#v</styleUrl>
-        <Polygon><outerBoundaryIs><LinearRing><coordinates>106.70,16.60,0 106.71,16.60,0 106.71,16.61,0 106.70,16.60,0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>
-      <GroundOverlay><name>Nền</name><color>e8ffffff</color><drawOrder>1</drawOrder><Icon><href>files/1970.jpg</href></Icon>
-        <LatLonBox><north>16.623</north><south>16.583</south><east>106.731</east><west>106.679</west></LatLonBox></GroundOverlay>
-      <Folder><name>Con</name><Placemark><name>Đường</name><LineString><coordinates>106.7,16.6 106.72,16.62</coordinates></LineString></Placemark></Folder>
-    </Folder>
-    <Folder><name>02 • Hai</name><visibility>0</visibility><Placemark><name>P</name><styleUrl>#a</styleUrl><Point><coordinates>106.66,16.64,0</coordinates></Point></Placemark></Folder>
-  </Document></kml>`;
-  const k = VN.tlsDocKml(kml);
-  eq([k.ten, k.nhin, k.thuMuc.map((t) => [t.ten, t.hien, t.dd.length, t.anh.length])],
-    ["Thử", { lon: 106.7, lat: 16.6, range: 5000 }, [["Chung", true, 1, 0], ["01 • Một", true, 1, 1], ["01 • Một › Con", true, 1, 0], ["02 • Hai", false, 1, 0]]], "thư mục (placemark ngoài thư mục → Chung; thư mục con ghép tên)");
-  const ngoai = k.thuMuc[0].dd[0], o = k.thuMuc[1].dd[0], a = k.thuMuc[1].anh[0];
-  eq([ngoai.kieu.icon, ngoai.kieu.iconCo, ngoai.kieu.nhanMau], ["files/A.png", 0.8, { mau: "#ffff00", op: 1 }], "StyleMap → kiểu normal");
-  eq([o.kieu.vien.mau, o.kieu.vienRong, o.kieu.nen.mau, Math.round(o.kieu.nen.op * 255), o.hinh[0].type], ["#ff0000", 3, "#0000ff", 64, "Polygon"], "kiểu vùng (aabbggrr)");
-  eq([a.href, a.n, a.s, a.e, a.w, Math.round(a.op * 255), a.thuTu], ["files/1970.jpg", 16.623, 16.583, 106.731, 106.679, 232, 1], "GroundOverlay");
-  eq(VN.tlsSachHtml(o.mota), 'Dòng 1<br><a href="https://www.google.com/maps?q=1" target="_blank" rel="noopener">GM</a>', "lọc HTML mô tả (bỏ script, giữ liên kết http)");
-  eq(VN.tlsSachHtml('<a href="javascript:alert(1)" onclick="x()">x</a><img src=x onerror=y()><i>n</i> &amp; <u>g</u>'), 'x<i>n</i> &amp; <u>g</u>', "liên kết không phải http, ảnh, thuộc tính sự kiện bị bỏ");
-  eq([VN.tlsKmlMau("403e1bb8"), VN.tlsKmlMau("xyz")], [{ mau: "#b81b3e", op: 64 / 255 }, null], "màu KML");
-  near(VN.tlsZoomNhin(5050, 16.604, 900), Math.log2((78271.517 * Math.cos(16.604 * Math.PI / 180) * 900) / (5050 * 1.15)), 1e-9, "mức phóng theo LookAt");
-});
-
-testAsync("Tư liệu Hướng Hóa XD837362: file KMZ trong docs/data/tulieu đọc được đủ 4 thư mục, 3 ảnh bản đồ 1971, ảnh / biểu tượng có trong KMZ", async () => {
-  const d = VN.tlsDs[0], r = await fetch(d.tep);
-  if (!r.ok) throw new Error("không tải được " + d.tep);
-  const z = await VN.mocZipDoc(await r.arrayBuffer()), k = VN.tlsDocKml(new TextDecoder().decode(z.get("doc.kml")));
-  eq(k.thuMuc.map((t) => [t.hien, t.dd.length, t.anh.length]), [[true, 3, 1], [false, 1, 0], [false, 2, 1], [false, 3, 1]], "thư mục: bật / số placemark / số ảnh");
-  const hrefs = k.thuMuc.flatMap((t) => [...t.anh.map((a) => a.href), ...t.dd.map((p) => p.kieu.icon).filter(Boolean)]);
-  eq(hrefs.filter((h) => !z.get(h)), [], "mọi ảnh, biểu tượng có trong KMZ");
-  const p = k.thuMuc[0].dd[1];
-  eq([p.hinh[0].coordinates, k.thuMuc[0].anh[0].n], [[106.718055, 16.603902], 16.623], "toạ độ điểm, khung ảnh như file");
 });
 
 test("Tự nhận vùng tính khối lượng: khối nổi so với mặt nền (bán cầu), vùng thay đổi giữa hai lần đo (hố + đống, nhiễu, lệch hệ thống), vùng chung", () => {
