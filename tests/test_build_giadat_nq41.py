@@ -48,3 +48,21 @@ def test_doi_chieu_nq12_da_vao_du_lieu():
     for o in d["doan"]:
         if o.get("g12") == o["o"][0]:
             assert abs(o["tm"][0] - o["g12"] * 0.55) <= 501 and abs(o["sx"][0] - o["g12"] * 0.5) <= 501
+
+
+def test_tuyen_theo_thua_da_vao_du_lieu():
+    """Đoạn chia theo thửa: đúng mô tả, đường liền mạch, không còn tuyến "chỉ biết tên đường" cho cùng đoạn; không lộ dữ liệu thửa."""
+    import json
+    import math
+    d = json.loads(G.RA.read_text(encoding="utf-8"))
+    tuyen = json.loads(G.TUYEN_THUA.read_text(encoding="utf-8"))
+    chung = {i for t in d["tuyen_chung"] for i in t["i"]}
+    for x in tuyen:
+        assert set(x) <= {"i", "duong", "tu", "hinh", "dai", "cl", "ben"}
+        o = d["doan"][x["i"]]
+        assert (o["duong"], o["tu"], o["hinh"], o["theo"]) == (x["duong"], x["tu"], x["hinh"], "thua") and x["i"] not in chung
+        dai = sum(math.hypot((a[0] - b[0]) * 106700, (a[1] - b[1]) * 110650) for a, b in zip(x["hinh"], x["hinh"][1:]))
+        assert abs(dai - x["dai"]) < 0.01 * dai + 2
+    # hai đoạn nối nhau tại thửa 34, tờ 60 (đường Hồ Chí Minh nhánh Tây, Khe Sanh)
+    t = {x["i"]: x for x in tuyen}
+    assert t[5174]["hinh"][-1] == t[5177]["hinh"][0] and t[5174]["ben"] == -t[5175]["ben"]

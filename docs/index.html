@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.22d">
+<link rel="stylesheet" href="css/style.css?v=2026.12.23a">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
@@ -16,7 +16,7 @@
 <script src="js/geo.js?v=2026.12.12b"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
 <script src="js/giadat-tinh.js?v=2026.12.22c"></script>
-<script src="js/giadat.js?v=2026.12.22c"></script>
+<script src="js/giadat.js?v=2026.12.23a"></script>
 <script src="js/giadat-form.js?v=2026.12.22c"></script>
 <script src="js/lopfile.js?v=2026.12.17d"></script>
 <script src="js/xuatdgn.js?v=2026.12.16h"></script>
@@ -171,6 +171,7 @@
     </label>
       <details id="gd-legend" class="legend gd-legend" hidden>
         <summary>Giá đất ở VT1 (đ/m²)</summary>
+        <label class="gd-nhan-bat"><input type="checkbox" id="gd-nhan-bat" checked> Ghi giá trên đường (triệu đ/m²)</label>
         <ul></ul>
       </details>
       <details id="legend" class="legend" hidden>
@@ -923,7 +924,7 @@
           <li><b>Ảnh vệ tinh Google</b> (nút <i>Google</i>): Google Maps Platform — Map Tiles API; nguồn ảnh theo từng vùng hiện ở góc dưới trái bản đồ.</li>
           <li><b>Lớp quy hoạch</b>: Bản đồ điều chỉnh quy hoạch sử dụng đất đến năm 2030 huyện Hướng Hóa.</li>
           <li><b>Lộ trình</b> (mục <i>Ghi lộ trình</i>): GPS của thiết bị, hoặc file GPX / KML của người dùng. <b>Hoạt động Strava</b> (chỉ chủ ứng dụng): Strava API, dữ liệu của chính tài khoản đã kết nối — chỉ hiển thị, không lưu.</li>
-          <li><b>Giá đất</b>: Nghị quyết 41/2026/NQ-HĐND ngày 09/12/2026 của HĐND tỉnh Quảng Trị (hiệu lực 01/01/2027), sửa đổi Nghị quyết 12/2025/NQ-HĐND; giá đất nông nghiệp, khoáng sản và giá năm 2026 để so sánh theo Nghị quyết 12/2025/NQ-HĐND. Hình đoạn đường dò theo mạng đường © OpenStreetMap contributors.</li>
+          <li><b>Giá đất</b>: Nghị quyết 41/2026/NQ-HĐND ngày 09/12/2026 của HĐND tỉnh Quảng Trị (hiệu lực 01/01/2027), sửa đổi Nghị quyết 12/2025/NQ-HĐND; giá đất nông nghiệp, khoáng sản và giá năm 2026 để so sánh theo Nghị quyết 12/2025/NQ-HĐND. Hình đoạn đường dò theo mạng đường © OpenStreetMap contributors; vùng Hướng Hóa chia đoạn theo số tờ, số thửa của hình thửa VBDLIS.</li>
           <li><b>Tham số chuyển đổi</b> VN-2000 ⇄ WGS84 (7 tham số): Quyết định số 05/2007/QĐ-BTNMT ngày 27/02/2007 của Bộ Tài nguyên và Môi trường về sử dụng hệ thống tham số tính chuyển giữa Hệ tọa độ quốc tế WGS-84 và Hệ tọa độ quốc gia VN-2000.</li>
         </ul>
         <a href="huong-dan.html#nguon-du-lieu">Chi tiết trong Hướng dẫn</a>

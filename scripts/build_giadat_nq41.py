@@ -15,6 +15,8 @@ NGUỒN:
     - Hình tuyến: lấy lại từ data/giadat_2026_nq12.json (scripts/build_giadat_2026.py; mạng đường © OpenStreetMap
       contributors, ODbL) cho các đoạn TRÙNG xã + tên đường + điểm đầu – cuối. KHÔNG lấy giá từ file đó.
 
+    - 7 xã Hướng Hóa cũ: hình tuyến theo số tờ, số thửa, data/giadat_tuyen_thua.json (scripts/do_tuyen_giadat_thua.py) — thay hình ở trên.
+
 Ghép hình tuyến: "dung" = cùng từ khoá, cùng mọi con số (giữ nguyên chất lượng "cl" của tuyến);
 "gan" = mô tả gần giống, các con số vẫn phải trùng → cl "xem_lai". Tuyến chỉ trùng xã + tên đường → "tuyen_chung"
 (vẽ nét đứt, người dùng tự chọn đoạn). Không ghép được → chỉ tra cứu, không vẽ.
@@ -31,6 +33,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HINH = ROOT / "data" / "giadat_2026_nq12.json"
 DOI_CHIEU = ROOT / "data" / "giadat_nq12_doi_chieu.json"
+TUYEN_THUA = ROOT / "data" / "giadat_tuyen_thua.json"
 RA = ROOT / "docs" / "data" / "giadat_nq41.json"
 
 NGUON = {
@@ -39,7 +42,8 @@ NGUON = {
     "nong_nghiep": "Giá đất nông nghiệp, khoáng sản: Nghị quyết 12/2025/NQ-HĐND (không bị sửa đổi)",
     "du_lieu": "Bảng số liệu do chủ ứng dụng cung cấp, đã đối chiếu với bản quét các phụ lục",
     "nq12": "Giá năm 2026 để so sánh: Phụ lục I–VII Nghị quyết 12/2025/NQ-HĐND, đã đối chiếu với bản quét gốc",
-    "hinh_hoc": "Hình đoạn đường: mạng đường © OpenStreetMap contributors (ODbL), dò theo điểm đầu – cuối; chỉ để tham khảo",
+    "hinh_hoc": "Hình đoạn đường: mạng đường © OpenStreetMap contributors (ODbL), dò theo điểm đầu – cuối; 7 xã Hướng Hóa cũ "
+                "chia đoạn theo số tờ, số thửa (hình thửa VBDLIS); chỉ để tham khảo",
     "luu_y": "Vị trí (1–4) của thửa đất do cơ quan có thẩm quyền xác định.",
 }
 
@@ -163,6 +167,14 @@ def main(src):
             if d.get("ten_osm"):
                 r["ten_osm"] = d["ten_osm"]
         doan.append(r)
+    for x in json.loads(TUYEN_THUA.read_text(encoding="utf-8")):
+        r = doan[x["i"]]
+        if (r["duong"], r["tu"]) != (x["duong"], x["tu"]):
+            raise SystemExit(f"giadat_tuyen_thua.json: đoạn {x['i']} không còn là {x['duong']} — chạy lại do_tuyen_giadat_thua.py")
+        r.pop("ten_osm", None)
+        r.update(hinh=x["hinh"], dai=x["dai"], cl=x["cl"], theo="thua", **({"ben": x["ben"]} if "ben" in x else {}))
+    # đường đã chia được đoạn theo thửa → bỏ tuyến "chỉ biết tên đường"
+    chung = [t for t in chung if not any(doan[i].get("theo") for i in t["i"])]
     ks = {k["w"]: k["p"] for k in oth["ks"]}
     nn = {}
     for x in oth["nn"]:

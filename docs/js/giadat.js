@@ -89,15 +89,43 @@
     ];
   }
 
+  // giá ghi trên đường: 13 300 000 → "13,3 tr", 520 000 → "0,52 tr"
+  const nhanGia = (v) => `${Number((v / 1e6).toPrecision(3)).toLocaleString("vi-VN", { maximumFractionDigits: 3 })} tr`;
+  // khúc dài nhất của tuyến (điểm ảnh [[x, y], …]) nằm trong khung w × h → {x, y điểm giữa khúc, dai, nx, ny pháp tuyến bên phải}
+  function giuaTrongKhung(pts, w, h) {
+    let tot = null, k = [], L = 0;
+    const chot = () => {
+      if (k.length && (!tot || L > tot.dai)) {
+        let c = L / 2, i = 0; while (i < k.length - 1 && c > k[i][4]) c -= k[i++][4];
+        const [x0, y0, x1, y1, d] = k[i], u = d ? Math.min(1, c / d) : 0;
+        tot = { x: x0 + (x1 - x0) * u, y: y0 + (y1 - y0) * u, dai: L, nx: d ? -(y1 - y0) / d : 0, ny: d ? (x1 - x0) / d : 0 };
+      }
+      k = []; L = 0;
+    };
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i]; let t0 = 0, t1 = 1, co = true;   // cắt theo khung (Liang–Barsky)
+      for (const [p, q] of [[ax - bx, ax], [bx - ax, w - ax], [ay - by, ay], [by - ay, h - ay]]) {
+        if (!p) { if (q < 0) co = false; } else { const r = q / p; if (p < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r); }
+      }
+      if (!co || t0 > t1) { chot(); continue; }
+      if (t0 > 0) chot();
+      const x0 = ax + (bx - ax) * t0, y0 = ay + (by - ay) * t0, x1 = ax + (bx - ax) * t1, y1 = ay + (by - ay) * t1, d = Math.hypot(x1 - x0, y1 - y0);
+      k.push([x0, y0, x1, y1, d]); L += d;
+      if (t1 < 1) chot();
+    }
+    chot();
+    return tot;
+  }
+
   root.VN = root.VN || {};
-  Object.assign(root.VN, { BAC_GIA, mauGia, khoangCachToiDuong, doanGanNhat, boDau, dongGiaDat });
+  Object.assign(root.VN, { gdNhanGia: nhanGia, gdGiuaTrongKhung: giuaTrongKhung, BAC_GIA, mauGia, khoangCachToiDuong, doanGanNhat, boDau, dongGiaDat });
 
   if (typeof document === "undefined") return;   // chạy trong Node (kiểm thử) → chỉ xuất hàm
 
   // ===================================================================== giao diện
   const CL = {
     tot: "",
-    xem_lai: "Vị trí đoạn đường cần xem lại (điểm đầu/cuối xa đường, tuyến dò vòng, hoặc tên đường trên OpenStreetMap khác tên trong bảng giá)",
+    xem_lai: "Vị trí đoạn đường cần xem lại (điểm đầu/cuối xa đường, tuyến dò vòng, tên đường trên OpenStreetMap khác tên trong bảng giá, hoặc địa giới xã cũ chỉ suy ra gần đúng)",
     thang: "Không dò được theo đường — nối thẳng các điểm của liên kết Google Maps",
   };
   const G = { chung: [], data: null, doan: [], map: null, h: null, visible: true, ready: false };
@@ -124,7 +152,7 @@
       if (!d.hinh) return;
       fc.features.push({
         type: "Feature", id: i,
-        properties: { i, v1: d.o[0] || 0, cl: d.cl },
+        properties: { i, v1: d.o[0] || 0, cl: d.cl, ben: d.ben || 0 },
         geometry: d.hinh.length > 1 ? { type: "LineString", coordinates: d.hinh } : { type: "Point", coordinates: d.hinh[0] },
       });
     });
@@ -132,13 +160,15 @@
     const map = G.map;
     map.addSource("gd", { type: "geojson", data: fc, attribution: G.h.attribution });
     const mau = ["step", ["get", "v1"], BAC_GIA[0][1], ...BAC_GIA.slice(1).flatMap(([n, c]) => [n, c])];
-    const rong = ["interpolate", ["linear"], ["zoom"], 11, 1.5, 15, 4, 18, 7];
+    const rong = ["interpolate", ["linear"], ["zoom"], 11, 2, 15, 5.5, 18, 10];
+    // hai bên đường là hai đoạn giá khác nhau (ben = 1 phải, -1 trái) → hai vệt màu song song, mỗi vệt một bên
+    const lech = (a, b, c) => ["interpolate", ["linear"], ["zoom"], 11, ["*", ["get", "ben"], a], 15, ["*", ["get", "ben"], b], 18, ["*", ["get", "ben"], c]];
     map.addLayer({ id: "gd-vien", type: "line", source: "gd", minzoom: 11, filter: ["==", ["geometry-type"], "LineString"],
       layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3, 15, 7, 18, 11], "line-opacity": 0.8 } }, "parcel-fill");
+      paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3.5, 15, 8.5, 18, 14], "line-opacity": 0.8, "line-offset": lech(1, 3.2, 6) } }, "parcel-fill");
     map.addLayer({ id: "gd-line", type: "line", source: "gd", minzoom: 11,
       filter: ["all", ["==", ["geometry-type"], "LineString"], ["==", ["get", "cl"], "tot"]],
-      layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": mau, "line-width": rong } }, "parcel-fill");
+      layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": mau, "line-width": rong, "line-offset": lech(1, 3.2, 6) } }, "parcel-fill");
     map.addLayer({ id: "gd-line-nghi", type: "line", source: "gd", minzoom: 11,
       filter: ["all", ["==", ["geometry-type"], "LineString"], ["!", ["in", ["get", "cl"], ["literal", ["tot", "ten"]]]]],
       paint: { "line-color": mau, "line-width": rong, "line-dasharray": [1.5, 1.2] } }, "parcel-fill");
@@ -173,6 +203,7 @@
       if (li && !e.target.closest("button")) bayToi(G.doan[Number(li.dataset.i)]);
     });
     G.ready = true;
+    khoiTaoNhan();
     if (root.VN.giaDatFormInit) root.VN.giaDatFormInit(G, { tieuDe, tien, bayToi, bayChung, mauGia, doanGanNhat, NGUON: nguonHtml });
     capNhatGan(G.lastRows || []);
   }
@@ -185,6 +216,42 @@
       if (G.map.getLayer(id)) G.map.setLayoutProperty(id, "visibility", v ? "visible" : "none");
     }
     document.getElementById("gd-legend").hidden = !v;
+    veNhan();
+  }
+
+  // ---- giá đất ở VT1 ghi ngay trên đường (nhãn HTML vì nền không có glyphs): đoạn giá cao và khúc dài trong khung được ghi trước, không chồng nhau
+  const NHAN = { bat: true, ds: [], bb: null };
+  function khoiTaoNhan() {
+    NHAN.bat = G.h.store.get("gdNhan", "1") === "1";
+    const o = document.getElementById("gd-nhan-bat"); o.checked = NHAN.bat;
+    o.addEventListener("change", () => { NHAN.bat = o.checked; G.h.store.set("gdNhan", o.checked ? "1" : "0"); veNhan(); });
+    NHAN.bb = G.doan.map((d) => {
+      if (!d.hinh || d.hinh.length < 2 || !d.o[0]) return null;
+      const a = d.hinh.map((q) => q[0]), b = d.hinh.map((q) => q[1]); return [Math.min(...a), Math.min(...b), Math.max(...a), Math.max(...b)];
+    });
+    G.map.on("moveend", veNhan);
+    veNhan();
+  }
+  function veNhan() {
+    NHAN.ds.forEach((m) => m.remove()); NHAN.ds = [];
+    if (!NHAN.bb || !NHAN.bat || !G.visible || G.map.getZoom() < 13) return;
+    const map = G.map, b = map.getBounds(), el = map.getContainer(), w = el.clientWidth, h = el.clientHeight, uv = [];
+    G.doan.forEach((d, i) => {
+      const q = NHAN.bb[i];
+      if (!q || q[2] < b.getWest() || q[0] > b.getEast() || q[3] < b.getSouth() || q[1] > b.getNorth()) return;
+      const g = giuaTrongKhung(d.hinh.map((c) => { const p = map.project(c); return [p.x, p.y]; }), w, h);
+      if (g && g.dai >= 36) uv.push({ d, g });
+    });
+    uv.sort((a, c) => c.d.o[0] - a.d.o[0] || c.g.dai - a.g.dai);
+    const cho = [];
+    for (const { d, g } of uv) {
+      if (cho.length >= 70) break;
+      const k = d.ben ? 17 * d.ben : 0, x = g.x + g.nx * k, y = g.y + g.ny * k;   // hai bên đường: nhãn đứng về đúng bên
+      if (cho.some((c) => Math.abs(c[0] - x) < 58 && Math.abs(c[1] - y) < 21)) continue;
+      cho.push([x, y]);
+      const s = document.createElement("div"); s.className = "gd-nhan"; s.textContent = nhanGia(d.o[0]); s.style.setProperty("--m", mauGia(d.o[0]));
+      NHAN.ds.push(new maplibregl.Marker({ element: s }).setLngLat(map.unproject([x, y])).addTo(map));
+    }
   }
 
   const tien = (v) => (v == null ? "—" : G.h.fmt(v, 0));
@@ -207,6 +274,8 @@
     return `<div class="gd-pop">${tieuDe(d)}
       <div class="muted">${e(d.xa || "")}${d.xa_cu && d.xa_cu !== d.xa ? ` (cũ: ${e(d.xa_cu)})` : ""}${doi}</div>
       ${bangGia(d)}
+      ${d.theo === "thua" && d.cl === "tot" ? `<div class="muted">📐 Đoạn chia theo số tờ, số thửa trong bảng giá</div>` : ""}
+      ${d.ben ? `<div class="gd-canh">Giá này chỉ cho một bên đường, phía có các thửa nêu trên. Bên kia là đoạn giá khác.</div>` : ""}
       ${CL[d.cl] ? `<div class="gd-canh">⚠ ${CL[d.cl]}</div>` : ""}
       ${d.ten_osm ? `<div class="gd-canh">Trên OpenStreetMap, tuyến dò nằm trên: <b>${G.h.escapeHtml(d.ten_osm)}</b> (tên khác bảng giá — có thể là tên quốc lộ/tỉnh lộ của cùng con đường)</div>` : ""}
       ${nutHtml(d)}

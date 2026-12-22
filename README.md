@@ -52,7 +52,7 @@ Repo này phát triển tiếp từ
 | Phiên bản ảnh vệ tinh các năm | Esri World Imagery Wayback (Esri, Maxar, Earthstar Geographics, and the GIS User Community); ngày chụp, hãng ảnh, độ phân giải theo lớp siêu dữ liệu World Imagery Metadata của Esri |
 | Ảnh vệ tinh Google | Google Maps Platform — Map Tiles API (2D Tiles); nguồn ảnh từng vùng hiện ở góc dưới trái bản đồ |
 | Quy hoạch Hướng Hóa | Bản đồ điều chỉnh quy hoạch sử dụng đất đến năm 2030 huyện Hướng Hóa |
-| Giá đất | Nghị quyết 41/2026/NQ-HĐND tỉnh Quảng Trị (hiệu lực 01/01/2027), sửa đổi Nghị quyết 12/2025/NQ-HĐND; đất nông nghiệp, khoáng sản và giá năm 2026 để so sánh theo NQ 12/2025 (đối chiếu bản quét gốc); hình đoạn đường dò theo mạng đường © OpenStreetMap contributors (Overpass API; một phần OSRM) |
+| Giá đất | Nghị quyết 41/2026/NQ-HĐND tỉnh Quảng Trị (hiệu lực 01/01/2027), sửa đổi Nghị quyết 12/2025/NQ-HĐND; đất nông nghiệp, khoáng sản và giá năm 2026 để so sánh theo NQ 12/2025 (đối chiếu bản quét gốc); hình đoạn đường dò theo mạng đường © OpenStreetMap contributors (Overpass API; một phần OSRM); vùng Hướng Hóa chia đoạn theo số tờ, số thửa (hình thửa VBDLIS, không nằm trong repo) |
 | Hoạt động Strava (mục ẩn, chỉ chủ ứng dụng) | Strava — Strava API v3, dữ liệu của chính tài khoản đã kết nối (OAuth 2); chỉ hiển thị, không lưu (Strava API Agreement / API Policy) |
 | Bảng màu mặc định MicroStation, ký hiệu DGN V7, tô vùng DGN | GDAL / OGR dgnlib (MIT, © 2000 Avenza Systems); DGN V8 ứng dụng tự giải mã |
 | Bảng màu AutoCAD (ACI) cho bản vẽ DWG / DXF | Màu 1–249 theo bảng của thư viện ezdxf (MIT); xám 250–255 theo hộp chọn màu AutoCAD; luật màu theo Autodesk DXF Reference |

@@ -266,6 +266,11 @@ Giá đất nông nghiệp, khoáng sản theo xã (NQ 12, không bị sửa đ�
 ### Trên bản đồ
 
 - Nút **Giá đất** trong *Lớp bản đồ*: đoạn đường hiện từ **mức zoom 11**, tô màu theo **giá đất ở Vị trí 1**. Bấm vào đường để xem giá.
+- **Giá ghi ngay trên đường** từ mức zoom 13 (triệu đ/m², đất ở VT1): đoạn giá cao được ghi trước, phóng gần để thấy đủ. Tắt ở ô *Ghi giá trên đường*
+  trong chú giải.
+- **Vùng Hướng Hóa** (Khe Sanh, Lao Bảo, Tân Lập, Lìa, A Dơi, Hướng Phùng): đường chia đúng đoạn theo **số tờ, số thửa** ghi trong bảng giá, ví dụ đường
+  Hồ Chí Minh nhánh Tây ở Khe Sanh có 7 đoạn. Chỗ hai bên đường là hai mức giá khác nhau thì vẽ **hai vệt màu song song**, mỗi vệt một bên. Nét đứt = đầu đoạn
+  chưa chắc (địa giới xã cũ, mô tả không có thửa).
 - **Sau khi chuyển đổi**, dưới bảng kết quả có mục *Giá đất quanh tâm thửa*: các đoạn trong 400 m và giá đất nông nghiệp của xã.
 
 **Vị trí đoạn đường được xác định thế nào:** hình tuyến lấy lại từ bộ dữ liệu trước cho các đoạn trùng xã, tên đường và điểm đầu – cuối. Ở bộ đó mỗi đoạn có liên kết Google Maps nối điểm đầu
@@ -287,7 +292,7 @@ Giá đất nông nghiệp, khoáng sản theo xã (NQ 12, không bị sửa đ�
 | Nét đứt | **Cần xem lại**: không đạt một trong các điều kiện trên, hoặc không dò được (nối thẳng các điểm). Khi lý do là khác tên, ô thông tin ghi tên đường OSM mà tuyến nằm trên (thường là phố trong đô thị được OSM ghi theo tên quốc lộ, hoặc OSM chưa có tên) |
 | Nét chấm xám | **Chỉ biết tên đường**: mô tả đoạn đã thay đổi. Bấm vào để chọn đúng đoạn; ứng dụng không tự gán giá của một đoạn |
 
-Hình tuyến có cho 1.551 đoạn, thêm 347 tuyến chỉ biết tên đường. Số còn lại tra cứu được trong form.
+Hình tuyến có cho 1.618 đoạn (77 đoạn vùng Hướng Hóa chia theo số tờ, số thửa), thêm 326 tuyến chỉ biết tên đường. Số còn lại tra cứu được trong form.
 
 > **Lưu ý:** đoạn đường gần nhất chưa chắc là đường mà thửa đất tiếp giáp; vị trí (VT1–VT4) của thửa do cơ
 > quan có thẩm quyền xác định theo quy định kèm Nghị quyết. Thông tin chỉ để tham khảo.
@@ -860,7 +865,7 @@ của ngành và đơn vị.
 | Phiên bản ảnh vệ tinh các năm (ô *Phiên bản ảnh*) | **Esri World Imagery Wayback** — livingatlas.arcgis.com/wayback (Esri, Maxar, Earthstar Geographics, and the GIS User Community): danh sách phiên bản `waybackconfig.json`, ô ảnh và *tilemap* của wayback.maptiles.arcgis.com; ngày chụp, hãng ảnh, vệ tinh, độ phân giải, độ chính xác từ lớp siêu dữ liệu **World Imagery Metadata** của từng phiên bản (metadata.maptiles.arcgis.com) | Chỉ hiển thị, không tải trước / lưu ảnh. Độ chính xác vị trí của ảnh thường vài mét — không dùng thay số liệu đo. Mục 7 |
 | Ảnh vệ tinh Google (nút *Google*) | **Google Maps Platform — Map Tiles API** (2D Tiles, ảnh vệ tinh); nhà cung cấp ảnh từng vùng theo chuỗi bản quyền Google trả về, hiện ở góc dưới trái bản đồ | Dùng theo điều khoản Google Maps Platform: không tải trước / lưu ảnh; khoá của chủ ứng dụng, giới hạn theo trang web và hạn mức theo ngày. Mục 7 |
 | Lớp quy hoạch Hướng Hóa | **Bản đồ điều chỉnh quy hoạch sử dụng đất đến năm 2030 huyện Hướng Hóa** | Chỉ để tham khảo (mục 8) |
-| Giá đất | **Nghị quyết 41/2026/NQ-HĐND** ngày 09/12/2026 của HĐND tỉnh Quảng Trị, hiệu lực 01/01/2027 (Phụ lục I đất ở; II TMDV, SXKD phi nông nghiệp; III khu kinh tế, cửa khẩu, cảng hàng không, cao tốc; IV KCN, CCN; V minh hoạ), sửa đổi **Nghị quyết 12/2025/NQ-HĐND** ngày 11/12/2025; giá đất nông nghiệp, khoáng sản và giá so sánh theo NQ 12/2025. Số liệu dạng bảng do chủ ứng dụng cung cấp, đã đối chiếu bản quét các phụ lục của cả hai nghị quyết | Hình đoạn đường dò theo mạng đường © **OpenStreetMap contributors** (ODbL), dữ liệu tải qua **Overpass API** (maps.mail.ru); một phần bằng **OSRM** (routing.openstreetmap.de, FOSSGIS). Mục 9 |
+| Giá đất | **Nghị quyết 41/2026/NQ-HĐND** ngày 09/12/2026 của HĐND tỉnh Quảng Trị, hiệu lực 01/01/2027 (Phụ lục I đất ở; II TMDV, SXKD phi nông nghiệp; III khu kinh tế, cửa khẩu, cảng hàng không, cao tốc; IV KCN, CCN; V minh hoạ), sửa đổi **Nghị quyết 12/2025/NQ-HĐND** ngày 11/12/2025; giá đất nông nghiệp, khoáng sản và giá so sánh theo NQ 12/2025. Số liệu dạng bảng do chủ ứng dụng cung cấp, đã đối chiếu bản quét các phụ lục của cả hai nghị quyết | Hình đoạn đường dò theo mạng đường © **OpenStreetMap contributors** (ODbL), dữ liệu tải qua **Overpass API** (maps.mail.ru); một phần bằng **OSRM** (routing.openstreetmap.de, FOSSGIS). Vùng Hướng Hóa chia đoạn theo hình thửa **VBDLIS** (chỉ dùng để tìm đầu đoạn, không đưa hình thửa hay tên chủ lên ứng dụng). Mục 9 |
 | Tham số chuyển đổi VN-2000 ⇄ WGS84 (7 tham số) | **Quyết định số 05/2007/QĐ-BTNMT** ngày 27/02/2007 của Bộ Tài nguyên và Môi trường *về sử dụng hệ thống tham số tính chuyển giữa Hệ tọa độ quốc tế WGS-84 và Hệ tọa độ quốc gia VN-2000* | Dịch gốc −191,90441429 m; −39,30318279 m; −111,45032835 m · góc xoay −0,00928836″; 0,01975479″; −0,00427372″ · tỉ lệ k = 1,000000252906278 (cũng là bộ EPSG:6960, Coordinate Frame) |
 | Nhận dạng chữ (OCR) | **Tesseract.js 7.0.0** (Apache-2.0) và dữ liệu tiếng Anh *eng* của Tesseract, tải từ jsDelivr khi dùng | Mục 4 |
 | Ảnh bay / ảnh trực giao, DEM | **File của chính người dùng** (mục *Lớp từ file*) — chỉ đọc trên máy, không tải lên mạng; bộ đọc TIFF / GeoTIFF do ứng dụng tự viết (không thư viện ngoài) | Tên file ghi ở góc bản đồ khi bật. Mục 10 |

@@ -525,6 +525,8 @@ tbody tr:hover { background: var(--accent-soft); }
 .pt-pop .pt-share { display: block; width: 100%; margin-top: 8px; border: 1px solid #1a73e8; background: #fff; color: #1a73e8; font-weight: 600; }
 
 /* Hình thửa VBDLIS trong chế độ ẩn Thửa đất (docs/js/hinhthua.js) */
+.gd-nhan { font: 700 11.5px/1 system-ui, sans-serif; color: #1f2328; background: #fff; border: 1.5px solid var(--m, #999); border-radius: 9px; padding: 2px 6px; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 2px rgba(0,0,0,.3); font-variant-numeric: tabular-nums; }
+.gd-nhan-bat { display: flex; gap: 6px; align-items: center; margin: 4px 0 6px; cursor: pointer; }
 .ht-so { color: #9d0050; font: 700 11px/1 system-ui, sans-serif; pointer-events: none; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
 .ht-sw { background: transparent !important; border: 2px solid #ff006e; border-radius: 2px; }
 .ht-gan { margin-bottom: 8px; }

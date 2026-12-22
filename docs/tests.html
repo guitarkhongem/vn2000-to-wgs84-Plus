@@ -16,7 +16,7 @@
 <script src="js/geo.js?v=2026.12.12b"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
 <script src="js/giadat-tinh.js?v=2026.12.22c"></script>
-<script src="js/giadat.js?v=2026.12.22c"></script>
+<script src="js/giadat.js?v=2026.12.23a"></script>
 <script src="js/lopfile.js?v=2026.12.17d"></script>
 <script src="js/xuatdgn.js?v=2026.12.16h"></script>
 <script src="js/hinhve.js?v=2026.12.16q"></script>
@@ -460,6 +460,14 @@ test("Giá đất: màu theo bậc giá, khoảng cách tới đoạn đường,
   eq(VN.dongGiaDat({ d: { ...g.d, g12: 5000000 }, k: 5 }, null, Date.UTC(2026, 11, 22))[2], "Đang áp dụng đến 31/12/2026 (NQ 12/2025): VT1\u00a05.000.000", "trước 01/01/2027 nêu giá đang áp dụng");
   eq(VN.dongGiaDat({ d: { duong: "A", ds: [{ o: [3e6] }, { o: [1e6] }] }, k: 5 })[1], "Giá đất ở VT1 tham khảo (đ/m²): 1.000.000 – 3.000.000 tuỳ đoạn", "chỉ biết tên đường → khoảng giá");
   eq([VN.gtDaHieuLuc(Date.UTC(2026, 11, 31, 16, 59)), VN.gtDaHieuLuc(Date.UTC(2026, 11, 31, 17))], [false, true], "hiệu lực từ 0 giờ 01/01/2027 giờ Việt Nam");
+});
+test("Nhãn giá trên đường: chữ ngắn, vị trí giữa khúc nằm trong khung", () => {
+  eq([13300000, 5400000, 520000, 1125000].map(VN.gdNhanGia), ["13,3 tr", "5,4 tr", "0,52 tr", "1,13 tr"], "triệu đồng, 3 chữ số có nghĩa");
+  const g = VN.gdGiuaTrongKhung([[-100, 50], [300, 50]], 200, 100);
+  eq([g.x, g.y, g.dai, g.nx, g.ny], [100, 50, 200, 0, 1], "cắt theo khung; đi sang phải thì bên phải là phía dưới màn hình");
+  eq(VN.gdGiuaTrongKhung([[-10, -10], [-10, 200]], 200, 100), null, "ngoài khung");
+  near(VN.gdGiuaTrongKhung([[10, 10], [50, 10], [50, 90]], 200, 100).y, 30, 1e-9, "giữa theo chiều dài đường gấp khúc");
+  eq(VN.gdGiuaTrongKhung([[10, 10], [10, -50], [90, -50], [90, 80]], 200, 100).x, 90, "hai khúc trong khung → lấy khúc dài hơn");
 });
 test("Giá đất 2027 so với 2026: giá NQ 12 suy theo phụ lục, bình quân theo chiều sâu, phân loại tăng giảm", () => {
   const d = { g12: 1250000, o: [1250000, 875000, 625000, 375000], tm: [688000, 481000, 344000, 206000], sx: [625000, 438000, 313000, 188000] };
