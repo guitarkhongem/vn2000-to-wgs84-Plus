@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.21a">
+<link rel="stylesheet" href="css/style.css?v=2026.12.22a">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
@@ -42,6 +42,7 @@
 <script src="js/binhdo.js?v=2026.12.17e"></script>
 <script src="js/tracdia.js?v=2026.12.17f"></script>
 <script src="js/gopdiem.js?v=2026.12.21a"></script>
+<script src="js/tulieu.js?v=2026.12.22a"></script>
 </head>
 <body>
 <div class="layout">
@@ -142,6 +143,11 @@
     <button type="button" id="gd-toggle" class="overlay-toggle gd" aria-pressed="true" hidden>
       <span class="swatch gd" aria-hidden="true"></span>Giá đất
     </button>
+    <button type="button" id="tls-toggle" class="overlay-toggle tls" aria-pressed="false" hidden
+            title="Tư liệu lịch sử phủ lên bản đồ: đối chiếu hồ sơ XD837362 (Hướng Hóa 1968–1971) — ô lưới theo báo cáo, bản đồ L7014 năm 1971; chưa xác minh trên thực địa">
+      <span class="swatch tls" aria-hidden="true"></span>Tư liệu Hướng Hóa 1970
+    </button>
+    <div id="tls-hop" class="tls-hop" hidden></div>
     <button type="button" id="td-toggle" class="overlay-toggle td" aria-pressed="false" hidden title="Thửa đất (dữ liệu riêng)">
       <span class="swatch td" aria-hidden="true"></span>Thửa đất
     </button>
@@ -918,6 +924,7 @@
           <li><b>Ảnh bay / ảnh trực giao</b> (mục <i>Lớp từ file</i>): file của chính người dùng, chỉ đọc trên máy; tên file ghi ở góc bản đồ khi bật. Gói ảnh <b>.pmtiles</b> ghi theo đặc tả <a href="https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md" target="_blank" rel="noopener">PMTiles v3</a> (Protomaps).</li>
           <li><b>Ảnh vệ tinh Google</b> (nút <i>Google</i>): Google Maps Platform — Map Tiles API; nguồn ảnh theo từng vùng hiện ở góc dưới trái bản đồ.</li>
           <li><b>Lớp quy hoạch</b>: Bản đồ điều chỉnh quy hoạch sử dụng đất đến năm 2030 huyện Hướng Hóa.</li>
+          <li><b>Tư liệu Hướng Hóa 1970</b> (nút trong <i>Lớp bản đồ</i>): tư liệu đối chiếu hồ sơ XD837362 do chủ ứng dụng cung cấp (file <a href="data/tulieu/Huong_Hoa_XD837362.kmz" download>KMZ</a>) — ô lưới theo các báo cáo được dẫn trong mô tả từng ô, <b>chưa xác minh trên thực địa</b>; nền: bản đồ địa hình L7014, tờ 6342 III Hướng Hóa, 1:50.000, năm 1971 (Indian 1960, UTM 48N), nắn theo lưới km và chuyển sang WGS 84 (phép EPSG 1542) như ghi trong file.</li>
           <li><b>Lộ trình</b> (mục <i>Ghi lộ trình</i>): GPS của thiết bị, hoặc file GPX / KML của người dùng. <b>Hoạt động Strava</b> (chỉ chủ ứng dụng): Strava API, dữ liệu của chính tài khoản đã kết nối — chỉ hiển thị, không lưu.</li>
           <li><b>Giá đất 2026</b>: Nghị quyết 12/2025/NQ-HĐND ngày 11/12/2025 của HĐND tỉnh Quảng Trị; vị trí đoạn đường dò theo mạng đường © OpenStreetMap contributors bằng OSRM.</li>
           <li><b>Tham số chuyển đổi</b> VN-2000 ⇄ WGS84 (7 tham số): Quyết định số 05/2007/QĐ-BTNMT ngày 27/02/2007 của Bộ Tài nguyên và Môi trường về sử dụng hệ thống tham số tính chuyển giữa Hệ tọa độ quốc tế WGS-84 và Hệ tọa độ quốc gia VN-2000.</li>
@@ -1037,6 +1044,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.21a"></script>
+<script src="js/app.js?v=2026.12.22a"></script>
 </body>
 </html>

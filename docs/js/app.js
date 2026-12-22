@@ -930,6 +930,8 @@
     // Lớp giá đất 2026 (docs/js/giadat.js)
     if (VN.giadatInit) VN.giadatInit(map, { store, escapeHtml, fmt, toast, opacity: overlayFactor,
       attribution: '<a href="huong-dan.html#nguon-du-lieu" target="_blank">Giá đất: NQ 12/2025/NQ-HĐND tỉnh Quảng Trị; vị trí đoạn đường dò theo OSM/OSRM</a>' });
+    // Tư liệu lịch sử công khai (KMZ trong docs/data/tulieu/): thư mục bật / tắt, ảnh bản đồ cũ, ô thông tin có toạ độ VN-2000 (docs/js/tulieu.js)
+    if (VN.tuLieuInit) VN.tuLieuInit(map, { escapeHtml, toast, getLon0, store });
     // Lớp từ file KML / KMZ / DXF / DGN (docs/js/lopfile.js)
     if (VN.lopFileInit) VN.lopFileInit(map, { escapeHtml, fmt, toast, getLon0,
       provinces: VN.LON0_BY_PROVINCE, provinceValue: () => provinceSel.value, nen: () => store.get("base", "osm") });
