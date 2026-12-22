@@ -1,8 +1,9 @@
 /*
- * giadat-form.js — form dò giá đất (mục 💰 Giá đất, #gd-card), 5 thẻ:
+ * giadat-form.js — form dò giá đất (mục 💰 Giá đất, #gd-card), 6 thẻ:
  *   tim  Đoạn đường: ô tìm tự hiểu (tên đường, xã, viết tắt QL9, "thửa 28 tờ 70", "2-5 triệu", gõ sai 1 ký tự), lọc, dò quanh một điểm,
  *        đường không có trong danh mục (chọn theo mặt cắt ngang)
  *   tinh Tính thửa: diện tích từng vị trí (rộng × sâu / nhập tay / thửa trên bản đồ cắt dải 30-60-90 m), các trường hợp Điều 4, 6, 7, 8, bảng cộng nhiều phần
+ *   ss   So với 2026: tăng / giảm từng đoạn NQ 41 so với NQ 12 theo loại đất, chiều sâu thửa, bảng theo xã, đoạn không còn, tải Excel
  *   nn   Nông nghiệp, khoáng sản · khu  Phụ lục III, IV · luat  Quy định
  * Tính toán ở giadat-tinh.js (hàm thuần). Dữ liệu do giadat.js nạp: VN.giaDatFormInit(G, tiện ích).
  */
@@ -21,11 +22,12 @@
   const tenLoai = (id) => VN.gtLoai.find((l) => l.id === id).ten;
   const tenXa = (id) => S.G.data.nong_nghiep[id].ten;
 
-  const TABS = [["tim", "🔎 Đoạn đường"], ["tinh", "🧮 Tính thửa"], ["nn", "🌾 Nông nghiệp"], ["khu", "🏭 Khu, cụm"], ["luat", "📖 Quy định"]];
+  const TABS = [["tim", "🔎 Đoạn đường"], ["tinh", "🧮 Tính thửa"], ["ss", "📊 So với 2026"], ["nn", "🌾 Nông nghiệp"], ["khu", "🏭 Khu, cụm"], ["luat", "📖 Quy định"]];
   function the(t) {
     if (!TABS.some((x) => x[0] === t)) t = "tim";
     luu("Tab", t);
     for (const [k] of TABS) { $("gt-" + k).hidden = k !== t; document.querySelector(`#gt-tab [data-gt="${k}"]`).setAttribute("aria-selected", String(k === t)); }
+    if (t === "ss") veSS();
     if (t === "tinh") { veNguonThua(); tinh(); }
   }
 
@@ -87,6 +89,14 @@
         <div class="gt-luoi ba"><label class="field"><span>Diện tích (m²)</span><input id="gt-vs" inputmode="decimal"></label><label class="field"><span>Vị trí</span><select id="gt-vv"><option value="0">VT1</option><option value="1">VT2</option><option value="2">VT3</option><option value="3">VT4</option></select></label>
         <label class="field"><span>Loại</span><select id="gt-vl"><option value="cln">Cây lâu năm</option><option value="hnk">Cây hằng năm</option><option value="nts">Thủy sản</option></select></label></div><div id="gt-vra"></div></details>
       <div id="gt-tong"></div>`;
+    $("gt-ss").innerHTML = `<p class="muted small">Giá năm 2027 (NQ 41/2026) so với năm 2026 (NQ 12/2025). Giá năm 2026 đã đối chiếu với bản quét gốc Phụ lục II, III của NQ 12.</p>
+      <div class="gt-luoi"><label class="field"><span>Xã, phường, đặc khu</span><select id="gt-sx"><option value="">Tất cả 78</option>${opXa}</select></label>
+        <label class="field"><span>Loại đất</span><select id="gt-sl">${opLoai}</select></label>
+        <label class="field"><span>Sắp xếp</span><select id="gt-ssap"><option value="tl">Đổi nhiều nhất (%)</option><option value="lech">Đổi nhiều nhất (đồng)</option><option value="pl">Theo phụ lục</option></select></label>
+        <label class="field"><span>Chiều sâu thửa (m)</span><input id="gt-ssau" inputmode="decimal" placeholder="trống: so giá VT1"></label></div>
+      <div id="gt-sloc" class="gt-sloc" role="group" aria-label="Lọc tăng giảm"></div><div id="gt-sghi" class="small muted"></div>
+      <div class="gt-nut"><button type="button" class="btn small" id="gt-sxl">⬇ Tải Excel danh sách này</button></div>
+      <div id="gt-skq"></div><div id="gt-sxa"></div>`;
     $("gt-nn").innerHTML = `<p class="muted small">Theo NQ 12/2025/NQ-HĐND, NQ 41 không sửa. VT1: cách đường giao thông, công trình thủy lợi, mặt nước chuyên dùng gần nhất không quá 500 m; VT2: còn lại.</p>
       <div class="gt-luoi"><label class="field"><span>Xã, phường, đặc khu</span><select id="gt-nx"><option value="">— Chọn —</option>${opXa}</select></label><label class="field"><span>Diện tích (m²), để tính tiền</span><input id="gt-ns" inputmode="decimal"></label></div><div id="gt-nkq"></div>
       <ul class="gt-ghi"><li>Chăn nuôi tập trung, nông nghiệp khác: bằng giá cây lâu năm cùng vị trí.</li><li>Rừng phòng hộ, đặc dụng: bằng giá rừng sản xuất.</li><li>Đất nông nghiệp trong cùng thửa có đất ở: 50% giá đất ở cùng vị trí, không thấp hơn giá nông nghiệp độc lập (tính ở thẻ 🧮).</li></ul>`;
@@ -95,18 +105,18 @@
   }
 
   function mota(d, i) {
-    const id = $("gt-loai").value, g = VN.gtGia(d, id), l = VN.gtLoai.find((x) => x.id === id), hinh = d.hinh || S.G.chung.some((t) => t.ds.includes(d));
+    const id = $("gt-loai").value, g = VN.gtGia(d, id), hinh = d.hinh || S.G.chung.some((t) => t.ds.includes(d));
     const k = S.diem && S.kc ? S.kc.get(i) : null;
     return `<li data-gt-i="${i}" class="${S.mo === i ? "mo" : ""}"><button type="button" class="gt-dong" aria-expanded="${S.mo === i}">
       <span class="sw line" style="background:${S.u.mauGia(d.o[0])}"></span><span class="gt-ten"><b>${e(d.duong)}</b>${doanChu(d) ? `<span>${e(doanChu(d))}</span>` : ""}
       <small class="muted">${e(d.xa)}${k != null ? ` · cách ${fmt(k, 0)} m` : ""}${hinh ? "" : " · chưa có trên bản đồ"}</small></span>
-      <span class="gt-gia"><b>${don(g[0])}</b><small>VT1 đ/m²</small>${chenhHtml(g[0], d.g12 == null ? null : d.g12 * l.g12)}</span></button>${S.mo === i ? chiTiet(d, i, hinh) : ""}</li>`;
+      <span class="gt-gia"><b>${don(g[0])}</b><small>VT1 đ/m²</small>${chenhHtml(g[0], (VN.gtGia12(d, id) || [null])[0])}</span></button>${S.mo === i ? chiTiet(d, i, hinh) : ""}</li>`;
   }
   function chiTiet(d, i, hinh) {
     const id = $("gt-loai").value, dat = coDat(d);
     return `<div class="gt-ct"><table class="gd-bang gt-nam"><thead><tr><th>đ/m²</th><th>VT1</th><th>VT2</th><th>VT3</th><th>VT4</th></tr></thead><tbody>${VN.gtLoai.map((l) =>
       `<tr class="${l.id === id ? "dang" : ""}"><th title="${e(l.ten)} — ${e(l.nguon)}">${e(l.ngan)}</th>${VN.gtGia(d, l.id).map((v) => `<td>${don(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>
-      <div class="small muted">Phụ lục I, II mục ${e(d.stt)}${d.xa_cu ? ` · xã, phường cũ: ${e(d.xa_cu)}` : ""}${d.gc ? ` · ${e(d.gc)}` : ""}${d.g12 != null ? ` · đất ở VT1 theo NQ 12: ${tien(d.g12)}` : " · chưa có trong NQ 12"}${d.k ? ` · hệ số K tham khảo ${don(d.k)}` : ""}</div>
+      <div class="small muted">Phụ lục I, II mục ${e(d.stt)}${d.xa_cu ? ` · xã, phường cũ: ${e(d.xa_cu)}` : ""}${d.gc ? ` · ${e(d.gc)}` : ""}${d.g12 != null ? ` · đất ở VT1 theo NQ 12: ${tien(d.g12)}` : " · không có giá NQ 12 tương ứng"}${d.ghi12 ? ` (${e(d.ghi12)})` : ""}${d.k ? ` · hệ số K tham khảo ${don(d.k)}` : ""}</div>
       ${d.mt12 ? `<div class="small muted">Mô tả cũ (NQ 12): ${e(d.mt12.filter(Boolean).join(" · "))}</div>` : ""}${dat ? `<div class="small muted">Đường đất, cấp phối cùng mặt cắt: 0,9 lần giá trên.</div>` : ""}
       <div class="gt-nut"><button type="button" class="btn small primary" data-gt-tinh="${i}">🧮 Tính giá thửa</button>${hinh ? `<button type="button" class="btn small" data-gt-bay="${i}">🗺 Xem bản đồ</button>` : ""}<button type="button" class="btn small" data-gt-chep="${i}">📋 Chép giá</button></div></div>`;
   }
@@ -295,17 +305,17 @@
     const tu = VN.gtChuan($("gt-kq0").value).split(" ").filter(Boolean), khop = (...a) => { const s = " " + VN.gtChuan(a.join(" ")); return tu.every((t) => s.includes(" " + t)); };
     const c = S.G.data.kcn.filter((x) => khop(x.loai, x.ten, x.o_dau)); let khu = "", h = "";
     S.G.data.kkt.forEach((x, i) => { if (!khop(x.khu, x.ten, x.doan)) return; if (x.khu !== khu) { khu = x.khu; h += `<li class="gt-nhom">${e(khu)}</li>`; }
-      h += `<li><div class="gt-ct"><b>${e(x.ten)}</b>${x.doan ? `<div class="small">${e(x.doan)}</div>` : ""}<div class="gd-vt">${x.tm[0] == null ? "" : `TMDV: ${x.tm.map(tien).join(" · ")}<br>`}${x.sx[0] == null ? "" : `SXKD, công cộng có KD: ${x.sx.map(tien).join(" · ")}`}</div><div class="gt-nut"><button type="button" class="btn small" data-gt-kkt="${i}">🧮 Tính giá thửa</button></div></div></li>`; });
+      h += `<li><div class="gt-ct"><b>${e(x.ten)}</b>${x.doan ? `<div class="small">${e(x.doan)}</div>` : ""}<div class="gd-vt">${x.tm[0] == null ? "" : `TMDV: ${x.tm.map(tien).join(" · ")}<br>`}${x.sx[0] == null ? "" : `SXKD, công cộng có KD: ${x.sx.map(tien).join(" · ")}`}</div><small class="muted">${x.moi ? "Mục mới, NQ 12 chưa có" : "Bằng giá NQ 12"}</small><div class="gt-nut"><button type="button" class="btn small" data-gt-kkt="${i}">🧮 Tính giá thửa</button></div></div></li>`; });
     $("gt-kkq").innerHTML = `<h3>Khu kinh tế, cửa khẩu, sân bay, cao tốc <small class="muted">Phụ lục III, VT1–VT4 đ/m²</small></h3>${h ? `<ul class="gt-ds">${h}</ul>` : `<p class="gt-trong">Không có khu phù hợp.</p>`}
       <h3>Khu, cụm công nghiệp <small class="muted">Phụ lục IV, một mức giá</small></h3>${c.length ? `<table class="gd-bang gt-bang"><tbody>${c.map((x) => `<tr><th>${e(x.ten)}<small>${e(x.o_dau)}</small></th><td>${tien(x.gia)}${x.g12 && x.g12 !== x.gia ? `<small>NQ 12: ${tien(x.g12)}</small>` : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="gt-trong">Không có khu, cụm phù hợp.</p>`}`;
   }
   function luatHtml() {
     const muc = [["Vị trí theo khoảng cách (Đ4 k1)", "Từ ranh giới đất giao thông: VT1 đến 30 m, VT2 trên 30–60 m, VT3 trên 60–90 m, VT4 phần còn lại. NQ 12 tính TMDV, SXKD theo 60/120/180 m."],
       ["Lùi 1 vị trí (Đ4 k1 đ.đ, e, g)", "Phần bị thửa của người khác che khuất; thửa không giáp đường (theo đường gần nhất). VT4 giữ nguyên. Không lùi nếu cùng người sử dụng đất. Đường không được đấu nối thì không dùng để xác định vị trí."],
-      ["Hệ số 70% (Đ6 k5, 6, 7)", "Đất công cộng có mục đích kinh doanh, trụ sở, sự nghiệp, tôn giáo, nghĩa trang… tính bằng 70% mức giá tham chiếu."],
+      ["Hệ số 70% (Đ6 k5, 6, 7)", "Đất công cộng có mục đích kinh doanh, trụ sở, sự nghiệp, tôn giáo, nghĩa trang… tính bằng 70% mức giá tham chiếu; NQ 12 là 100%."],
       ["Giáp nhiều đường (Đ7 k1)", "Đất ở, TMDV: một mức tăng cao nhất. 20% khi đường ≥ 10,5 m và ≥ 3,5 m đều nhựa hoặc bê tông; 10% khi cả hai ≥ 3,5 m nhựa hoặc bê tông; 5% các trường hợp còn lại và thửa có mặt trước, mặt sau giáp đường."],
       ["Giáp ranh (Đ7 k2)", "Trong 100 m từ điểm giáp ranh vào đoạn giá thấp: bình quân hai đoạn, khi hơn 50% mặt tiền nằm trong phạm vi đó."],
-      ["Đường gom (Đ7 k3)", "Chưa có trong bảng giá: 80% giá quốc lộ, đường tỉnh nếu đã rải nhựa hoặc bê tông; 40% nếu là quy hoạch hoặc chưa đầu tư."],
+      ["Đường gom (Đ7 k3)", "Chưa có trong bảng giá: 80% giá quốc lộ, đường tỉnh nếu đã rải nhựa hoặc bê tông; 40% nếu là quy hoạch hoặc chưa đầu tư. NQ 12: 80% chung."],
       ["Mặt cắt ngang (Đ8 mới)", "Bề rộng phần đất giao thông gồm lòng, lề, vỉa hè. Không đều: trung bình hai điểm giới hạn mặt tiền."],
       ["Cần hướng dẫn thêm", "NQ 41 thay “bằng mức giá đất” thành “bằng 70% mức giá đất” ở cả khoản 7 Điều 6, nên mặt nước chuyên dùng nuôi trồng thủy sản cũng bị tính 70% theo câu chữ. Đường nội bộ dự án (Đ7 k4) form chưa tính."]];
     const D = S.G.data;
@@ -314,6 +324,44 @@
   }
 
   // ===================================================================== sự kiện
+  // ===================================================================== thẻ So với 2026
+  const KIEU = [["tang", "Tăng"], ["giam", "Giảm"], ["bang", "Không đổi"], ["moi", "Không có giá 2026"], ["con", "Không còn ở NQ 41"]];
+  const pt = (v) => `${v > 0 ? "+" : "−"}${don(Math.abs(v * 100))}%`;
+  const lechHtml = (r) => (r.kieu === "moi" ? `<span class="gt-the moi">không so được</span>` : r.kieu === "bang" ? `<span class="gt-the">không đổi</span>` : `<span class="gt-the ${r.kieu}">${r.kieu === "tang" ? "▲" : "▼"} ${pt(r.tl)}</span>`);
+  function veSS(giu) {
+    const G = S.G, id = $("gt-sl").value, xa = $("gt-sx").value, sau = so("gt-ssau"), sap = $("gt-ssap").value, l = VN.gtLoai.find((x) => x.id === id);
+    luu("SsLoai", id); luu("SsXa", xa); if (!giu) S.shien = 25;
+    const nhom = { tang: [], giam: [], bang: [], moi: [], con: G.data.con12.filter((d) => !xa || String(d.xa_id) === xa) }, theoXa = new Map();
+    G.doan.forEach((d, i) => {
+      const r = VN.gtSoSanh(d, id, sau); if (!r) return; r.d = d; r.i = i;
+      if (!xa) { let x = theoXa.get(d.xa_id); if (!x) theoXa.set(d.xa_id, (x = { ten: d.xa, tang: 0, giam: 0, bang: 0, moi: 0, t: 0, n: 0 })); x[r.kieu]++; if (r.tl != null) { x.t += r.tl; x.n++; } }
+      if (!xa || String(d.xa_id) === xa) nhom[r.kieu].push(r);
+    });
+    let k = lay("SsKieu", "tang"); if (!nhom[k]) k = "tang";
+    $("gt-sloc").innerHTML = KIEU.map(([a, t]) => `<button type="button" data-gt-sk="${a}" aria-pressed="${a === k}"><b>${fmt(nhom[a].length, 0)}</b>${t}</button>`).join("");
+    const ds = nhom[k].slice(); if (sap !== "pl" && (k === "tang" || k === "giam")) ds.sort((a, b) => Math.abs(b[sap]) - Math.abs(a[sap]));
+    S.ss = { k, ds, id, sau };
+    const ghi = [`${sau ? `Giá bình quân 1 m² của thửa sâu ${don(sau)} m` : "Giá vị trí 1"}, đ/m²`];
+    if (id !== "o") ghi.push(`${l.ngan}: NQ 12 tính vị trí theo 60/120/180 m, NQ 41 theo 30/60/90 m. Thửa sâu hơn 30 m giảm thêm; nhập chiều sâu để thấy`);
+    if (id === "cc" || id === "ts") ghi.push("năm 2026 tính 100% mức tham chiếu, năm 2027 còn 70%");
+    if (k === "moi") ghi.push("đoạn mới, đoạn tách, gộp hoặc dự án chưa có giá riêng trong NQ 12");
+    if (k === "con") ghi.push("giá đất ở VT1 năm 2026 của các dòng không thấy dòng tương ứng ở NQ 41; có thể đã gộp, đổi tên hoặc bỏ");
+    $("gt-sghi").textContent = ghi.join(". ") + ".";
+    $("gt-skq").innerHTML = ds.length ? `<ul class="gt-ds">${ds.slice(0, S.shien).map((r) => { const d = r.d || r;
+      return `<li><${r.d ? `button type="button" data-gt-mo="${r.i}"` : "div"} class="gt-sd"><span class="gt-ten"><b>${e(d.duong)}</b>${doanChu(d) ? `<span>${e(doanChu(d))}</span>` : ""}<small class="muted">${e(tenXa(d.xa_id))}</small></span>
+        <span class="gt-gia">${r.d ? `<b>${don(Math.round(r.moi))}</b><small>${r.cu == null ? "" : "2026: " + don(Math.round(r.cu))}</small>${lechHtml(r)}` : `<b>${don(d.o)}</b><small>năm 2026</small>`}</span></${r.d ? "button" : "div"}></li>`; }).join("")}</ul>${ds.length > S.shien ? `<button type="button" class="btn small" id="gt-sthem">Xem thêm ${Math.min(25, ds.length - S.shien)} dòng</button>` : ""}` : `<p class="gt-trong">Không có dòng nào.</p>`;
+    $("gt-sxa").innerHTML = xa ? "" : `<details class="gt-gon"${S.sxaMo ? " open" : ""}><summary>Tổng hợp theo xã, phường</summary><table class="gd-bang"><thead><tr><th>Xã, phường</th><th>Tăng</th><th>Giảm</th><th>Không đổi</th><th>TB</th></tr></thead><tbody>${[...theoXa].sort((a, b) => b[1].t / (b[1].n || 1) - a[1].t / (a[1].n || 1)).map(([m, x]) =>
+      `<tr><th><button type="button" class="gt-lk" data-gt-sxa="${m}">${e(x.ten)}</button></th><td>${x.tang}</td><td>${x.giam}</td><td>${x.bang}</td><td>${!x.n ? "—" : Math.abs(x.t / x.n) < 0.0005 ? "0%" : pt(x.t / x.n)}</td></tr>`).join("")}</tbody></table><small class="muted">TB: bình quân số học tỉ lệ thay đổi của các đoạn có giá cả hai năm.</small></details>`;
+  }
+  function taiSS() {
+    const { k, ds, id, sau } = S.ss, ten = KIEU.find((x) => x[0] === k)[1], l = tenLoai(id);
+    const dau = [["So sánh giá đất Quảng Trị năm 2027 (NQ 41/2026/NQ-HĐND) với năm 2026 (NQ 12/2025/NQ-HĐND)"], [k === "con" ? "Đất ở VT1 năm 2026 của các dòng không còn ở NQ 41" : `${l}, ${sau ? `bình quân thửa sâu ${don(sau)} m` : "vị trí 1"}, đ/m². Nhóm: ${ten}`], []];
+    const hang = k === "con" ? [["Xã, phường", "Mục NQ 12", "Đường", "Từ", "Đến", "Đất ở VT1 2026"], ...ds.map((d) => [tenXa(d.xa_id), d.stt, d.duong, d.tu, d.den, d.o])]
+      : [["Xã, phường", "Mục NQ 41", "Đường", "Từ", "Đến", "Năm 2026", "Năm 2027", "Chênh lệch", "Tỉ lệ (%)", "Ghi chú"], ...ds.map((r) => [r.d.xa, r.d.stt, r.d.duong, r.d.tu, r.d.den, r.cu == null ? "" : Math.round(r.cu), Math.round(r.moi), r.lech == null ? "" : Math.round(r.lech), r.tl == null ? "" : Math.round(r.tl * 1000) / 10, r.d.ghi12 || r.d.gc || ""])];
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([VN.xlsxGhi([{ ten: "So sánh", hang: dau.concat(hang) }])], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    a.download = `so_sanh_gia_dat_2027_2026_${k}.xlsx`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+
   function chep(t) { navigator.clipboard.writeText(t).then(() => S.G.h.toast("Đã sao chép"), () => S.G.h.toast("Trình duyệt không cho sao chép")); }
   const chuGia = (d) => [`${d.duong}${doanChu(d) ? ` (${doanChu(d)})` : ""} — ${d.xa}`, ...VN.gtLoai.map((l) => `${l.ten}: ${VN.gtGia(d, l.id).map((v, i) => `VT${i + 1} ${don(v)}`).join(" · ")} đ/m²`), "Nguồn: NQ 41/2026/NQ-HĐND tỉnh Quảng Trị, áp dụng từ 01/01/2027"].join("\n");
 
@@ -324,18 +372,21 @@
     $("gt-hieuluc").innerHTML = VN.gtDaHieuLuc() ? "Đang áp dụng từ 01/01/2027." : "<b>Áp dụng từ 01/01/2027.</b> Hồ sơ đến hết 31/12/2026 vẫn theo NQ 12/2025/NQ-HĐND.";
     $("gt-hieuluc").classList.toggle("cho", !VN.gtDaHieuLuc());
     $("gt-loai").value = lay("Loai", "o"); $("gt-xa").value = lay("Xa", ""); $("gt-nx").value = lay("Xa", "");
+    $("gt-sl").value = lay("SsLoai", "o"); $("gt-sx").value = lay("SsXa", "");
     let cho; const card = $("gd-card");
     card.addEventListener("input", (ev) => {
       const t = ev.target;
       if (t.id === "gt-q") { clearTimeout(cho); cho = setTimeout(() => tim(), 150); }
       else if (t.id === "gt-mc1" || t.id === "gt-mc2") veKhac();
       else if (t.id === "gt-ns") veNN();
+      else if (t.id === "gt-ssau") { clearTimeout(cho); cho = setTimeout(() => veSS(), 200); }
       else if (t.id === "gt-kq0") veKhu();
       else if (t.closest("#gt-tinh") && t.tagName === "INPUT" && t.type !== "checkbox") tinh();
     });
     card.addEventListener("change", (ev) => {
       const t = ev.target;
       if (["gt-xa", "gt-loai", "gt-gc", "gt-sap", "gt-cohinh"].includes(t.id)) tim();
+      else if (["gt-sx", "gt-sl", "gt-ssap"].includes(t.id)) veSS();
       else if (t.id === "gt-dat0") veKhac();
       else if (t.id === "gt-r") { S.diem.r = +t.value; luu("R", t.value); tim(); }
       else if (t.id === "gt-nx") veNN();
@@ -356,6 +407,10 @@
     card.addEventListener("click", (ev) => {
       const t = ev.target.closest("button"); if (!t) return; const s = t.dataset;
       if (s.gt) the(s.gt);
+      else if (s.gtSk) { luu("SsKieu", s.gtSk); veSS(); const n = document.querySelector(`#gt-sloc [data-gt-sk="${s.gtSk}"]`); if (n) n.focus({ preventScroll: true }); }
+      else if (s.gtSxa) { $("gt-sx").value = s.gtSxa; veSS(); $("gt-ss").scrollIntoView({ block: "nearest" }); }
+      else if (t.id === "gt-sthem") { S.shien += 25; veSS(true); }
+      else if (t.id === "gt-sxl") taiSS();
       else if (s.gtCach) { luu("Cach", s.gtCach); tinh(); }
       else if (s.gtDo) { if (s.gtDo === "cham") choCham(); else if (s.gtDo === "toi") viTriToi(); else datDiem(tam(S.rows), "tâm thửa vừa đo"); }
       else if (s.gtBay) u.bayToi(G.doan[+s.gtBay]);

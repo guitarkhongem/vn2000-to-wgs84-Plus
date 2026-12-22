@@ -9,6 +9,9 @@ NGUỒN:
     - Số liệu dạng bảng: file "Tra_cuu_gia_dat_Quang_Tri_NQ41.html" do chủ ứng dụng cung cấp (KHÔNG nằm trong repo),
       đã đối chiếu với bản quét PDF của các phụ lục (22/12/2026): nhận dạng số Phụ lục I + II khớp 5 750 / 5 782 đoạn,
       các đoạn còn lại soi mắt; Phụ lục III, IV soi mắt.
+    - Giá NQ 12/2025 (g12, để so sánh 2027 với 2026): cột giá cũ của file trên, đã đối chiếu từng đoạn với bản quét gốc
+      Phụ lục II, III, VI của NQ 12/2025/NQ-HĐND (22/12/2026). Chỗ file ghi sai hoặc thiếu: data/giadat_nq12_doi_chieu.json
+      ("sua" đoạn đường, "kcn" cụm công nghiệp, "con" các dòng NQ 12 không còn dòng tương ứng ở NQ 41).
     - Hình tuyến: lấy lại từ data/giadat_2026_nq12.json (scripts/build_giadat_2026.py; mạng đường © OpenStreetMap
       contributors, ODbL) cho các đoạn TRÙNG xã + tên đường + điểm đầu – cuối. KHÔNG lấy giá từ file đó.
 
@@ -27,6 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HINH = ROOT / "data" / "giadat_2026_nq12.json"
+DOI_CHIEU = ROOT / "data" / "giadat_nq12_doi_chieu.json"
 RA = ROOT / "docs" / "data" / "giadat_nq41.json"
 
 NGUON = {
@@ -34,6 +38,7 @@ NGUON = {
                "bổ sung Quy định Bảng giá đất ban hành kèm Nghị quyết 12/2025/NQ-HĐND ngày 11/12/2025 (Phụ lục I–V)",
     "nong_nghiep": "Giá đất nông nghiệp, khoáng sản: Nghị quyết 12/2025/NQ-HĐND (không bị sửa đổi)",
     "du_lieu": "Bảng số liệu do chủ ứng dụng cung cấp, đã đối chiếu với bản quét các phụ lục",
+    "nq12": "Giá năm 2026 để so sánh: Phụ lục I–VII Nghị quyết 12/2025/NQ-HĐND, đã đối chiếu với bản quét gốc",
     "hinh_hoc": "Hình đoạn đường: mạng đường © OpenStreetMap contributors (ODbL), dò theo điểm đầu – cuối; chỉ để tham khảo",
     "luu_y": "Vị trí (1–4) của thửa đất do cơ quan có thẩm quyền xác định.",
 }
@@ -126,6 +131,11 @@ def main(src):
     ma = {v["ten"]: (int(k), v) for k, v in cu["nong_nghiep"].items()}
     ghep, dung_cu = ghep_hinh(seg, xa, cu["doan"])
     chung = tuyen_chung(seg, xa, cu["doan"], ghep, dung_cu)
+    dc = json.loads(DOI_CHIEU.read_text(encoding="utf-8"))
+    sua = {x["i"]: x for x in dc["sua"]}
+    for i, x in sua.items():
+        if (seg[i][2], seg[i][3]) != (x["duong"], x["tu"]):
+            raise SystemExit(f"giadat_nq12_doi_chieu.json: đoạn {i} không còn là {x['duong']} — file nguồn đã đổi")
     d1000 = lambda a: [None if v is None else round(v * 1000) for v in a]  # noqa: E731
     doan = []
     for i, s in enumerate(seg):
@@ -137,6 +147,11 @@ def main(src):
             r["gc"] = s[17]
         if s[18] is not None:
             r["g12"] = round(s[18] * 1000)
+        if i in sua:
+            r.pop("g12", None)
+            if sua[i]["g12"] is not None:
+                r["g12"] = sua[i]["g12"]
+            r["ghi12"] = sua[i]["ghi"]
         if s[19] is not None and s[19] != 1:
             r["k"] = s[19]
         if any(s[20:23]):
@@ -160,8 +175,15 @@ def main(src):
     kkt = [{"khu": x["sec"], "stt": x["stt"], "ten": x["area"], "doan": x["seg"], "tm": d1000(x["m"]), "sx": d1000(x["k"])} for x in oth["p3"]]
     kcn = [{"loai": x["g"], "stt": x["stt"], "ten": x["n"], "o_dau": x["loc"], "gia": x["p"] * 1000, "g12": x["old"] and x["old"] * 1000}
            for x in oth["p4"]]
+    for x in kkt:                               # NQ 12 Phụ lục IV: các khu khác cùng giá, các mục này chưa có
+        if x["stt"] in dc["kkt_moi"]:
+            x["moi"] = True
+    for x in dc["kcn"]:
+        k = next(k for k in kcn if k["stt"] == x["stt"] and x["ten"] in k["ten"])
+        k["g12"] = x["g12"]
+    con = [{"xa_id": ma[x["xa"]][0], **{k: x[k] for k in ("stt", "duong", "tu", "den", "o")}} for x in dc["con"]]
     RA.write_text(json.dumps({"nguon": NGUON, "hieu_luc": "2027-01-01", "nong_nghiep": nn, "rieng": rieng, "kkt": kkt, "kcn": kcn,
-                              "nq41": oth["nq41"], "pl5": oth["pl5"], "tuyen_chung": chung, "doan": doan}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+                              "nq41": oth["nq41"], "pl5": oth["pl5"], "tuyen_chung": chung, "con12": con, "doan": doan}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     n = len(ghep)
     print(f"{len(doan)} đoạn, {len(nn)} xã, {len(kkt)} dòng PL III, {len(kcn)} KCN/CCN; có hình tuyến {n} "
           f"(đúng mô tả {sum(k == 'dung' for _, k in ghep.values())}, gần đúng {sum(k == 'gan' for _, k in ghep.values())}), "

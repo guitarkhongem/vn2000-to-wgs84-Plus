@@ -33,3 +33,18 @@ def test_mo_ta_cu_va_tuyen_chung():
     g, dung = G.ghep_hinh(s, ["Xã A"], c)
     assert list(g) == [0]
     assert [(t["duong"], t["i"]) for t in G.tuyen_chung(s, ["Xã A"], c, g, dung)] == [("Hùng Vương", [0, 1])]
+
+
+def test_doi_chieu_nq12_da_vao_du_lieu():
+    """Các chỗ sửa theo bản gốc NQ 12 phải có trong dữ liệu đã dựng; tỉ lệ TMDV 55 %, SXKD 50 % khớp khi giá không đổi."""
+    import json
+    d = json.loads(G.RA.read_text(encoding="utf-8"))
+    dc = json.loads(G.DOI_CHIEU.read_text(encoding="utf-8"))
+    for x in dc["sua"]:
+        o = d["doan"][x["i"]]
+        assert (o["duong"], o["tu"], o.get("g12"), o["ghi12"]) == (x["duong"], x["tu"], x["g12"], x["ghi"])
+    assert next(k for k in d["kcn"] if k["stt"] == "2.20")["g12"] == 420000
+    assert len(d["con12"]) == len(dc["con"]) and all(x["o"] > 0 for x in d["con12"])
+    for o in d["doan"]:
+        if o.get("g12") == o["o"][0]:
+            assert abs(o["tm"][0] - o["g12"] * 0.55) <= 501 and abs(o["sx"][0] - o["g12"] * 0.5) <= 501

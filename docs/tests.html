@@ -15,8 +15,8 @@
 <script src="js/parse.js?v=2026.12.12b"></script>
 <script src="js/geo.js?v=2026.12.12b"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
-<script src="js/giadat-tinh.js?v=2026.12.22b"></script>
-<script src="js/giadat.js?v=2026.12.22b"></script>
+<script src="js/giadat-tinh.js?v=2026.12.22c"></script>
+<script src="js/giadat.js?v=2026.12.22c"></script>
 <script src="js/lopfile.js?v=2026.12.17d"></script>
 <script src="js/xuatdgn.js?v=2026.12.16h"></script>
 <script src="js/hinhve.js?v=2026.12.16q"></script>
@@ -461,6 +461,17 @@ test("Giá đất: màu theo bậc giá, khoảng cách tới đoạn đường,
   eq(VN.dongGiaDat({ d: { ...g.d, g12: 5000000 }, k: 5 }, null, Date.UTC(2026, 11, 22))[2], "Đang áp dụng đến 31/12/2026 (NQ 12/2025): VT1\u00a05.000.000", "trước 01/01/2027 nêu giá đang áp dụng");
   eq(VN.dongGiaDat({ d: { duong: "A", ds: [{ o: [3e6] }, { o: [1e6] }] }, k: 5 })[1], "Giá đất ở VT1 tham khảo (đ/m²): 1.000.000 – 3.000.000 tuỳ đoạn", "chỉ biết tên đường → khoảng giá");
   eq([VN.gtDaHieuLuc(Date.UTC(2026, 11, 31, 16, 59)), VN.gtDaHieuLuc(Date.UTC(2026, 11, 31, 17))], [false, true], "hiệu lực từ 0 giờ 01/01/2027 giờ Việt Nam");
+});
+test("Giá đất 2027 so với 2026: giá NQ 12 suy theo phụ lục, bình quân theo chiều sâu, phân loại tăng giảm", () => {
+  const d = { g12: 1250000, o: [1250000, 875000, 625000, 375000], tm: [688000, 481000, 344000, 206000], sx: [625000, 438000, 313000, 188000] };
+  eq(VN.gtGia12(d, "tm"), [688000, 481000, 344000, 206000], "TMDV NQ 12 = 55 % đất ở, làm tròn nghìn đồng");
+  eq(VN.gtGia12({ o: [1] }, "o"), null, "đoạn không có giá NQ 12");
+  eq([VN.gtSoSanh(d, "o").kieu, VN.gtSoSanh(d, "tm").kieu, VN.gtSoSanh({ ...d, g12: null }, "o").kieu], ["bang", "bang", "moi"], "không đổi / không có giá cũ");
+  near(VN.gtSoSanh(d, "cc").tl, -0.3, 1e-9, "công cộng có KD: 100 % → 70 %");
+  eq(VN.gtSoSanh({ ...d, g12: 1000000 }, "o"), { cu: 1000000, moi: 1250000, lech: 250000, tl: 0.25, kieu: "tang" }, "tăng 25 %");
+  eq(VN.gtBinhQuan([10, 7, 5, 3], [30, 60, 90], 60), 8.5, "sâu 60 m: nửa VT1, nửa VT2");
+  eq(VN.gtBinhQuan([10, 7, 5, 3], [30, 60, 90], 120), 6.25, "sâu 120 m: đủ 4 vị trí");
+  const r = VN.gtSoSanh(d, "tm", 60); eq([r.cu, r.moi, r.kieu], [688000, 584500, "giam"], "TMDV sâu 60 m: dải 60 m → 30 m nên giảm dù giá VT1 không đổi");
 });
 test("Dò giá đất: đọc câu tìm, viết tắt, thửa / tờ, sửa lỗi gõ, chọn dòng theo mặt cắt ngang", () => {
   eq(VN.gtDocCau("lê duẩn 2-5 triệu"), { tu: ["le", "duan"], thua: null, to: null, min: 2e6, max: 5e6 }, "khoảng giá");

@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.22b">
+<link rel="stylesheet" href="css/style.css?v=2026.12.22c">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
@@ -15,9 +15,9 @@
 <script src="js/parse.js?v=2026.12.12b"></script>
 <script src="js/geo.js?v=2026.12.12b"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
-<script src="js/giadat-tinh.js?v=2026.12.22b"></script>
-<script src="js/giadat.js?v=2026.12.22b"></script>
-<script src="js/giadat-form.js?v=2026.12.22b"></script>
+<script src="js/giadat-tinh.js?v=2026.12.22c"></script>
+<script src="js/giadat.js?v=2026.12.22c"></script>
+<script src="js/giadat-form.js?v=2026.12.22c"></script>
 <script src="js/lopfile.js?v=2026.12.17d"></script>
 <script src="js/xuatdgn.js?v=2026.12.16h"></script>
 <script src="js/hinhve.js?v=2026.12.16q"></script>
@@ -263,6 +263,7 @@
       <div id="gt-tab" class="gt-tab" role="tablist" aria-label="Phần của bảng giá đất"></div>
       <div id="gt-tim" role="tabpanel"></div>
       <div id="gt-tinh" role="tabpanel" hidden></div>
+      <div id="gt-ss" role="tabpanel" hidden></div>
       <div id="gt-nn" role="tabpanel" hidden></div>
       <div id="gt-khu" role="tabpanel" hidden></div>
       <div id="gt-luat" role="tabpanel" hidden></div>
@@ -929,7 +930,7 @@
           <li><b>Lớp quy hoạch</b>: Bản đồ điều chỉnh quy hoạch sử dụng đất đến năm 2030 huyện Hướng Hóa.</li>
           <li><b>Tư liệu Hướng Hóa 1970</b> (nút trong <i>Lớp bản đồ</i>): tư liệu đối chiếu hồ sơ XD837362 do chủ ứng dụng cung cấp (file <a href="data/tulieu/Huong_Hoa_XD837362.kmz" download>KMZ</a>) — ô lưới theo các báo cáo được dẫn trong mô tả từng ô, <b>chưa xác minh trên thực địa</b>; nền: bản đồ địa hình L7014, tờ 6342 III Hướng Hóa, 1:50.000, năm 1971 (Indian 1960, UTM 48N), nắn theo lưới km và chuyển sang WGS 84 (phép EPSG 1542) như ghi trong file.</li>
           <li><b>Lộ trình</b> (mục <i>Ghi lộ trình</i>): GPS của thiết bị, hoặc file GPX / KML của người dùng. <b>Hoạt động Strava</b> (chỉ chủ ứng dụng): Strava API, dữ liệu của chính tài khoản đã kết nối — chỉ hiển thị, không lưu.</li>
-          <li><b>Giá đất</b>: Nghị quyết 41/2026/NQ-HĐND ngày 09/12/2026 của HĐND tỉnh Quảng Trị (hiệu lực 01/01/2027), sửa đổi Nghị quyết 12/2025/NQ-HĐND; giá đất nông nghiệp, khoáng sản theo Nghị quyết 12/2025/NQ-HĐND. Hình đoạn đường dò theo mạng đường © OpenStreetMap contributors.</li>
+          <li><b>Giá đất</b>: Nghị quyết 41/2026/NQ-HĐND ngày 09/12/2026 của HĐND tỉnh Quảng Trị (hiệu lực 01/01/2027), sửa đổi Nghị quyết 12/2025/NQ-HĐND; giá đất nông nghiệp, khoáng sản và giá năm 2026 để so sánh theo Nghị quyết 12/2025/NQ-HĐND. Hình đoạn đường dò theo mạng đường © OpenStreetMap contributors.</li>
           <li><b>Tham số chuyển đổi</b> VN-2000 ⇄ WGS84 (7 tham số): Quyết định số 05/2007/QĐ-BTNMT ngày 27/02/2007 của Bộ Tài nguyên và Môi trường về sử dụng hệ thống tham số tính chuyển giữa Hệ tọa độ quốc tế WGS-84 và Hệ tọa độ quốc gia VN-2000.</li>
         </ul>
         <a href="huong-dan.html#nguon-du-lieu">Chi tiết trong Hướng dẫn</a>
@@ -1047,6 +1048,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.22b"></script>
+<script src="js/app.js?v=2026.12.22c"></script>
 </body>
 </html>

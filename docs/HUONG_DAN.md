@@ -261,6 +261,18 @@ Mục **💰 Giá đất** dùng **Bảng giá đất tỉnh Quảng Trị theo 
 - **＋ Cộng vào bảng tổng** để gộp nhiều phần đất, nhiều loại đất rồi chép ra.
 - Chưa tính: đường nội bộ dự án (Điều 7 khoản 4), hệ số K, miễn giảm và nghĩa vụ tài chính.
 
+### 📊 So với 2026
+
+So giá năm 2027 (NQ 41) với năm 2026 (NQ 12) cho từng đoạn, từng loại đất.
+
+- Chọn xã, loại đất rồi bấm **Tăng / Giảm / Không đổi / Không có giá 2026 / Không còn ở NQ 41** để xem danh sách; sắp theo % hoặc số tiền.
+  Bấm một dòng để mở đoạn đó ở thẻ 🔎.
+- **Chiều sâu thửa**: để trống thì so giá vị trí 1; nhập số mét thì so **giá bình quân 1 m² của cả thửa**. Với TMDV, SXKD cần nhập, vì NQ 12 tính
+  vị trí theo 60/120/180 m còn NQ 41 theo 30/60/90 m: thửa sâu 60 m giảm 15 % dù giá vị trí 1 không đổi.
+- Đất công cộng có mục đích kinh doanh, trụ sở, sự nghiệp, tôn giáo: NQ 12 tính 100 % mức tham chiếu, NQ 41 còn 70 %.
+- **⬇ Tải Excel** danh sách đang xem; cuối thẻ có bảng tổng hợp theo xã, phường.
+- Giá 2026 đã đối chiếu với bản quét gốc Phụ lục II, III của NQ 12. "Không còn ở NQ 41" gồm cả dòng có thể đã gộp hoặc đổi tên.
+
 ### 🌾 Nông nghiệp · 🏭 Khu, cụm · 📖 Quy định
 
 Giá đất nông nghiệp, khoáng sản theo xã (NQ 12, không bị sửa đổi); Phụ lục III, IV; tóm tắt quy tắc và nội dung sửa đổi.
@@ -863,7 +875,7 @@ của ngành và đơn vị.
 | Ảnh vệ tinh Google (nút *Google*) | **Google Maps Platform — Map Tiles API** (2D Tiles, ảnh vệ tinh); nhà cung cấp ảnh từng vùng theo chuỗi bản quyền Google trả về, hiện ở góc dưới trái bản đồ | Dùng theo điều khoản Google Maps Platform: không tải trước / lưu ảnh; khoá của chủ ứng dụng, giới hạn theo trang web và hạn mức theo ngày. Mục 7 |
 | Lớp quy hoạch Hướng Hóa | **Bản đồ điều chỉnh quy hoạch sử dụng đất đến năm 2030 huyện Hướng Hóa** | Chỉ để tham khảo (mục 8) |
 | Tư liệu Hướng Hóa 1970 (nút trong *Lớp bản đồ*) | File **Huong_Hoa_XD837362.kmz** — *Hướng Hóa • Đối chiếu hồ sơ XD837362* do chủ ứng dụng cung cấp (22/12/2026): ô lưới / điểm đọc từ tư liệu thời chiến 1968–1971 được dẫn trong mô tả từng ô (ảnh bản dịch P22, báo cáo của các đơn vị, hồ sơ 16, hồ sơ 03, sơ đồ Trung đoàn 45). Ảnh nền: **bản đồ địa hình L7014, tờ 6342 III Hướng Hóa, 1:50.000, năm 1971** (Indian 1960, UTM 48N), nắn theo lưới km và chuyển sang WGS 84 theo phép EPSG 1542 như ghi trong file | **Chưa xác minh trên thực địa**, chỉ dùng đối chiếu tư liệu. Ghi chú nguồn: `docs/data/tulieu/NGUON.md`. Mục 8 |
-| Giá đất | **Nghị quyết 41/2026/NQ-HĐND** ngày 09/12/2026 của HĐND tỉnh Quảng Trị, hiệu lực 01/01/2027 (Phụ lục I đất ở; II TMDV, SXKD phi nông nghiệp; III khu kinh tế, cửa khẩu, cảng hàng không, cao tốc; IV KCN, CCN; V minh hoạ), sửa đổi **Nghị quyết 12/2025/NQ-HĐND** ngày 11/12/2025; giá đất nông nghiệp, khoáng sản và giá so sánh theo NQ 12/2025. Số liệu dạng bảng do chủ ứng dụng cung cấp, đã đối chiếu bản quét các phụ lục | Hình đoạn đường dò theo mạng đường © **OpenStreetMap contributors** (ODbL), dữ liệu tải qua **Overpass API** (maps.mail.ru); một phần bằng **OSRM** (routing.openstreetmap.de, FOSSGIS). Mục 9 |
+| Giá đất | **Nghị quyết 41/2026/NQ-HĐND** ngày 09/12/2026 của HĐND tỉnh Quảng Trị, hiệu lực 01/01/2027 (Phụ lục I đất ở; II TMDV, SXKD phi nông nghiệp; III khu kinh tế, cửa khẩu, cảng hàng không, cao tốc; IV KCN, CCN; V minh hoạ), sửa đổi **Nghị quyết 12/2025/NQ-HĐND** ngày 11/12/2025; giá đất nông nghiệp, khoáng sản và giá so sánh theo NQ 12/2025. Số liệu dạng bảng do chủ ứng dụng cung cấp, đã đối chiếu bản quét các phụ lục của cả hai nghị quyết | Hình đoạn đường dò theo mạng đường © **OpenStreetMap contributors** (ODbL), dữ liệu tải qua **Overpass API** (maps.mail.ru); một phần bằng **OSRM** (routing.openstreetmap.de, FOSSGIS). Mục 9 |
 | Tham số chuyển đổi VN-2000 ⇄ WGS84 (7 tham số) | **Quyết định số 05/2007/QĐ-BTNMT** ngày 27/02/2007 của Bộ Tài nguyên và Môi trường *về sử dụng hệ thống tham số tính chuyển giữa Hệ tọa độ quốc tế WGS-84 và Hệ tọa độ quốc gia VN-2000* | Dịch gốc −191,90441429 m; −39,30318279 m; −111,45032835 m · góc xoay −0,00928836″; 0,01975479″; −0,00427372″ · tỉ lệ k = 1,000000252906278 (cũng là bộ EPSG:6960, Coordinate Frame) |
 | Nhận dạng chữ (OCR) | **Tesseract.js 7.0.0** (Apache-2.0) và dữ liệu tiếng Anh *eng* của Tesseract, tải từ jsDelivr khi dùng | Mục 4 |
 | Ảnh bay / ảnh trực giao, DEM | **File của chính người dùng** (mục *Lớp từ file*) — chỉ đọc trên máy, không tải lên mạng; bộ đọc TIFF / GeoTIFF do ứng dụng tự viết (không thư viện ngoài) | Tên file ghi ở góc bản đồ khi bật. Mục 10 |

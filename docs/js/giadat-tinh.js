@@ -26,6 +26,27 @@
     return a.map((v) => (v == null ? null : Math.round(v * hs * 100) / 100));
   }
 
+  // ------------------------------------------------------------------ so sánh năm 2027 (NQ 41) với 2026 (NQ 12)
+  // giá 4 vị trí theo NQ 12: đất ở × 1 / 0,7 / 0,5 / 0,3; TMDV 55 %, SXKD 50 % đất ở (Phụ lục III), làm tròn nghìn đồng;
+  // công cộng có KD = 100 % SXKD, trụ sở… = 100 % TMDV (NQ 12 Điều 6 khoản 5–7)
+  function gia12(d, id) {
+    if (!d || d.g12 == null) return null;
+    const r = loai(id).g12;
+    return [1, 0.7, 0.5, 0.3].map((k) => Math.round((d.g12 * r * k) / 1000 + 1e-6) * 1000);
+  }
+  // giá bình quân 1 m² của thửa sâu s mét tính từ ranh đường (s = 0: giá vị trí 1)
+  function binhQuan(g, dai, s) {
+    if (!(s > 0)) return g[0];
+    const moc = [0, ...dai, Infinity];
+    return g.reduce((t, v, i) => t + v * Math.max(0, Math.min(s, moc[i + 1]) - moc[i]), 0) / s;
+  }
+  function soSanh(d, id, s) {
+    const a = gia12(d, id), b = gia(d, id); if (!b) return null;
+    const moi = binhQuan(b, [30, 60, 90], s); if (!a) return { cu: null, moi, lech: null, tl: null, kieu: "moi" };
+    const cu = binhQuan(a, loai(id).dai12, s), lech = moi - cu;
+    return { cu, moi, lech, tl: lech / cu, kieu: Math.abs(lech) < 0.5 ? "bang" : lech > 0 ? "tang" : "giam" };
+  }
+
   // ------------------------------------------------------------------ tìm kiếm
   const boDau = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
   // chuẩn hoá: bỏ dấu, viết tắt về một dạng (Quốc lộ 9 = QL9 = QL.9; Tỉnh lộ / Đường tỉnh / ĐT; Đường huyện / ĐH; HCM), 05 → 5
@@ -210,6 +231,6 @@
   const HIEU_LUC = Date.UTC(2026, 11, 31, 17);   // 00:00 ngày 01/01/2027 giờ Việt Nam
   const daHieuLuc = (now) => (now == null ? Date.now() : +now) >= HIEU_LUC;
 
-  Object.assign(VN, { gtLoai: LOAI, gtGia: gia, gtChuan: chuan, gtDocCau: docCau, gtThuaTrong: thuaTrong, gtChiMuc: chiMuc, gtTim: tim, gtKhoangMatCat: khoangMatCat, gtTrongKhoang: trongKhoang,
+  Object.assign(VN, { gtLoai: LOAI, gtGia: gia, gtGia12: gia12, gtBinhQuan: binhQuan, gtSoSanh: soSanh, gtChuan: chuan, gtDocCau: docCau, gtThuaTrong: thuaTrong, gtChiMuc: chiMuc, gtTim: tim, gtKhoangMatCat: khoangMatCat, gtTrongKhoang: trongKhoang,
     gtMatCat: matCat, gtChiaDai: chiaDai, gtChiaChuNhat: chiaChuNhat, gtMucTang: mucTang, gtTinhGia: tinhGia, gtGiaVuon: giaVuon, gtDaHieuLuc: daHieuLuc });
 })(typeof window !== "undefined" ? window : globalThis);

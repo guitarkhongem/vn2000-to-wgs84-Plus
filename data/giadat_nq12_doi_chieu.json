@@ -1,0 +1,976 @@
+{
+ "nguon": "Nghị quyết 12/2025/NQ-HĐND ngày 11/12/2025, Phụ lục II (đất ở), III (TMDV, SXKD), VI (KCN, CCN), bản quét PDF của HĐND tỉnh Quảng Trị do chủ ứng dụng cung cấp 22/12/2026. Bản quét Phụ lục II thiếu 3 trang (sau trang 44, 68, 146): lấy giá SXKD ở Phụ lục III nhân 2.",
+ "sua": [
+  {
+   "i": 2159,
+   "duong": "Quốc lộ 15A cũ",
+   "tu": "Trạm điện Mỹ Đức",
+   "g12": 2000000,
+   "ghi": "NQ 12 mục 16.24: Trạm điện Mỹ Đức → Trụ sở UBND xã Sơn Thủy cũ"
+  },
+  {
+   "i": 2574,
+   "duong": "Tuyến đường Xuyên Á",
+   "tu": "Giáp khu Trung tâm Cửa khẩu Quốc tế Cha Lo",
+   "g12": 1050000,
+   "ghi": "Tách từ NQ 12 mục 23.1: Cầu Bãi Dinh → biên giới Việt Nam - Lào"
+  },
+  {
+   "i": 2815,
+   "duong": "Dự án Khu nhà ở thương mại Đá Lả",
+   "tu": "Đường có mặt cắt ngang 22,5m",
+   "g12": null,
+   "ghi": "Không thấy trong Phụ lục II, III của NQ 12"
+  },
+  {
+   "i": 2816,
+   "duong": "Dự án Khu nhà ở thương mại Đá Lả",
+   "tu": "Đường có mặt cắt ngang 15m",
+   "g12": null,
+   "ghi": "Không thấy trong Phụ lục II, III của NQ 12"
+  },
+  {
+   "i": 2817,
+   "duong": "Dự án Khu nhà ở thương mại Đá Lả",
+   "tu": "Đường có mặt cắt ngang 13m",
+   "g12": null,
+   "ghi": "Không thấy trong Phụ lục II, III của NQ 12"
+  },
+  {
+   "i": 3340,
+   "duong": "Quốc lộ 12C",
+   "tu": "Địa giới Đồng Lê cũ",
+   "g12": 2050000,
+   "ghi": "NQ 12 mục 36.27: Trần Hưng Đạo, hết Khu tái định cư → Cầu Ba Tâm"
+  },
+  {
+   "i": 3816,
+   "duong": "Quốc lộ 9",
+   "tu": "Trụ sở Sở Giáo dục và Đào tạo tỉnh Quảng Trị cũ",
+   "g12": 34050000,
+   "ghi": "NQ 12 mục 42.2: Trương Hán Siêu → Trụ sở Sở GD&ĐT cũ"
+  },
+  {
+   "i": 4612,
+   "duong": "Hồ Chí Minh nhánh Tây",
+   "tu": "Từ thửa đất số 66, tờ BĐĐC số 36",
+   "g12": 1000000,
+   "ghi": "NQ 12 mục 51.1"
+  },
+  {
+   "i": 4613,
+   "duong": "Hồ Chí Minh nhánh Tây",
+   "tu": "Các đoạn còn lại",
+   "g12": 1000000,
+   "ghi": "NQ 12 mục 51.1: các đoạn còn lại"
+  },
+  {
+   "i": 4657,
+   "duong": "Quốc lộ 9",
+   "tu": "Cầu Tây",
+   "g12": 2400000,
+   "ghi": "Tách từ NQ 12 mục 53.1: Cầu Tây → Cầu Tân Xuân"
+  },
+  {
+   "i": 4658,
+   "duong": "Quốc lộ 9",
+   "tu": "Cầu Bàu Miệu",
+   "g12": 2400000,
+   "ghi": "Tách từ NQ 12 mục 53.1: Cầu Tây → Cầu Tân Xuân"
+  },
+  {
+   "i": 4659,
+   "duong": "Quốc lộ 9",
+   "tu": "Đoạn qua xã Gio Việt (cũ)",
+   "g12": 3500000,
+   "ghi": "NQ 12 mục 53.1: đoạn qua xã Gio Việt cũ"
+  },
+  {
+   "i": 4724,
+   "duong": "576C",
+   "tu": "Đường 75 Đông",
+   "g12": 500000,
+   "ghi": "NQ 12 mục 53.4: Đường 576C"
+  },
+  {
+   "i": 4739,
+   "duong": "Quốc lộ 1A",
+   "tu": "Từ địa giới xã Bến Hải",
+   "g12": null,
+   "ghi": "Gộp hai đoạn NQ 12 mục 54.1 có giá 2.500.000 và 3.800.000 đ/m²"
+  },
+  {
+   "i": 4740,
+   "duong": "Quốc lộ 1A",
+   "tu": "Giáp giữ thị trấn Gio Linh (cũ) và xã Gio Châu (cũ)",
+   "g12": 5800000,
+   "ghi": "NQ 12 mục 54.1"
+  },
+  {
+   "i": 4741,
+   "duong": "Quốc lộ 1A",
+   "tu": "Đến hết trường Tiểu học thôn Trúc Lâm",
+   "g12": 3800000,
+   "ghi": "NQ 12 mục 54.1"
+  },
+  {
+   "i": 4807,
+   "duong": "Tuyến đường",
+   "tu": "Cầu Chui",
+   "g12": 1000000,
+   "ghi": "NQ 12 mục 54.50"
+  },
+  {
+   "i": 4847,
+   "duong": "Đường 75",
+   "tu": "Còn lại",
+   "g12": 400000,
+   "ghi": "NQ 12 mục 55.6: Đường 75 và 76, còn lại"
+  },
+  {
+   "i": 4854,
+   "duong": "Đường 74",
+   "tu": "Đoạn còn lại",
+   "g12": 400000,
+   "ghi": "NQ 12 mục 55.7: Đường 74 và 76, còn lại"
+  },
+  {
+   "i": 4857,
+   "duong": "Đường 76",
+   "tu": "Đoạn còn lại",
+   "g12": 400000,
+   "ghi": "NQ 12 mục 55.6, 55.7: Đường 76, còn lại"
+  },
+  {
+   "i": 5102,
+   "duong": "Đường Cồn Tàu - Khe Mương xã Hải Sơn cũ",
+   "tu": "Hết Hội trường Đội 4 thôn Đông Sơn",
+   "g12": 400000,
+   "ghi": "Tách từ NQ 12 mục 59.10: hết Hội trường Đội 4 → hết đường"
+  },
+  {
+   "i": 5103,
+   "duong": "Đường Cồn Tàu - Khe Mương xã Hải Sơn cũ",
+   "tu": "Hết Nhà văn hóa thôn Tân Điền (cũ)",
+   "g12": 400000,
+   "ghi": "Tách từ NQ 12 mục 59.10: hết Hội trường Đội 4 → hết đường"
+  },
+  {
+   "i": 5442,
+   "duong": "Đường QL 49C",
+   "tu": "Từ cầu Cửa Việt",
+   "g12": 2400000,
+   "ghi": "NQ 12 mục 69.2: Quốc lộ 49C qua xã Triệu Tân, Triệu Phước, Triệu Trạch cũ, cùng một giá"
+  },
+  {
+   "i": 5459,
+   "duong": "Đường trục dọc khu kinh tế Đông Nam Quảng Trị",
+   "tu": "Từ thôn Hà Tây",
+   "g12": 2400000,
+   "ghi": "NQ 12 mục 69.1: Đường trục dọc Khu kinh tế Đông Nam, ba đoạn cùng một giá"
+  },
+  {
+   "i": 5599,
+   "duong": "Đường Hồ Chí Minh",
+   "tu": "Giáp địa giới xã Cồn Tiên",
+   "g12": 2400000,
+   "ghi": "NQ 12 mục 73.1"
+  },
+  {
+   "i": 5600,
+   "duong": "Đường Hồ Chí Minh",
+   "tu": "Cầu Bến Quan",
+   "g12": 3300000,
+   "ghi": "NQ 12 mục 73.1"
+  },
+  {
+   "i": 5601,
+   "duong": "Đường Hồ Chí Minh",
+   "tu": "Trạm Y tế thị trấn",
+   "g12": 3800000,
+   "ghi": "NQ 12 mục 73.1"
+  },
+  {
+   "i": 5602,
+   "duong": "Đường Hồ Chí Minh",
+   "tu": "Trường Mầm non Bến Quan",
+   "g12": 3300000,
+   "ghi": "NQ 12 mục 73.1"
+  },
+  {
+   "i": 5603,
+   "duong": "Đường Hồ Chí Minh",
+   "tu": "Nhà hàng Bến Quan",
+   "g12": 2400000,
+   "ghi": "NQ 12 mục 73.1"
+  },
+  {
+   "i": 5689,
+   "duong": "Quốc lộ 1A",
+   "tu": "Giáp ngã ba Quốc lộ 9D",
+   "g12": 3300000,
+   "ghi": "NQ 12 mục 76.38: Ngã ba Quốc lộ 9D → hết địa giới tỉnh Quảng Trị cũ"
+  }
+ ],
+ "kcn": [
+  {
+   "stt": "2.20",
+   "ten": "Diên Sanh",
+   "g12": 420000,
+   "ghi": "NQ 12 Phụ lục VI"
+  }
+ ],
+ "kkt_moi": [
+  "1.5",
+  "1.6",
+  "1.7",
+  "3.5",
+  "5.1",
+  "5.2",
+  "5.3",
+  "7.1",
+  "7.2",
+  "7.3",
+  "7.4"
+ ],
+ "con": [
+  {
+   "xa": "Phường Đồng Hới",
+   "stt": "1.161",
+   "duong": "Các tuyến đường còn lại thuộc Khu dân cư phía Đông đường Phùng Hưng và Khu dân cư phía Đông mương Phóng Thủy",
+   "tu": "Đường có mặt cắt ngang 15 m",
+   "den": "",
+   "o": 15400000,
+   "tr": 5
+  },
+  {
+   "xa": "Phường Đồng Hới",
+   "stt": "1.385",
+   "duong": "Các tuyến đường còn lại thuộc Khu đô thị mới Phú Hải",
+   "tu": "Đường có mặt cắt ngang 25 m",
+   "den": "",
+   "o": 21300000,
+   "tr": 11
+  },
+  {
+   "xa": "Phường Đồng Hới",
+   "stt": "1.492",
+   "duong": "Dự án HTKT khu đất ở xã Đức Ninh",
+   "tu": "Đường có mặt cắt ngang 15 m",
+   "den": "",
+   "o": 8300000,
+   "tr": 15
+  },
+  {
+   "xa": "Phường Đồng Hới",
+   "stt": "1.492",
+   "duong": "Dự án HTKT khu đất ở xã Đức Ninh",
+   "tu": "Đường có mặt cắt ngang 13 m",
+   "den": "",
+   "o": 8300000,
+   "tr": 15
+  },
+  {
+   "xa": "Phường Đồng Thuận",
+   "stt": "3.10",
+   "duong": "Đường vào Trường Bồ túc",
+   "tu": "Đường Hà Huy Tập",
+   "den": "Đường tránh Quốc lộ 1A",
+   "o": 8300000,
+   "tr": 21
+  },
+  {
+   "xa": "Phường Đồng Thuận",
+   "stt": "3.259",
+   "duong": "Khu dân cư phía Đông Nam đường Cao Thắng",
+   "tu": "Đường có mặt cắt ngang 7m",
+   "den": "",
+   "o": 4900000,
+   "tr": 30
+  },
+  {
+   "xa": "Phường Đồng Thuận",
+   "stt": "3.259",
+   "duong": "Khu dân cư phía Đông Nam đường Cao Thắng",
+   "tu": "Đường có mặt cắt ngang 6 m",
+   "den": "",
+   "o": 4600000,
+   "tr": 30
+  },
+  {
+   "xa": "Phường Bắc Gianh",
+   "stt": "5.100",
+   "duong": "Tuyến đường",
+   "tu": "Đường Nguyễn Hữu Cảnh (thửa đất số 831, tờ BĐĐC số 57)",
+   "den": "Đường Trường Sa (thửa đất số 771, tờ BĐĐC số 57)",
+   "o": 1900000,
+   "tr": 40
+  },
+  {
+   "xa": "Xã Bố Trạch",
+   "stt": "9.29",
+   "duong": "Các tuyến đường còn lại tại thôn Thọ Lộc, Tân Nẵm, Trung Nẵm, Khương Hà 2, Khương Hà 4, Trung Định",
+   "tu": "Các trục đường chính của thôn",
+   "den": "",
+   "o": 600000,
+   "tr": 45
+  },
+  {
+   "xa": "Xã Bố Trạch",
+   "stt": "9.29",
+   "duong": "Các tuyến đường còn lại tại thôn Thọ Lộc, Tân Nẵm, Trung Nẵm, Khương Hà 2, Khương Hà 4, Trung Định",
+   "tu": "Các trục đường nội thôn",
+   "den": "",
+   "o": 500000,
+   "tr": 45
+  },
+  {
+   "xa": "Xã Bố Trạch",
+   "stt": "9.29",
+   "duong": "Các tuyến đường còn lại tại thôn Thọ Lộc, Tân Nẵm, Trung Nẵm, Khương Hà 2, Khương Hà 4, Trung Định",
+   "tu": "Đường xóm",
+   "den": "",
+   "o": 450000,
+   "tr": 45
+  },
+  {
+   "xa": "Xã Hoàn Lão",
+   "stt": "11.130",
+   "duong": "Tôn Thất Tùng",
+   "tu": "Đường 22 tháng 4",
+   "den": "Cổng Bệnh viện Đa Khoa",
+   "o": 3700000,
+   "tr": 54
+  },
+  {
+   "xa": "Xã Hoàn Lão",
+   "stt": "11.182",
+   "duong": "Tuyến đường",
+   "tu": "Nhà ông Huệ (thửa đất số 187, tờ BĐĐC số 189 Trung Trạch) (Đoạn tiếp theo Hoàng Văn Thụ)",
+   "den": "Đường 36m",
+   "o": 1000000,
+   "tr": 57
+  },
+  {
+   "xa": "Xã Hoàn Lão",
+   "stt": "11.183",
+   "duong": "Tuyến đường",
+   "tu": "Hết thửa đất ông Nghỉ TDP 11 (thửa đất số 18; tờ BĐĐC số 177) (Đoạn tiếp theo Hoàng Văn Thụ)",
+   "den": "Nhà ông Chương (thửa đất số 139, tờ BĐĐC số 189 Trung Trạch)",
+   "o": 1550000,
+   "tr": 57
+  },
+  {
+   "xa": "Xã Hoàn Lão",
+   "stt": "11.205",
+   "duong": "Tuyến đường",
+   "tu": "Ngã ba nhà máy gạch Trường Phiêm (đoạn đi qua nhà thờ Sen Bàng)",
+   "den": "Đường tỉnh 566",
+   "o": 700000,
+   "tr": 58
+  },
+  {
+   "xa": "Xã Nam Trạch",
+   "stt": "12.7",
+   "duong": "Khu tái định cư Hữu Nghị - Dũng Cảm",
+   "tu": "Các tuyến đường",
+   "den": "",
+   "o": 4800000,
+   "tr": 60
+  },
+  {
+   "xa": "Xã Phong Nha",
+   "stt": "13.40",
+   "duong": "Tuyến đường",
+   "tu": "Nhà bà Tài (thửa đất số 246, tờ BĐĐC số 73) thôn Trằm Mé",
+   "den": "Đất ông Nghĩa (thửa đất số 136, tờ BĐĐC số 65) thôn Trằm Mé",
+   "o": 550000,
+   "tr": 64
+  },
+  {
+   "xa": "Xã Tân Mỹ",
+   "stt": "19.16",
+   "duong": "Tuyến đường Mỹ Hà - Mỹ Sơn",
+   "tu": "Đường tỉnh 564",
+   "den": "Ngã ba cuối thôn Mỹ Hà",
+   "o": 600000,
+   "tr": 74
+  },
+  {
+   "xa": "Xã Kim Ngân",
+   "stt": "21.6",
+   "duong": "Đường vào bản Cửa Mẹc",
+   "tu": "Bản Cẩm Ly",
+   "den": "Bản Cửa Mẹc",
+   "o": 250000,
+   "tr": 77
+  },
+  {
+   "xa": "Xã Kim Ngân",
+   "stt": "21.13",
+   "duong": "Tuyến đường vào làng An Mã",
+   "tu": "Đường Hồ Chí Minh",
+   "den": "Hết làng An Mã",
+   "o": 300000,
+   "tr": 77
+  },
+  {
+   "xa": "Xã Ninh Châu",
+   "stt": "27.3",
+   "duong": "Quốc lộ 1A",
+   "tu": "Cây xăng Mỹ Trung",
+   "den": "Đường vào trường Mầm non thôn Phú Lộc",
+   "o": 3600000,
+   "tr": 83
+  },
+  {
+   "xa": "Xã Ninh Châu",
+   "stt": "27.9",
+   "duong": "Khu dân cư thôn Tân Định, Hiển Trung xã Hải Ninh cũ",
+   "tu": "Mặt tiền tiếp giáp trục đường nội khu dự án có mặt cắt ngang 10,5m",
+   "den": "",
+   "o": 3000000,
+   "tr": 84
+  },
+  {
+   "xa": "Xã Ninh Châu",
+   "stt": "27.12",
+   "duong": "Tuyến đường ngoài hàng rào phía Bắc dự án FLC",
+   "tu": "Giáp khu Dự án XD HTKT các khu đất ở và các khu đất thương mại dịch vụ phía Bắc FLC",
+   "den": "Bãi tắm thôn Tân Hải",
+   "o": 5500000,
+   "tr": 84
+  },
+  {
+   "xa": "Xã Ninh Châu",
+   "stt": "27.30",
+   "duong": "Hạ tầng kỹ thuật khu tái định cư và dân cư phía Đông Nam đô thị Dinh Mười (các lô BT-03,04; TMDV-04,05,06)",
+   "tu": "Mặt tiền tiếp giáp trục đường nội khu dự án có mặt cắt ngang 15m",
+   "den": "",
+   "o": 4500000,
+   "tr": 85
+  },
+  {
+   "xa": "Xã Ninh Châu",
+   "stt": "27.41",
+   "duong": "Xây dựng hạ tầng kỹ thuật Khu tái định cư Nguyệt Áng, xã Ninh Châu (phục vụ GPMB Dự án đường sắt tốc độ cao trên trục Bắc - Nam đoạn qua địa phận tỉnh Quảng Trị)",
+   "tu": "Mặt tiền tiếp giáp trục đường nội khu dự án có mặt cắt ngang 8,5m",
+   "den": "",
+   "o": 2200000,
+   "tr": 86
+  },
+  {
+   "xa": "Xã Ninh Châu",
+   "stt": "27.41",
+   "duong": "Xây dựng hạ tầng kỹ thuật Khu tái định cư Nguyệt Áng, xã Ninh Châu (phục vụ GPMB Dự án đường sắt tốc độ cao trên trục Bắc - Nam đoạn qua địa phận tỉnh Quảng Trị)",
+   "tu": "Mặt tiền tiếp giáp trục đường nội khu dự án có mặt cắt ngang 7m",
+   "den": "",
+   "o": 2000000,
+   "tr": 86
+  },
+  {
+   "xa": "Xã Quảng Ninh",
+   "stt": "28.35",
+   "duong": "Phú Bình",
+   "tu": "Nhà Văn hóa thôn Phú Bình",
+   "den": "Giáp đường Mẹ Suốt",
+   "o": 5000000,
+   "tr": 88
+  },
+  {
+   "xa": "Xã Quảng Ninh",
+   "stt": "28.56",
+   "duong": "Xây dựng hạ tầng kỹ thuật khu tái định cư thôn Lệ Kỳ 1, xã Quảng Ninh (Phục vụ GPMB đường sắt tốc độ cao trên trục Bắc - Nam đoạn qua địa phận tỉnh Quảng Trị)",
+   "tu": "Đường có mặt cắt ngang 36m",
+   "den": "",
+   "o": 5500000,
+   "tr": 90
+  },
+  {
+   "xa": "Xã Quảng Ninh",
+   "stt": "28.56",
+   "duong": "Xây dựng hạ tầng kỹ thuật khu tái định cư thôn Lệ Kỳ 1, xã Quảng Ninh (Phục vụ GPMB đường sắt tốc độ cao trên trục Bắc - Nam đoạn qua địa phận tỉnh Quảng Trị)",
+   "tu": "Đường có mặt cắt ngang 18m",
+   "den": "",
+   "o": 4000000,
+   "tr": 90
+  },
+  {
+   "xa": "Xã Quảng Ninh",
+   "stt": "28.68",
+   "duong": "Khu tái định cư và dân cư Thôn Tây, xã Võ Ninh cũ",
+   "tu": "Mặt tiền tiếp giáp trục đường tránh lũ BOT",
+   "den": "",
+   "o": 7000000,
+   "tr": 91
+  },
+  {
+   "xa": "Xã Trường Ninh",
+   "stt": "29.13",
+   "duong": "Quốc lộ 15A - Bến đò Long Đại",
+   "tu": "Nhà văn Hóa thôn Long Đại",
+   "den": "Bến đò Long Đại",
+   "o": 1000000,
+   "tr": 93
+  },
+  {
+   "xa": "Xã Trường Ninh",
+   "stt": "29.22",
+   "duong": "Khu tái định cư và khu dân cư thôn Long Đại, xã Hiền Ninh cũ",
+   "tu": "Mặt tiền tiếp giáp trục đường nội khu dự án có mặt cắt ngang 15m",
+   "den": "",
+   "o": 2000000,
+   "tr": 94
+  },
+  {
+   "xa": "Xã Trường Ninh",
+   "stt": "29.31",
+   "duong": "Khu vực chợ Hoành Vinh",
+   "tu": "Chợ Hoành Vinh ra phía Tây 100m",
+   "den": "Chợ Hoành Vinh ra phía Đông 100m",
+   "o": 2000000,
+   "tr": 94
+  },
+  {
+   "xa": "Xã Phú Trạch",
+   "stt": "32.7",
+   "duong": "Đường nằm trong Khu công nghiệp, khu du lịch đã được tỉnh phê duyệt và ven khu công nghiệp, khu du lịch",
+   "tu": "Quốc lộ 1A",
+   "den": "Khu công nghiệp, khu du lịch",
+   "o": 1600000,
+   "tr": 99
+  },
+  {
+   "xa": "Xã Quảng Trạch",
+   "stt": "33.9",
+   "duong": "Khu đất ở thôn 1 Tú Loan",
+   "tu": "Đường có mặt cắt ngang từ 36 m trở lên",
+   "den": "",
+   "o": 4200000,
+   "tr": 101
+  },
+  {
+   "xa": "Xã Quảng Trạch",
+   "stt": "33.9",
+   "duong": "Khu đất ở thôn 1 Tú Loan",
+   "tu": "Đường có mặt cắt ngang từ 15 m đến dưới 36 m",
+   "den": "",
+   "o": 3300000,
+   "tr": 101
+  },
+  {
+   "xa": "Xã Quảng Trạch",
+   "stt": "33.9",
+   "duong": "Khu đất ở thôn 1 Tú Loan",
+   "tu": "Đường có mặt cắt ngang từ 10 m đến dưới 15 m",
+   "den": "",
+   "o": 2400000,
+   "tr": 101
+  },
+  {
+   "xa": "Xã Quảng Trạch",
+   "stt": "33.9",
+   "duong": "Khu đất ở thôn 1 Tú Loan",
+   "tu": "Đường có mặt cắt ngang từ 7 m đến dưới 10 m",
+   "den": "",
+   "o": 1600000,
+   "tr": 101
+  },
+  {
+   "xa": "Xã Tân Gianh",
+   "stt": "34.7",
+   "duong": "Quy hoạch chi tiết Khu dân cư phía Nam cầu Thuận Hòa, xã Liên Trường cũ",
+   "tu": "Đường có mặt cắt ngang 10,5 m",
+   "den": "",
+   "o": 1200000,
+   "tr": 103
+  },
+  {
+   "xa": "Xã Tân Gianh",
+   "stt": "34.8",
+   "duong": "Quy hoạch chi tiết phân lô đất ở thôn Đông Phúc, xã Liên Trường cũ",
+   "tu": "Đường có mặt cắt ngang 17,0 m",
+   "den": "",
+   "o": 1400000,
+   "tr": 103
+  },
+  {
+   "xa": "Xã Tân Gianh",
+   "stt": "34.8",
+   "duong": "Quy hoạch chi tiết phân lô đất ở thôn Đông Phúc, xã Liên Trường cũ",
+   "tu": "Đường có mặt cắt ngang 11,0 m",
+   "den": "",
+   "o": 1200000,
+   "tr": 103
+  },
+  {
+   "xa": "Xã Tân Gianh",
+   "stt": "34.15",
+   "duong": "Quy hoạch chi tiết khu đất ở điểm dân cư tại Xứ Biên, thôn Trung Tiến, xã Phù Cảnh cũ",
+   "tu": "Đường có mặt cắt ngang 6,0 m",
+   "den": "",
+   "o": 1000000,
+   "tr": 104
+  },
+  {
+   "xa": "Xã Tân Gianh",
+   "stt": "34.18",
+   "duong": "Quy hoạch chi tiết khu đất ở điểm dân cư tại xứ Đồng Tiền Môn, thôn Trường Long, xã Phù Cảnh cũ",
+   "tu": "Đường có mặt cắt ngang 7,5 m",
+   "den": "",
+   "o": 600000,
+   "tr": 104
+  },
+  {
+   "xa": "Xã Tân Gianh",
+   "stt": "34.30",
+   "duong": "Quy hoạch khu dân cư phía Nam Quốc lộ 12A, thôn Thanh Sơn, xã Quảng Thanh cũ",
+   "tu": "Đường có mặt cắt ngang 10,5 m",
+   "den": "",
+   "o": 5000000,
+   "tr": 105
+  },
+  {
+   "xa": "Xã Tân Gianh",
+   "stt": "34.30",
+   "duong": "Quy hoạch khu dân cư phía Nam Quốc lộ 12A, thôn Thanh Sơn, xã Quảng Thanh cũ",
+   "tu": "Đường có mặt cắt ngang 7,5 m",
+   "den": "",
+   "o": 4800000,
+   "tr": 105
+  },
+  {
+   "xa": "Xã Trung Thuần",
+   "stt": "35.13",
+   "duong": "Quy hoạch khu ở mới phía Tây chợ Cổng Quảng Lưu",
+   "tu": "Đường có mặt cắt ngang 6,5m",
+   "den": "",
+   "o": 1000000,
+   "tr": 106
+  },
+  {
+   "xa": "Xã Tuyên Hóa",
+   "stt": "38.4",
+   "duong": "Đường tỉnh 559",
+   "tu": "Ngã tư thôn Phúc Tự (hết thửa đất số 48, tờ BĐĐC số 66)",
+   "den": "Giáp cầu và đường về xã Văn Hóa cũ",
+   "o": 400000,
+   "tr": 118
+  },
+  {
+   "xa": "Xã Tuyên Hóa",
+   "stt": "38.4",
+   "duong": "Đường tỉnh 559",
+   "tu": "Giáp cầu và đường về xã Văn Hóa cũ",
+   "den": "Giáp địa giới xã Nam Ba Đồn",
+   "o": 400000,
+   "tr": 118
+  },
+  {
+   "xa": "Xã Tuyên Hóa",
+   "stt": "38.31",
+   "duong": "Tuyến đường",
+   "tu": "Nhà văn hóa thôn Uyên Phong",
+   "den": "Hết thôn Kinh Châu",
+   "o": 400000,
+   "tr": 119
+  },
+  {
+   "xa": "Xã Tuyên Phú",
+   "stt": "40.48",
+   "duong": "Tuyến đường",
+   "tu": "Đường QL12A đi thôn Đồng Lâm",
+   "den": "Hết thôn Đồng Lâm (thửa đất nhà ông Đoàn Xuân Thắm (Thửa đất số 463, tờ BĐĐC số 97))",
+   "o": 300000,
+   "tr": 124
+  },
+  {
+   "xa": "Xã Tuyên Sơn",
+   "stt": "41.1",
+   "duong": "Hồ Chí Minh",
+   "tu": "Nhà bà Tư",
+   "den": "Hết nhà ông Kỳ thôn Tân Hương",
+   "o": 300000,
+   "tr": 125
+  },
+  {
+   "xa": "Xã Tuyên Sơn",
+   "stt": "41.12",
+   "duong": "Tuyến đường",
+   "tu": "Đường Quốc lộ 15A cũ",
+   "den": "Hết nhà ông Chứng thôn Tân Hương",
+   "o": 300000,
+   "tr": 125
+  },
+  {
+   "xa": "Xã Tuyên Sơn",
+   "stt": "41.13",
+   "duong": "Tuyến đường",
+   "tu": "Sân vận động",
+   "den": "Phía Nam cầu Sắt",
+   "o": 300000,
+   "tr": 125
+  },
+  {
+   "xa": "Xã Tuyên Sơn",
+   "stt": "41.19",
+   "duong": "Tuyến đường",
+   "tu": "Thửa đất ông Đức thôn Tân Đức",
+   "den": "Bãi hàng Ga La Khê",
+   "o": 400000,
+   "tr": 126
+  },
+  {
+   "xa": "Xã Tuyên Sơn",
+   "stt": "41.24",
+   "duong": "Tuyến đường",
+   "tu": "Ngã ba nhà ông Nguyễn Văn Duẫn (thửa đất số 203, tờ BĐĐC số 34)",
+   "den": "Hết thửa đất nhà ông Đoàn Xuân Châu (thửa đất số 607, tờ BĐĐC số 34)",
+   "o": 250000,
+   "tr": 126
+  },
+  {
+   "xa": "Xã Tuyên Sơn",
+   "stt": "41.25",
+   "duong": "Tuyến đường",
+   "tu": "Ngã ba nhà ông Tích (thửa đất số 217, tờ BĐĐC số 33)",
+   "den": "Cầu Thanh Thạch",
+   "o": 250000,
+   "tr": 126
+  },
+  {
+   "xa": "Xã Tuyên Sơn",
+   "stt": "41.28",
+   "duong": "Tuyến đường",
+   "tu": "Trường mầm non thôn 3",
+   "den": "Hết thửa đất nhà ông Đinh Xuân Huỳnh (thửa đất số 296, tờ BĐĐC số 30)",
+   "o": 250000,
+   "tr": 126
+  },
+  {
+   "xa": "Xã Tuyên Sơn",
+   "stt": "41.29",
+   "duong": "Tuyến đường",
+   "tu": "Ngã ba trường THCS Thanh Thạch",
+   "den": "Qua thửa đất nhà anh Hải (thửa đất số 223, tờ BĐĐC số 33), đến ngã ba nhà bà Sắc (thửa đất số 256, tờ BĐĐC số 33)",
+   "o": 250000,
+   "tr": 126
+  },
+  {
+   "xa": "Xã Tuyên Sơn",
+   "stt": "41.30",
+   "duong": "Tuyến đường",
+   "tu": "Cầu Thanh Thạch",
+   "den": "Ngã ba nhà thờ Đá Nện",
+   "o": 250000,
+   "tr": 126
+  },
+  {
+   "xa": "Phường Đông Hà",
+   "stt": "42.67",
+   "duong": "Khu dân cư mới Phường 1, thành phố Đông Hà (nay là phường Đông Hà)",
+   "tu": "Đường có mặt cắt ngang 25 m",
+   "den": "",
+   "o": 23900000,
+   "tr": 128
+  },
+  {
+   "xa": "Phường Đông Hà",
+   "stt": "42.97",
+   "duong": "Đông Kinh Nghĩa Thục",
+   "tu": "Đường Quốc lộ 9",
+   "den": "Hồ Km6",
+   "o": 3800000,
+   "tr": 129
+  },
+  {
+   "xa": "Phường Nam Đông Hà",
+   "stt": "43.47",
+   "duong": "Lê Thánh Tông",
+   "tu": "Đường Lê Lợi",
+   "den": "Đường Tuệ Tĩnh",
+   "o": 10500000,
+   "tr": 132
+  },
+  {
+   "xa": "Xã Tà Rụt",
+   "stt": "51.2",
+   "duong": "Quốc lộ 9",
+   "tu": "",
+   "den": "",
+   "o": 1000000,
+   "tr": 152
+  },
+  {
+   "xa": "Xã Bến Hải",
+   "stt": "52.9",
+   "duong": "Tuyến đường",
+   "tu": "Nhà ông Ngô Công Ty (thôn Cao Xá)",
+   "den": "Đến giáp thôn Thủy Khê (xã Gio Linh)",
+   "o": 300000,
+   "tr": 153
+  },
+  {
+   "xa": "Xã Cửa Việt",
+   "stt": "53.16",
+   "duong": "Đường vào Cảng Cửa Việt",
+   "tu": "Chợ Cửa Việt",
+   "den": "Cảng Cửa Việt",
+   "o": 5500000,
+   "tr": 154
+  },
+  {
+   "xa": "Xã Cửa Việt",
+   "stt": "53.36",
+   "duong": "Phạm Văn Đồng",
+   "tu": "Đường Hùng Vương",
+   "den": "Nhà bà Nguyễn Thị Thu (KP8)",
+   "o": 3500000,
+   "tr": 154
+  },
+  {
+   "xa": "Xã Cửa Việt",
+   "stt": "53.40",
+   "duong": "Trần Hưng Đạo",
+   "tu": "Đường Hai Bà Trưng",
+   "den": "Cảng Cửa Việt",
+   "o": 7800000,
+   "tr": 154
+  },
+  {
+   "xa": "Xã Cửa Việt",
+   "stt": "53.59",
+   "duong": "Tuyến đường",
+   "tu": "Trụ sở UBND xã Gio Hải cũ",
+   "den": "Đường Cơ động ven biển Cửa Tùng - Cửa Việt",
+   "o": 2500000,
+   "tr": 155
+  },
+  {
+   "xa": "Xã Gio Linh",
+   "stt": "54.54",
+   "duong": "Tuyến đường",
+   "tu": "Giao Trần Đình Ấn và Bùi Trung Lập",
+   "den": "Đường Nguyễn Văn Linh",
+   "o": 3300000,
+   "tr": 157
+  },
+  {
+   "xa": "Xã Gio Linh",
+   "stt": "54.67",
+   "duong": "Đường bê tông giáp thị trấn Gio Linh về phía Đông thôn Lại An (đường dãy 2 phía bắc Đường 75 đông)",
+   "tu": "Nhà ông An",
+   "den": "Nhà bà Gái (Tương)",
+   "o": 600000,
+   "tr": 158
+  },
+  {
+   "xa": "Xã Gio Linh",
+   "stt": "54.67",
+   "duong": "Đường bê tông giáp thị trấn Gio Linh về phía Đông thôn Lại An (đường dãy 2 phía bắc Đường 75 đông)",
+   "tu": "Nhà bà Nga (Thanh)",
+   "den": "Đường tránh phía Đông thành phố Đông Hà cũ",
+   "o": 600000,
+   "tr": 158
+  },
+  {
+   "xa": "Xã Gio Linh",
+   "stt": "54.68",
+   "duong": "Khu vực đấu giá đất thôn Lại An",
+   "tu": "Đường nhựa 20.5 m",
+   "den": "",
+   "o": 1000000,
+   "tr": 158
+  },
+  {
+   "xa": "Xã Gio Linh",
+   "stt": "54.74",
+   "duong": "Tuyến đường tránh phía Đông, thành phố Đông Hà cũ",
+   "tu": "Cầu Bến Lội",
+   "den": "Ngã ba đường Quốc lộ 9",
+   "o": 3800000,
+   "tr": 158
+  },
+  {
+   "xa": "Xã Cồn Tiên",
+   "stt": "55.2",
+   "duong": "Đường 76",
+   "tu": "Đoạn qua xã Linh Hải (xã Gio Sơn) cũ",
+   "den": "",
+   "o": 400000,
+   "tr": 159
+  },
+  {
+   "xa": "Xã Cồn Tiên",
+   "stt": "55.3",
+   "duong": "Đường 73",
+   "tu": "Các đoạn còn lại",
+   "den": "",
+   "o": 200000,
+   "tr": 159
+  },
+  {
+   "xa": "Xã Khe Sanh",
+   "stt": "64.53",
+   "duong": "Đường trung tâm xã Tân Hợp cũ (thôn Tân Xuyên)",
+   "tu": "Hết thửa đất số 91 và thửa 123, tờ BĐĐC số 162",
+   "den": "Đến hết thửa đất số 95 và thửa đất số 686, tờ BĐĐC số 159",
+   "o": 600000,
+   "tr": 173
+  },
+  {
+   "xa": "Xã Lìa",
+   "stt": "66.3",
+   "duong": "Đường đi thôn A Sau",
+   "tu": "Đường tỉnh 586",
+   "den": "Đất hộ ông Hồ Văn Sơn (Ăm Tình), thôn A Xóc Lìa và đường đi xã Xy cũ",
+   "o": 600000,
+   "tr": 178
+  },
+  {
+   "xa": "Xã Lìa",
+   "stt": "66.5",
+   "duong": "Tuyến đường",
+   "tu": "Đất hộ ông Hồ Văn Kheng (Ăm Dưi) và Nghĩa địa, thôn A Rông",
+   "den": "Hết đất hộ ông Côn Xuôi (A Quan), thôn A Quan",
+   "o": 600000,
+   "tr": 178
+  },
+  {
+   "xa": "Xã Nam Cửa Việt",
+   "stt": "69.6",
+   "duong": "Đường ĐH 42",
+   "tu": "Đoạn qua xã Triệu Vân cũ",
+   "den": "",
+   "o": 800000,
+   "tr": 181
+  },
+  {
+   "xa": "Xã Bố Trạch",
+   "stt": "9.6",
+   "duong": "Quốc lộ 15A cũ",
+   "tu": "Trạm Y tế xã Hưng Trạch",
+   "den": "Đường Hồ Chí Minh",
+   "o": 1400000,
+   "tr3": 74
+  },
+  {
+   "xa": "Xã Bố Trạch",
+   "stt": "9.6",
+   "duong": "Quốc lộ 15A cũ",
+   "tu": "Ngầm Bùng",
+   "den": "Địa giới thị trấn Phong Nha",
+   "o": 1300000,
+   "tr3": 74
+  },
+  {
+   "xa": "Xã Bố Trạch",
+   "stt": "9.6",
+   "duong": "Quốc lộ 15A cũ",
+   "tu": "Ngầm Bùng",
+   "den": "Trạm Y tế xã Hưng Trạch",
+   "o": 1600000,
+   "tr3": 74
+  }
+ ]
+}
