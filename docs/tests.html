@@ -13,7 +13,7 @@
 <script src="https://cdn.jsdelivr.net/npm/delaunator@5.1.0/delaunator.min.js"></script>
 <script src="js/converter.js?v=2026.12.12b"></script>
 <script src="js/parse.js?v=2026.12.12b"></script>
-<script src="js/geo.js?v=2026.12.12b"></script>
+<script src="js/geo.js?v=2026.12.23c"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
 <script src="js/giadat-tinh.js?v=2026.12.22c"></script>
 <script src="js/giadat.js?v=2026.12.23b"></script>
@@ -468,6 +468,19 @@ test("Nhãn giá trên đường: chữ ngắn, vị trí giữa khúc nằm tro
   eq(VN.gdGiuaTrongKhung([[-10, -10], [-10, 200]], 200, 100), null, "ngoài khung");
   near(VN.gdGiuaTrongKhung([[10, 10], [50, 10], [50, 90]], 200, 100).y, 30, 1e-9, "giữa theo chiều dài đường gấp khúc");
   eq(VN.gdGiuaTrongKhung([[10, 10], [10, -50], [90, -50], [90, 80]], 200, 100).x, 90, "hai khúc trong khung → lấy khúc dài hơn");
+});
+test("Khoảng cách theo tuyến: cộng từng cạnh nối tiếp, không phải đường chim bay", () => {
+  const xy = [[1842173.7, 546243.5], [1842131.17, 546252.31], [1842104.21, 546211.86], [1842151.63, 546197.68]];
+  const R = xy.map(([x, y], i) => { const [lat, lon] = VN.vn2000ToWgs84(x, y, 0, 106.25); return { name: String(i + 1), x, y, lat, lon }; });
+  const c = [0, 1, 2].map((i) => VN.geodesicDistance(R[i].lat, R[i].lon, R[i + 1].lat, R[i + 1].lon));
+  const k = VN.khoangCachTuyen(R, 0, 3);
+  eq(k.canh.length, 3, "1 → 4 có 3 cạnh, không dùng cạnh khép vòng 4 – 1");
+  near(k.d, c[0] + c[1] + c[2], 1e-9, "tổng cạnh");
+  near(k.canh[2].cong, k.d, 1e-9, "cộng dồn");
+  near(k.p, 43.4329 + 48.6112 + 49.4947, 1e-3, "mặt phẳng VN-2000");
+  near(k.thang, VN.geodesicDistance(R[0].lat, R[0].lon, R[3].lat, R[3].lon), 1e-9, "đường chim bay");
+  near(VN.khoangCachTuyen(R, 3, 0).d, k.d, 1e-6, "đi ngược lại bằng nhau");
+  eq(VN.khoangCachTuyen(R, 2, 2).d, 0, "cùng một điểm");
 });
 test("Chỉ hiện đoạn đang chọn: đúng đoạn, cả tuyến cùng xã, tuyến chỉ biết tên đường", () => {
   const h = [[0, 0], [1, 1]], a = { duong: "HCM", xa_id: 1, hinh: h }, b = { duong: "HCM", xa_id: 1, hinh: h }, c = { duong: "HCM", xa_id: 2, hinh: h }, k = { duong: "Lê Lợi", xa_id: 1 };

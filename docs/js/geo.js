@@ -71,6 +71,21 @@
     return root.geodesic.Geodesic.WGS84.Inverse(lat1, lon1, lat2, lon2).s12;
   }
 
+  // Khoảng cách theo tuyến từ điểm thứ i tới điểm thứ j (chỉ số trong rows đã sắp theo tên): cộng từng cạnh nối tiếp
+  // i → i+1 → … → j (i > j thì đi ngược lại), không đi qua cạnh khép vòng cuối → đầu.
+  // d: độ dài trắc địa WGS84 như nhãn "Chiều dài cạnh"; p: trên mặt phẳng VN-2000; thang: đường thẳng i – j.
+  function khoangCachTuyen(rows, i, j) {
+    const canh = [], b = j >= i ? 1 : -1;
+    const do2 = (a, c) => ({ d: geodesicDistance(a.lat, a.lon, c.lat, c.lon), p: Math.hypot(c.x - a.x, c.y - a.y) });
+    let d = 0, p = 0;
+    for (let k = i; k !== j; k += b) {
+      const c = do2(rows[k], rows[k + b]);
+      d += c.d; p += c.p;
+      canh.push({ tu: rows[k], den: rows[k + b], d: c.d, p: c.p, cong: d });
+    }
+    return { canh, d, p, thang: do2(rows[i], rows[j]).d };
+  }
+
   // Vòng tròn trắc địa (mọi điểm trên vòng cách tâm đúng `radius` mét trên elipxoit WGS84).
   // Trả về vòng khép kín [[lon, lat], …] gồm n + 1 điểm.
   function geodesicCircle(lat, lon, radius, n = 128) {
@@ -122,6 +137,6 @@
   root.VN = root.VN || {};
   Object.assign(root.VN, {
     LON0_BY_PROVINCE, comparePointNames, shoelaceArea, geodesicArea, geodesicDistance, pointInGeometry,
-    geodesicCircle, findFeature,
+    geodesicCircle, findFeature, khoangCachTuyen,
   });
 })(typeof window !== "undefined" ? window : globalThis);

@@ -116,6 +116,14 @@ tbody tr:hover { background: var(--accent-soft); }
 .area { background: var(--accent-soft); border-radius: 8px; padding: 8px 10px; font-variant-numeric: tabular-nums; }
 .area strong { font-size: 15px; }
 .area small { color: var(--muted); }
+.tuyen-hop { margin: 8px 0; }
+.edge.tuyen-nhan { color: #fff; background: #c2410c; text-shadow: none; padding: 2px 7px; border-radius: 9px; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.tuyen-chon { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 6px; }
+.tuyen-chon select { width: auto; max-width: 130px; margin-left: 4px; }
+.tuyen-bang { max-height: 240px; overflow: auto; margin-top: 4px; }
+.tuyen-bang table { width: 100%; border-collapse: collapse; }
+.tuyen-bang th, .tuyen-bang td { text-align: right; padding: 3px 6px; border-bottom: 1px solid var(--border, #ddd); }
+.tuyen-bang th:first-child, .tuyen-bang td:first-child { text-align: left; }
 
 .credits { color: var(--muted); font-size: 11px; margin-top: auto; }
 .credits p { margin: 4px 0; }

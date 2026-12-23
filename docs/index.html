@@ -7,13 +7,13 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.23b">
+<link rel="stylesheet" href="css/style.css?v=2026.12.23c">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
 <script src="js/converter.js?v=2026.12.12b"></script>
 <script src="js/parse.js?v=2026.12.12b"></script>
-<script src="js/geo.js?v=2026.12.12b"></script>
+<script src="js/geo.js?v=2026.12.23c"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
 <script src="js/giadat-tinh.js?v=2026.12.22c"></script>
 <script src="js/giadat.js?v=2026.12.23b"></script>
@@ -244,6 +244,15 @@
       <div class="row wrap">
         <label class="toggle"><input type="checkbox" id="join"> Nối điểm</label>
         <label class="toggle"><input type="checkbox" id="lengths"> Chiều dài cạnh</label>
+        <label class="toggle"><input type="checkbox" id="tuyen"> Khoảng cách theo tuyến</label>
+      </div>
+      <div id="tuyen-hop" class="area tuyen-hop" hidden>
+        <div class="tuyen-chon">
+          <label>Từ điểm <select id="tuyen-tu"></select></label>
+          <label>đến điểm <select id="tuyen-den"></select></label>
+          <button type="button" class="btn small" id="tuyen-xem">Xem trên bản đồ</button>
+        </div>
+        <div id="tuyen-kq" aria-live="polite"></div>
       </div>
       <div id="area" class="area" hidden></div>
       <div id="qh-info" class="qh-info" hidden></div>
@@ -1047,6 +1056,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.22d"></script>
+<script src="js/app.js?v=2026.12.23c"></script>
 </body>
 </html>

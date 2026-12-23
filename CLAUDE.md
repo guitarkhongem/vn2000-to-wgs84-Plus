@@ -57,7 +57,7 @@ Không cần build: HTML + JS thuần, thư viện lấy từ CDN (MapLibre GL 4
 | `docs/index.html`, `css/style.css` | Giao diện: bảng điều khiển trái (điện thoại: dưới bản đồ) + bản đồ |
 | `docs/js/converter.js` | **Bản JS của `functions/converter.py`** — chép nguyên công thức |
 | `docs/js/parse.js` | Bản JS của `functions/parse.py`; riêng bản web: `parseWgs84` nhận thêm độ-phút-giây kiểu Google Maps (`VN.docDMS`: `16°43'18.2"N 106°46'00.1"E`, chữ bán cầu N/S/E/W/B/Đ/T trước hoặc sau số, ' ′ / " ″ '', số lẻ chấm/phẩy, độ+phút lẻ, phút/giây < 60); `app.js` tự chuyển sang chiều WGS84 → VN-2000 khi dán dạng có ° ở chiều ngược lại | Cùng quy tắc `.dat` / tự đảo X↔Y như parse.py; `parseCoordinates` trả thêm `daoXY` (số điểm đã đảo) để app.js báo. Nút mở file nhận `.txt,.csv,.dat`.
-| `docs/js/geo.js` | Bảng kinh tuyến trục, sắp tên điểm, Shoelace, diện tích/độ dài trắc địa |
+| `docs/js/geo.js` | Bảng kinh tuyến trục, sắp tên điểm, Shoelace, diện tích/độ dài trắc địa; `VN.khoangCachTuyen(rows, i, j)` cộng cạnh nối tiếp (app.js `renderTuyen` / `veTuyen`, ô `#tuyen`, hộp `#tuyen-hop`, nguồn / lớp `tuyen` / `tuyen-line`, store `tuyen`) |
 | `docs/js/export.js` | Xuất CSV (có BOM), KML, DXF R12 (tên tiếng Việt ghi dạng `\U+XXXX`). Ô `#xuat-khung` (app.js, localStorage `xuatKhung`): Sao chép/CSV/KML/DXF chỉ lấy các điểm nằm trong khung bản đồ đang xem (`map.getBounds()`), tên file thêm tên điểm đầu–cuối (`points_Pt1249-Pt1262.csv`); số điểm trong khung `#xuat-khung-so` cập nhật khi `moveend` |
 | `docs/js/app.js` | Ghép giao diện + bản đồ. Lưu tạm lựa chọn người dùng trong localStorage |
 | `docs/tests.html` | Test JS, mở trực tiếp bằng trình duyệt — phải hiện "Tất cả … test đều đạt" |

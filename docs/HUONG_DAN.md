@@ -129,6 +129,9 @@ Bảng **Kết quả** có đủ hai hệ cho mỗi điểm: Tên, X, Y, Vĩ đ�
 - **Nối điểm:** vẽ ranh thửa màu xanh. Thứ tự nối **theo số trong tên điểm** (1 → 2 → 3 … → 1), không
   theo thứ tự dòng nhập — hãy đặt tên các góc theo thứ tự đi vòng quanh thửa.
 - **Chiều dài cạnh:** hiện độ dài từng cạnh (m) trên bản đồ.
+- **Khoảng cách theo tuyến:** chọn *Từ điểm* và *đến điểm* → cộng các cạnh nối tiếp giữa hai điểm theo thứ tự tên điểm. Ví dụ 1 đến 10 =
+  cạnh 1–2 + 2–3 + … + 9–10, không phải đường thẳng 1–10 và không tính cạnh khép vòng 10–1. Tuyến đang đo tô cam trên bản đồ; bên dưới có
+  bảng từng cạnh, cộng dồn, chiều dài trên mặt phẳng VN-2000 và đường chim bay để so sánh. Đây là khoảng cách ngang, không tính chênh cao.
 - Từ 3 điểm trở lên, ứng dụng hiện:
   - **Diện tích VN-2000** — tính trên mặt phẳng chiếu, giống hồ sơ địa chính;
   - **Diện tích WGS84** — tính trên mặt elipxoit;
@@ -892,7 +895,7 @@ Tên nguồn cũng hiện ở **góc dưới phải bản đồ** (nút ⓘ) và
 ## 16. Ứng dụng tự nhớ
 
 Kinh tuyến trục, chiều chuyển đổi, dữ liệu nhập lần trước, nền bản đồ, các ô *Nối điểm*,
-*Chiều dài cạnh*, nút *Quy hoạch* và *Giá đất*, **lớp ẩn / màu đổi của bản vẽ CAD** theo tên file (mục 10), các **hình đã vẽ** (mục 11), thẻ đang mở, mặt chuẩn, σ<sub>h</sub>, thể trọng, hệ số nở rời và số liệu nhập của mục **📐 Trắc địa** (mục 14), **sổ mốc và ảnh mốc** (mục 12), **các lộ trình đã ghi / nhập** và lộ trình đang ghi dở (mục 13), mã truy cập Strava và bộ lọc của mục *Hoạt động Strava* (không lưu hoạt động), **file seed DGN** và tuỳ chọn level khi
+*Chiều dài cạnh*, *Khoảng cách theo tuyến*, nút *Quy hoạch* và *Giá đất*, **lớp ẩn / màu đổi của bản vẽ CAD** theo tên file (mục 10), các **hình đã vẽ** (mục 11), thẻ đang mở, mặt chuẩn, σ<sub>h</sub>, thể trọng, hệ số nở rời và số liệu nhập của mục **📐 Trắc địa** (mục 14), **sổ mốc và ảnh mốc** (mục 12), **các lộ trình đã ghi / nhập** và lộ trình đang ghi dở (mục 13), mã truy cập Strava và bộ lọc của mục *Hoạt động Strava* (không lưu hoạt động), **file seed DGN** và tuỳ chọn level khi
 xuất DGN, bảng điều khiển **ẩn / hiện**, phần đầu **thu gọn** được nhớ cho lần mở sau. Dữ liệu chỉ lưu trên máy bạn, không gửi đi đâu
 (riêng việc đếm lượt mở ứng dụng ẩn danh — xem mục 18).
 

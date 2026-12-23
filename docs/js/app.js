@@ -249,6 +249,59 @@
       <div><small>Chu vi: ${fmt(perim, 2)} m · nối theo thứ tự tên điểm</small></div>`;
   }
 
+  // ---- Khoảng cách theo tuyến: chọn 2 điểm → cộng các cạnh nối tiếp theo thứ tự tên điểm
+  const tuyenBox = $("tuyen"), TUYEN = { rows: [], tu: null, den: null, mk: null };
+  tuyenBox.checked = store.get("tuyen", "0") === "1";
+  tuyenBox.addEventListener("change", () => { store.set("tuyen", tuyenBox.checked ? "1" : "0"); whenStyleReady(() => renderTuyen(sortedRows())); });
+  for (const [id, k] of [["tuyen-tu", "tu"], ["tuyen-den", "den"]]) {
+    $(id).addEventListener("change", (e) => { TUYEN[k] = TUYEN.rows[+e.target.value].name; veTuyen(); });
+  }
+  $("tuyen-xem").addEventListener("click", () => {
+    const b = new maplibregl.LngLatBounds();
+    doanTuyen().forEach((r) => b.extend([r.lon, r.lat]));
+    map.fitBounds(b, { padding: { top: 70, left: 60, right: 60, bottom: 95 }, maxZoom: 19, duration: 600 });
+    if (window.matchMedia("(max-width: 820px)").matches) $("map").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  function doanTuyen() {
+    const i = +$("tuyen-tu").value, j = +$("tuyen-den").value;
+    return TUYEN.rows.slice(Math.min(i, j), Math.max(i, j) + 1);
+  }
+  // Dựng lại hai ô chọn theo bảng Kết quả; giữ điểm đang chọn nếu còn, không thì điểm đầu → điểm cuối
+  function renderTuyen(rows) {
+    TUYEN.rows = rows;
+    const mo = tuyenBox.checked && rows.length >= 2;
+    $("tuyen-hop").hidden = !mo;
+    if (mo) {
+      const op = rows.map((r, i) => `<option value="${i}">${escapeHtml(r.name)}</option>`).join("");
+      const tim = (ten, def) => { const i = rows.findIndex((r) => r.name === ten); return i < 0 ? def : i; };
+      let i = tim(TUYEN.tu, 0), j = tim(TUYEN.den, rows.length - 1);
+      $("tuyen-tu").innerHTML = op; $("tuyen-den").innerHTML = op;
+      $("tuyen-tu").value = i; $("tuyen-den").value = j;
+    }
+    veTuyen();
+  }
+  function veTuyen() {
+    if (TUYEN.mk) { TUYEN.mk.remove(); TUYEN.mk = null; }
+    const src = map.getSource("tuyen"), i = +$("tuyen-tu").value, j = +$("tuyen-den").value;
+    const co = !$("tuyen-hop").hidden && i !== j;
+    if (src) src.setData({ type: "FeatureCollection", features: co ? [{ type: "Feature", properties: {},
+      geometry: { type: "LineString", coordinates: doanTuyen().map((r) => [r.lon, r.lat]) } }] : [] });
+    $("tuyen-xem").hidden = !co;
+    if (!co) { $("tuyen-kq").innerHTML = `<small>Chọn hai điểm khác nhau.</small>`; return; }
+    const k = VN.khoangCachTuyen(TUYEN.rows, i, j), e = escapeHtml, a = TUYEN.rows[i], b = TUYEN.rows[j];
+    const n = k.canh.length, ten = [a, ...k.canh.map((c) => c.den)].map((r) => e(r.name));
+    const duong = ten.length > 6 ? [...ten.slice(0, 3), "…", ...ten.slice(-2)] : ten;
+    $("tuyen-kq").innerHTML = `
+      <div>Theo tuyến: <strong>${fmt(k.d, 2)} m</strong> <small>(${n} cạnh: ${duong.join(" → ")})</small></div>
+      <div><small>Trên mặt phẳng VN-2000: ${fmt(k.p, 2)} m · đường chim bay ${e(a.name)} – ${e(b.name)}: ${fmt(k.thang, 2)} m</small></div>
+      <details><summary>Từng cạnh</summary><div class="tuyen-bang"><table><thead><tr><th>Cạnh</th><th>Dài (m)</th><th>Cộng dồn (m)</th></tr></thead><tbody>${
+        k.canh.map((c) => `<tr><td>${e(c.tu.name)} → ${e(c.den.name)}</td><td>${fmt(c.d, 2)}</td><td>${fmt(c.cong, 2)}</td></tr>`).join("")}</tbody></table></div></details>`;
+    const el = document.createElement("div");
+    el.className = "edge tuyen-nhan";
+    el.textContent = `${a.name} → ${b.name}: ${fmt(k.d, 2)} m`;
+    TUYEN.mk = new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -16] }).setLngLat([b.lon, b.lat]).addTo(map);
+  }
+
   // ---------------- Bản đồ ----------------
   const map = new maplibregl.Map({
     container: "map",
@@ -282,6 +335,7 @@
           attribution: '<a href="huong-dan.html#nguon-du-lieu" target="_blank">Nền hành chính: Cục ĐĐ, BĐ &amp; TTĐL Việt Nam, 1:1.000.000 (02/2025); biên tập: đề tài NV25-44, ĐH Mỏ - Địa chất</a>',
         },
         parcel: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+        tuyen: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
         circles: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
       },
       layers: [
@@ -312,6 +366,9 @@
           paint: { "fill-color": "#1e66f5", "fill-opacity": 0.12 } },
         { id: "parcel-line", type: "line", source: "parcel",
           paint: { "line-color": "#1e66f5", "line-width": 3 } },
+        // tuyến đang đo khoảng cách (Khoảng cách theo tuyến)
+        { id: "tuyen-line", type: "line", source: "tuyen", layout: { "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": "#f97316", "line-width": 5, "line-opacity": 0.9 } },
         { id: "circle-fill", type: "fill", source: "circles",
           paint: { "fill-color": "#d81b60", "fill-opacity": 0.08 } },
         { id: "circle-line", type: "line", source: "circles",
@@ -554,6 +611,7 @@
     }
 
     renderArea(rows);
+    renderTuyen(rows);
 
     if (fit && rows.length) {
       const b = new maplibregl.LngLatBounds();
