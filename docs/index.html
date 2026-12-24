@@ -7,8 +7,8 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.24g">
-<script src="js/giaodien.js?v=2026.12.24f"></script>
+<link rel="stylesheet" href="css/style.css?v=2026.12.24i">
+<script src="js/giaodien.js?v=2026.12.24i"></script>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
@@ -21,14 +21,15 @@
 <script src="js/giadat-form.js?v=2026.12.23b"></script>
 <script src="js/lopfile.js?v=2026.12.17d"></script>
 <script src="js/xuatdgn.js?v=2026.12.24a"></script>
-<script src="js/kinhlup.js?v=2026.12.24h"></script>
+<script src="js/kinhlup.js?v=2026.12.24i"></script>
 <script src="js/noidiem.js?v=2026.12.24h"></script>
 <script src="js/hinhve.js?v=2026.12.24h"></script>
 <script src="js/mocdo.js?v=2026.12.12b"></script>
 <script src="js/lotrinh.js?v=2026.12.12b"></script>
 <script src="js/mymaps.js?v=2026.12.24a"></script>
 <script src="js/strava.js?v=2026.12.12b"></script>
-<script src="js/khungtrai.js?v=2026.12.24d"></script>
+<script src="js/khungtrai.js?v=2026.12.24i"></script>
+<script src="js/bocuc.js?v=2026.12.24i"></script>
 <script src="js/anhbay.js?v=2026.12.16q"></script>
 <script src="js/goianh.js?v=2026.12.12b"></script>
 <script src="js/thuadat-config.js?v=2026.12.12b"></script>
@@ -99,6 +100,22 @@
       <input type="range" id="gdn-trong" min="0" max="100" step="5" value="0">
       <small class="muted">Kéo sang phải để thấy ảnh vệ tinh phía sau bảng; 0% là nền đặc.</small>
       <label class="gdn-co"><input type="checkbox" id="gdn-co" checked> Cỡ chữ theo độ rộng bảng (khi kéo thanh dọc)</label>
+      <!-- Bố cục tuỳ chỉnh (docs/js/bocuc.js) -->
+      <div id="bc-hop" class="bc-hop">
+        <div class="bc-hang" role="group" aria-label="Chỗ đặt bảng"><span>Chỗ đặt bảng</span>
+          <button type="button" class="btn small" data-bc-goc="goc">Mặc định</button>
+          <button type="button" class="btn small" data-bc-goc="tl" title="Góc trên bên trái" aria-label="Bảng ở góc trên bên trái">↖</button>
+          <button type="button" class="btn small" data-bc-goc="tr" title="Góc trên bên phải" aria-label="Bảng ở góc trên bên phải">↗</button>
+          <button type="button" class="btn small" data-bc-goc="bl" title="Góc dưới bên trái" aria-label="Bảng ở góc dưới bên trái">↙</button>
+          <button type="button" class="btn small" data-bc-goc="br" title="Góc dưới bên phải" aria-label="Bảng ở góc dưới bên phải">↘</button></div>
+        <div class="bc-hang" role="group" aria-label="Thanh biểu tượng"><span>Thanh biểu tượng</span>
+          <button type="button" class="btn small" data-bc-ray="trai">⬅ Trái</button>
+          <button type="button" class="btn small" data-bc-ray="phai">➡ Phải</button>
+          <button type="button" class="btn small" data-bc-ray="tren">⬆ Trên</button>
+          <button type="button" class="btn small" data-bc-ray="duoi">⬇ Dưới</button></div>
+        <small class="muted">Hoặc kéo dấu ⠿ trên bảng, thanh biểu tượng, thanh tìm thửa, thanh vẽ và cột nút bản đồ; kéo góc bảng để đổi cỡ. Máy tự nhớ, màn hình lớn và điện thoại nhớ riêng.</small>
+        <button type="button" id="bc-mac" class="btn small">↺ Khôi phục bố cục mặc định</button>
+      </div>
     </div>
     <p id="ngan-trong" class="muted ngan-trong" hidden></p>
 
@@ -1107,6 +1124,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.24h"></script>
+<script src="js/app.js?v=2026.12.24i"></script>
 </body>
 </html>

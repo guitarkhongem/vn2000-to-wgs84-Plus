@@ -26,6 +26,16 @@ không cần cài đặt.
   - **Độ trong của bảng** 0 – 100 %: kéo sang phải thì bản đồ hiện ra phía sau bảng, 0 % là nền đặc như cũ. Dùng được với
     mọi giao diện. Nếu nền đang là bản đồ đường, ứng dụng tự chuyển sang **Vệ tinh** (đổi lại ở mục 🗺️ Bản đồ).
   - *Chỉ xuất điểm trong khung bản đồ* và *Nối điểm theo view* chỉ tính phần bản đồ **không bị bảng che**.
+- **Tự sắp xếp màn hình (kéo dấu ⠿):** mỗi người đặt các phần ở chỗ mình thuận tay, ứng dụng tự nhớ.
+  - **Bảng điều khiển:** kéo ⠿ ở đầu bảng (máy tính: kéo cả dòng tiêu đề) → bảng thành khung nổi, thả ở đâu nằm ở đó, gần
+    mép hoặc góc thì tự hút vào. Kéo **góc bảng** (dấu góc vuông) để đổi rộng, cao. Phần bản đồ không bị bảng che được tính
+    lại nên các thanh, nút và tâm bản đồ không nằm khuất dưới bảng.
+  - **Thanh biểu tượng:** kéo ⠿ ở đầu thanh sang cạnh trái, phải, trên hoặc dưới màn hình.
+  - **Thanh tìm thửa, thanh vẽ hình / Modify element / đặt ghim / chọn mốc, thanh ghi lộ trình, cột nút bản đồ:** kéo ⠿ tới
+    chỗ muốn đặt.
+  - **Bấm đúp ⠿** → riêng phần đó về chỗ cũ. Bấm **🎨** để chọn nhanh góc đặt bảng, cạnh đặt thanh biểu tượng, và
+    **↺ Khôi phục bố cục mặc định** để đưa tất cả về như ban đầu (không đổi màu giao diện, không mất dữ liệu).
+  - Màn hình lớn và điện thoại (rộng ≤ 820 px) nhớ bố cục riêng.
 - **Bản đồ không bị che:** mọi thông tin đều nằm ở **bảng điều khiển**, trên bản đồ chỉ còn các nút nhỏ:
   - **📌 Thông tin** — bấm vào thửa đất, điểm, đoạn đường giá đất, vùng quy hoạch, đối tượng của lớp từ file, ảnh 📷…
     thì ô thông tin hiện ở **đầu bảng điều khiển** (mục nào cũng thấy; máy tính: luôn dính ở trên dù đang cuộn xuống
@@ -930,7 +940,7 @@ Tên nguồn cũng hiện ở **góc dưới phải bản đồ** (nút ⓘ) và
 
 Kinh tuyến trục, chiều chuyển đổi, dữ liệu nhập lần trước, nền bản đồ, các ô *Nối điểm*,
 *Chiều dài cạnh*, *Khoảng cách theo tuyến*, nút *Quy hoạch* và *Giá đất*, **lớp ẩn / màu đổi của bản vẽ CAD** theo tên file (mục 10), các **hình đã vẽ** (mục 11), thẻ đang mở, mặt chuẩn, σ<sub>h</sub>, thể trọng, hệ số nở rời và số liệu nhập của mục **📐 Trắc địa** (mục 14), **sổ mốc và ảnh mốc** (mục 12), **các lộ trình đã ghi / nhập** và lộ trình đang ghi dở (mục 13), mã truy cập Strava và bộ lọc của mục *Hoạt động Strava* (không lưu hoạt động), **file seed DGN** và tuỳ chọn level khi
-xuất DGN, **giao diện và độ trong của bảng**, bảng điều khiển **ẩn / hiện**, phần đầu **thu gọn** được nhớ cho lần mở sau. Dữ liệu chỉ lưu trên máy bạn, không gửi đi đâu
+xuất DGN, **giao diện và độ trong của bảng**, **bố cục tự sắp xếp** (mục 1), bảng điều khiển **ẩn / hiện**, phần đầu **thu gọn** được nhớ cho lần mở sau. Dữ liệu chỉ lưu trên máy bạn, không gửi đi đâu
 (riêng việc đếm lượt mở ứng dụng ẩn danh — xem mục 18).
 
 ## 17. Xử lý sự cố

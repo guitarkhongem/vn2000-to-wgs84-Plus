@@ -81,7 +81,8 @@
   }
   // cho khung vừa hiện nằm trong tầm mắt; vị trí đang xem còn trong bản đồ sau khi bản đồ co lại
   function hienRo(el, map, ll, vuaMo) {
-    if (hep()) {
+    if (document.documentElement.dataset.noi) el.scrollIntoView({ behavior: "smooth", block: "nearest" });   // bảng nổi (bocuc.js)
+    else if (hep()) {
       const r = el.getBoundingClientRect(), vh = root.innerHeight;
       if (r.top > vh - 80 || r.bottom < 0) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }                                                  // máy tính: #tt-vung dính ở đầu cột trái (CSS sticky)
@@ -148,7 +149,7 @@
     if (n === K.nhom && !cotAn()) { datCot(false); return; }
     chonNhom(n);
     if (cotAn()) datCot(true);
-    if (hep()) { const p = $("panel"); if (p) setTimeout(() => p.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }
+    if (hep() && !document.documentElement.dataset.noi) { const p = $("panel"); if (p) setTimeout(() => p.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }
   }
   // nút của mục có thẻ đang ẩn hết (vd Giá đất chưa bật, Strava không phải chủ ứng dụng) → ẩn nút; data-luon → làm mờ
   function dongBoNut() {

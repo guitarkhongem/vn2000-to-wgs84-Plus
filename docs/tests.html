@@ -11,7 +11,7 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/delaunator@5.1.0/delaunator.min.js"></script>
-<script src="js/giaodien.js?v=2026.12.24f"></script>
+<script src="js/giaodien.js?v=2026.12.24i"></script>
 <script src="js/converter.js?v=2026.12.12b"></script>
 <script src="js/parse.js?v=2026.12.12b"></script>
 <script src="js/geo.js?v=2026.12.23c"></script>
@@ -40,7 +40,8 @@
 <script src="js/aplas.js?v=2026.12.17b"></script>
 <script src="js/binhdo.js?v=2026.12.17e"></script>
 <script src="js/tracdia.js?v=2026.12.17f"></script>
-<script src="js/kinhlup.js?v=2026.12.24h"></script>
+<script src="js/kinhlup.js?v=2026.12.24i"></script>
+<script src="js/bocuc.js?v=2026.12.24i"></script>
 <script src="js/noidiem.js?v=2026.12.24h"></script>
 <script src="js/gopdiem.js?v=2026.12.21a"></script>
 </head>
@@ -384,6 +385,18 @@ test("Modify element: xếp điểm bắt được — gần nhất trước, ư
   const d = (ten, x) => ({ ten, x, y: 0, d: Math.abs(x), dinh: true });
   eq(t([d("dinh", 5), o("do", 6), o("goc", 4.5, true)]), "do dinh goc", "hơn kém ít: điểm đo → đỉnh hình vẽ → góc thửa");
   eq(t([d("dinh", 5), d("dinh2", 5.1), o("goc", 5, true)]), "dinh", "hai hình chung đỉnh, trùng góc thửa → một điểm");
+});
+test("Bố cục tuỳ chỉnh: neo góc, hút mép, phần bản đồ không bị bảng che, cạnh gần nhất", () => {
+  const A = { w: 1000, h: 800 };
+  eq(VN.bcNeo(A, { x: 580, y: 385, w: 400, h: 400 }), { g: "br", dx: 0, dy: 0, w: 400, h: 400 }, "sát góc dưới phải → hút vào góc");
+  eq(VN.bcDat({ w: 600, h: 500 }, { g: "br", dx: 0, dy: 0, w: 400, h: 400 }), { x: 200, y: 100, w: 400, h: 400 }, "màn hình nhỏ lại → vẫn ở góc đó");
+  eq(VN.bcDat({ w: 300, h: 300 }, { g: "tr", dx: 500, dy: 500, w: 9999, h: 200 }), { x: 0, y: 100, w: 300, h: 200 }, "không bao giờ ra ngoài màn hình");
+  eq(VN.bcNeo(A, VN.bcDat(A, { g: "tl", dx: 90, dy: 60, w: 300, h: 9999 })), { g: "tl", dx: 90, dy: 0, w: 300, h: 9999 }, "hết chiều cao giữ nguyên");
+  eq(VN.bcCat(A, { x: 0, y: 0, w: 400, h: 800 }), { t: 0, r: 0, b: 0, l: 400 }, "bảng bên trái → chừa trái");
+  eq(VN.bcCat({ w: 390, h: 780 }, { x: 0, y: 480, w: 390, h: 300 }), { t: 0, r: 0, b: 300, l: 0 }, "điện thoại, bảng ở đáy → chừa dưới");
+  eq(VN.bcCat(A, { x: 0, y: 0, w: 1000, h: 800 }), { t: 0, r: 0, b: 0, l: 0 }, "bảng kín màn hình → không cắt");
+  eq([VN.bcCanh(10, 400, 1000, 800), VN.bcCanh(990, 400, 1000, 800), VN.bcCanh(500, 9, 1000, 800), VN.bcCanh(500, 790, 1000, 800)], ["trai", "phai", "tren", "duoi"], "4 cạnh");
+  eq([VN.bcTiLe(-5, 100), VN.bcTiLe(52, 100), VN.bcTiLe(97, 100), VN.bcTiLe(30, 100), VN.bcTiLe(5, 0)], [0, 0.5, 1, 0.3, 0], "vị trí thanh");
 });
 test("Giao diện: độ trong của bảng → độ đặc từng phần, ô nhập và tiêu đề luôn đủ đậm để đọc", () => {
   eq([VN.gdnKep(-5), VN.gdnKep("140"), VN.gdnKep("abc"), VN.gdnKep(35.4)], [0, 100, 0, 35], "kẹp 0–100");

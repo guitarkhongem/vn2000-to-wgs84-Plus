@@ -969,7 +969,8 @@
     const ap = () => {
       root.style.setProperty("--panel-w", `${store.get("panelW", "400")}px`);
       // cỡ chữ của bảng co dãn theo độ rộng bảng (tắt được ở 🎨); điện thoại: bảng luôn rộng hết màn hình → giữ nguyên
-      root.style.setProperty("--co", doc() || !VN.gdnCoChu || store.get("coTheo", "1") !== "1" ? "1" : String(VN.gdnCoChu(store.get("panelW", "400"))));
+      const noi = VN.boCucRong ? VN.boCucRong() : 0;            // bảng nổi (bocuc.js): theo độ rộng bảng nổi
+      root.style.setProperty("--co", (doc() && !noi) || !VN.gdnCoChu || store.get("coTheo", "1") !== "1" ? "1" : String(VN.gdnCoChu(noi || store.get("panelW", "400"))));
       root.style.setProperty("--map-h", `${store.get("mapH", "50")}vh`);
       map.resize();
     };
@@ -1007,6 +1008,8 @@
   if (VN.khungTraiInit) VN.khungTraiInit(map, { store, toast });
   // Giao diện Sáng / Tối / HUD, độ trong của bảng (docs/js/giaodien.js)
   if (VN.giaoDienInit) VN.giaoDienInit(map);
+  // Bố cục tuỳ chỉnh: kéo bảng, thanh biểu tượng, thanh và nút bản đồ; nhớ, khôi phục mặc định (docs/js/bocuc.js)
+  if (VN.boCucInit) VN.boCucInit(map, { store, toast });
 
   whenStyleReady(() => {
     // Phiên bản ảnh vệ tinh Esri theo năm, ngày chụp tại tâm bản đồ (docs/js/wayback.js) — trước setBase

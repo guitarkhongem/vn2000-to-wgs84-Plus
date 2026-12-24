@@ -67,11 +67,11 @@
   }
   // đặt kính phía trên con trỏ / ngón tay; sát mép trên thì sang bên cạnh. Chỉ trong phần bản đồ không bị bảng, thanh tìm, thanh thao tác che
   function datLup() {
-    const c = S.map.getContainer(), r = c.getBoundingClientRect(), le = S.map.getPadding(), w = c.clientWidth, trai = (le.left || 0) + 8;
-    let tren = 8, duoi = c.clientHeight - (le.bottom || 0) - 8;
+    const c = S.map.getContainer(), r = c.getBoundingClientRect(), le = S.map.getPadding(), w = c.clientWidth - (le.right || 0), trai = (le.left || 0) + 8;
+    let tren = (le.top || 0) + 8, duoi = c.clientHeight - (le.bottom || 0) - 8;
     for (const id of ["td-thanh", "nd-thanh", "hv-thanh"]) {
       const b = $(id) && $(id).getBoundingClientRect(); if (!b || !b.height) continue;
-      if (b.top - r.top < 40) tren = Math.max(tren, b.bottom - r.top + 6); else duoi = Math.min(duoi, b.top - r.top - 6);
+      if ((b.top + b.bottom) / 2 - r.top < (tren + duoi) / 2) tren = Math.max(tren, b.bottom - r.top + 6); else duoi = Math.min(duoi, b.top - r.top - 6);
     }
     const W = L.el.offsetWidth, C = L.el.offsetHeight, hoi = !!L.hoi;
     let x = L.p.x - L.R, y = L.p.y - C - 26;

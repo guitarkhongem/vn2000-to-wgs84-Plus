@@ -39,26 +39,29 @@
   // phần #map bị bảng che (px): trái (máy tính) / dưới (điện thoại)
   function biChe() {
     const w = document.querySelector(".map-wrap"), m = $("map");
-    if (!G.trong || !w || !m) return { left: 0, bottom: 0 };
-    const a = w.getBoundingClientRect(), b = m.getBoundingClientRect();
+    const noi = !!doc.dataset.noi, O = { left: 0, right: 0, top: 0, bottom: 0 };
+    if ((!G.trong && !noi) || !w || !m) return O;
+    const a = w.getBoundingClientRect(), b = m.getBoundingClientRect(), d = (v) => Math.max(0, Math.round(v));
+    if (noi) return { left: d(a.left - b.left), right: d(b.right - a.right), top: d(a.top - b.top), bottom: d(b.bottom - a.bottom) };   // bảng nổi (bocuc.js)
     // điện thoại: #map đứng yên, .map-wrap cuộn theo trang → tính theo vị trí lúc chưa cuộn
-    if (hep()) return { left: 0, bottom: Math.max(0, Math.round(b.height - a.height)) };
-    return { left: Math.max(0, Math.round(a.left - b.left)), bottom: 0 };
+    if (hep()) return { ...O, bottom: d(b.height - a.height) };
+    return { ...O, left: d(a.left - b.left) };
   }
   let truoc = "";
   function apLe() {
     const map = G.map; if (!map || !map.setPadding) return;
-    const c = biChe(), k = c.left + "," + c.bottom;
-    doc.style.setProperty("--che-trai", c.left + "px"); doc.style.setProperty("--che-duoi", c.bottom + "px"); apCuon();
-    try { map.resize(); if (k !== truoc) { truoc = k; map.setPadding({ top: 0, right: 0, left: c.left, bottom: c.bottom }); } } catch (_) { /* bản đồ giả lập */ }
+    const c = biChe(), k = [c.left, c.right, c.top, c.bottom].join();
+    doc.style.setProperty("--che-trai", c.left + "px"); doc.style.setProperty("--che-duoi", c.bottom + "px");
+    doc.style.setProperty("--che-phai", c.right + "px"); doc.style.setProperty("--che-tren", c.top + "px"); apCuon();
+    try { map.resize(); if (k !== truoc) { truoc = k; map.setPadding(c); } } catch (_) { /* bản đồ giả lập */ }
   }
   // điện thoại: bảng trượt lên bản đồ → giấu nút, chữ nguồn của bản đồ nằm dưới bảng (CSS [data-cuon])
-  function apCuon() { if (G.trong && hep() && root.scrollY > 60) doc.dataset.cuon = "1"; else delete doc.dataset.cuon; }
+  function apCuon() { if (G.trong && !doc.dataset.noi && hep() && root.scrollY > 60) doc.dataset.cuon = "1"; else delete doc.dataset.cuon; }
   function khungNhin(map) {
     const c = biChe();
-    if (!c.left && !c.bottom) return map.getBounds();
-    const el = map.getContainer(), w = el.clientWidth, h = el.clientHeight - c.bottom, b = new root.maplibregl.LngLatBounds();
-    for (const p of [[c.left, 0], [w, 0], [w, h], [c.left, h]]) b.extend(map.unproject(p));
+    if (!c.left && !c.bottom && !c.right && !c.top) return map.getBounds();
+    const el = map.getContainer(), w = el.clientWidth - c.right, h = el.clientHeight - c.bottom, b = new root.maplibregl.LngLatBounds();
+    for (const p of [[c.left, c.top], [w, c.top], [w, h], [c.left, h]]) b.extend(map.unproject(p));
     return b;
   }
 
@@ -93,5 +96,5 @@
     root.addEventListener("scroll", apCuon, { passive: true });
     if (root.ResizeObserver) { const ro = new ResizeObserver(apLe); ro.observe(document.querySelector(".map-wrap")); ro.observe($("map")); }
   }
-  Object.assign(VN, { giaoDienInit: init, khungNhin });
+  Object.assign(VN, { giaoDienInit: init, khungNhin, gdnApLe: apLe });
 })(typeof window !== "undefined" ? window : globalThis);
