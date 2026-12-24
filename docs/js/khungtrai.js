@@ -85,7 +85,7 @@
       const r = el.getBoundingClientRect(), vh = root.innerHeight;
       if (r.top > vh - 80 || r.bottom < 0) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }                                                  // máy tính: #tt-vung dính ở đầu cột trái (CSS sticky)
-    if (ll && map && vuaMo) setTimeout(() => { try { if (!map.getBounds().contains(ll)) map.easeTo({ center: ll, duration: 400 }); } catch (_) { /* bản đồ giả lập */ } }, 380);
+    if (ll && map && vuaMo) setTimeout(() => { try { if (!(VN.khungNhin ? VN.khungNhin(map) : map.getBounds()).contains(ll)) map.easeTo({ center: ll, duration: 400 }); } catch (_) { /* bản đồ giả lập */ } }, 380);
   }
   function capNhatVung() {
     const v = $("tt-vung"); if (!v) return;

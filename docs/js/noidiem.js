@@ -131,7 +131,7 @@
     let ds = rows;
     if (S.che === "view") {
       if (S.khoa && S.giu) ds = S.giu;
-      else { const b = S.map.getBounds(); ds = rows.filter((r) => b.contains([r.lon, r.lat])); S.giu = ds; }
+      else { const b = VN.khungNhin ? VN.khungNhin(S.map) : S.map.getBounds(); ds = rows.filter((r) => b.contains([r.lon, r.lat])); S.giu = ds; }
     } else if (S.che === "fence" && S.fence) ds = trongFence(rows, S.fence);
     const n0 = ds.length; ds = boTrung(ds);
     const nhieu = S.thu === "gan" && ds.length > TOI_DA_GAN;
@@ -376,7 +376,7 @@
     map.on("moveend", () => {
       if (S.dang && S.dang.kieu === "sua") { nut(); veThanh(); return; }
       if (S.che !== "view" || S.khoa || S.dinh || !h.join()) return;
-      const cu = S.giu, b = map.getBounds(), moi = h.getRows().filter((r) => b.contains([r.lon, r.lat]));
+      const cu = S.giu, b = VN.khungNhin ? VN.khungNhin(map) : map.getBounds(), moi = h.getRows().filter((r) => b.contains([r.lon, r.lat]));
       if (cu && cu.length === moi.length) { const t = new Set(cu); if (moi.every((r) => t.has(r))) return; }
       h.ve(); veTt();
     });

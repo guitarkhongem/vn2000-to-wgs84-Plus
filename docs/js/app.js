@@ -187,7 +187,7 @@
   const khungBox = $("xuat-khung");
   function trongKhung() {
     let b;
-    try { b = map.getBounds(); } catch (_) { return state.rows; }      // bản đồ chưa dựng xong
+    try { b = VN.khungNhin ? VN.khungNhin(map) : map.getBounds(); } catch (_) { return state.rows; }      // bản đồ chưa dựng xong
     return state.rows.filter((r) => b.contains([r.lon, r.lat]));
   }
   function rowsXuat() {
@@ -1003,6 +1003,8 @@
   // Cột trái: ô thông tin khi bấm trên bản đồ, Vị trí của tôi, Lớp bản đồ nằm ở cột trái; nút ẩn / hiện cột trái;
   // thu gọn phần đầu (docs/js/khungtrai.js)
   if (VN.khungTraiInit) VN.khungTraiInit(map, { store, toast });
+  // Giao diện Sáng / Tối / HUD, độ trong của bảng (docs/js/giaodien.js)
+  if (VN.giaoDienInit) VN.giaoDienInit(map);
 
   whenStyleReady(() => {
     // Phiên bản ảnh vệ tinh Esri theo năm, ngày chụp tại tâm bản đồ (docs/js/wayback.js) — trước setBase

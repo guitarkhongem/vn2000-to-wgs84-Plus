@@ -11,6 +11,7 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/delaunator@5.1.0/delaunator.min.js"></script>
+<script src="js/giaodien.js?v=2026.12.24d"></script>
 <script src="js/converter.js?v=2026.12.12b"></script>
 <script src="js/parse.js?v=2026.12.12b"></script>
 <script src="js/geo.js?v=2026.12.23c"></script>
@@ -39,7 +40,7 @@
 <script src="js/aplas.js?v=2026.12.17b"></script>
 <script src="js/binhdo.js?v=2026.12.17e"></script>
 <script src="js/tracdia.js?v=2026.12.17f"></script>
-<script src="js/noidiem.js?v=2026.12.24a"></script>
+<script src="js/noidiem.js?v=2026.12.24d"></script>
 <script src="js/gopdiem.js?v=2026.12.21a"></script>
 </head>
 <body>
@@ -372,6 +373,11 @@ testAsync("Excel nhóm 1 xuất từ VBDLIS: CSV UTF-16 cột tab, xã ghi bằn
   eq(VN.htBangGhep(ht, cot, b, xa).nh, [1, 0], "chỉ ghép thửa cùng mã xã");
   const kh = VN.htBangNhanDien(VN.docCsv("Xã,Tờ,Thửa,Thông tin chủ,Phân loại\nThử,46,7,A,Nhóm 2\n", "kh.csv")[0]);
   eq([VN.htBangLoai(kh.cot), VN.htBangThemNhom(kh, "x") === kh], ["kh", true], "bảng phân loại ban đầu giữ nguyên");
+});
+test("Giao diện: độ trong của bảng → độ đặc từng phần, ô nhập và tiêu đề luôn đủ đậm để đọc", () => {
+  eq([VN.gdnKep(-5), VN.gdnKep("140"), VN.gdnKep("abc"), VN.gdnKep(35.4)], [0, 100, 0, 35], "kẹp 0–100");
+  eq(VN.gdnDoDac(0), { bang: 100, the: 75, nhap: 100, dinh: 100 }, "0 %");
+  eq(VN.gdnDoDac(100), { bang: 0, the: 0, nhap: 45, dinh: 82 }, "100 %");
 });
 test("Bảng tổng 3 nhóm: nhận kiểu theo tên tệp / số xã, chú giải đủ 3 nhóm, thửa trùng lấy nhóm sau", () => {
   const doc = (tep, xa) => VN.htBangGop([{ tep, bang: VN.htBangNhanDien(VN.docCsv("Xã,Tờ,Thửa,Thông tin chủ,Phân loại,Thông tin thiếu\n" + xa.map((x, i) => `${x},46,${7 + (i >> 1)},A,Nhóm ${i % 2 ? 3 : 1},\n`).join(""), tep)[0]) }]);

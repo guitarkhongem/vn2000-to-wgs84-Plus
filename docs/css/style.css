@@ -1300,3 +1300,83 @@ button.gt-sd, .gt-lk { cursor: pointer; } button.gt-sd:hover { background: var(-
 #gd-card .gt-nam { table-layout: fixed; font-size: 11.5px; } #gd-card .gt-nam th:first-child { width: 25%; white-space: normal; } #gd-card .gt-nam th, #gd-card .gt-nam td { padding: 4px 3px; }
 /* thông tin còn thiếu của thửa (bảng tổng / phân loại): tối đa 4 dòng, xem đủ trong mục bảng */
 .ht-thieu { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; color: #b45309; }
+
+/* ===== Giao diện HUD (docs/js/giaodien.js): nền đen xanh, nét mảnh cyan, điểm nhấn hổ phách — thiết kế riêng ===== */
+:root[data-theme="hud"] {
+  --bg:#03080d; --panel:#050c13; --card:#081621; --text:#d9eef6; --muted:#7fa3b3; --line:#16394a;
+  --accent:#2fd0f5; --accent-ink:#00141c; --accent-soft:#07303f; --input:#04121a; --shadow:none; --ok:#4be3a1;
+  --warn-bg:#2a1f06; --warn-ink:#ffca58; --hp:#ffb930; color-scheme:dark;
+}
+[data-theme="hud"] body { font-variant-numeric:tabular-nums; }
+[data-theme="hud"] .panel { background:
+  linear-gradient(rgba(47,208,245,.035) 1px,transparent 1px) 0 0/100% 22px, linear-gradient(90deg,rgba(47,208,245,.035) 1px,transparent 1px) 0 0/22px 100%, var(--panel);
+  scrollbar-color:#1d5a70 transparent; }
+/* thẻ: 4 góc ngoặc thay viền bo */
+[data-theme="hud"] .card, [data-theme="hud"] .panel .map-ctl, [data-theme="hud"] .panel .geo-info, [data-theme="hud"] .ngan-dau { border:1px solid var(--line); border-radius:3px;
+  background-color:var(--card); background-repeat:no-repeat; --g:linear-gradient(var(--accent),var(--accent));
+  background-image:var(--g),var(--g),var(--g),var(--g),var(--g),var(--g),var(--g),var(--g);
+  background-size:14px 2px,2px 14px,14px 2px,2px 14px,14px 2px,2px 14px,14px 2px,2px 14px;
+  background-position:0 0,0 0,100% 0,100% 0,0 100%,0 100%,100% 100%,100% 100%; }
+[data-theme="hud"] .panel h2, [data-theme="hud"] .ngan-dau #ngan-ten { color:#bff1ff; letter-spacing:.06em; text-transform:uppercase; }
+[data-theme="hud"] .btn, [data-theme="hud"] select, [data-theme="hud"] input, [data-theme="hud"] textarea, [data-theme="hud"] .segmented, [data-theme="hud"] .segmented button { border-radius:3px; }
+[data-theme="hud"] .btn:not(.primary):not(.ghost) { background:#06202c; border-color:#1f5a70; color:#bfeefc; }
+[data-theme="hud"] .btn.primary { background:linear-gradient(180deg,#49dcff,#17a9cf); border-color:#7be8ff; font-weight:700; box-shadow:0 0 14px rgba(47,208,245,.35); }
+[data-theme="hud"] textarea { color:#a8f0ff; caret-color:var(--hp); }
+[data-theme="hud"] .segmented { border:1px solid var(--line); }
+[data-theme="hud"] .segmented button[aria-selected="true"], [data-theme="hud"] .segmented button[aria-pressed="true"] { background:var(--accent-soft); color:#8eeaff; box-shadow:inset 0 -2px 0 var(--accent); }
+/* thanh biểu tượng */
+[data-theme="hud"] .ray { background:#02060a; border-right:1px solid var(--line); }
+[data-theme="hud"] .ray-nut { border-radius:3px; color:#8fb4c3; }
+[data-theme="hud"] .ray-nut .ray-ico { filter:grayscale(1) sepia(1) hue-rotate(150deg) saturate(2.6) brightness(1.05); }
+[data-theme="hud"] .ray-nut[aria-pressed="true"] { background:var(--accent-soft); color:#d5f8ff; box-shadow:inset 3px 0 0 var(--hp),0 0 12px rgba(47,208,245,.25); }
+[data-theme="hud"] .ray-so { background:var(--hp); color:#1c1200; }
+/* bản đồ: khung vạch chia + nút */
+[data-theme="hud"] .map-wrap::after { content:""; position:absolute; inset:6px; z-index:3; pointer-events:none; border:1px solid rgba(47,208,245,.35);
+  --v:repeating-linear-gradient(90deg,rgba(143,234,255,.75) 0 1px,transparent 1px 10px); --d:repeating-linear-gradient(rgba(143,234,255,.75) 0 1px,transparent 1px 10px);
+  background:var(--v) 0 0/100% 5px no-repeat,var(--v) 0 100%/100% 5px no-repeat,var(--d) 0 0/5px 100% no-repeat,var(--d) 100% 0/5px 100% no-repeat; }
+[data-theme="hud"] .maplibregl-ctrl-group { background:rgba(4,16,24,.88); border:1px solid #1f5a70; border-radius:3px; box-shadow:none; color:#bfeefc; }
+[data-theme="hud"] .maplibregl-ctrl-group button + button { border-top-color:#16394a; }
+[data-theme="hud"] .maplibregl-ctrl-group button { color:#bfeefc; }
+[data-theme="hud"] .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter:invert(1) sepia(1) hue-rotate(150deg) saturate(3); }
+[data-theme="hud"] .maplibregl-ctrl-group svg { stroke:#9fe9fb; }
+[data-theme="hud"] .maplibregl-ctrl-scale { background:rgba(4,16,24,.8); color:#bfeefc; border-color:#2fd0f5; }
+[data-theme="hud"] .maplibregl-ctrl-attrib { background:rgba(4,16,24,.85); color:#8fb4c3; } [data-theme="hud"] .maplibregl-ctrl-attrib a { color:#8eeaff; }
+[data-theme="hud"] thead th { background:#071b26; color:#8eeaff; } [data-theme="hud"] tbody tr:hover { background:rgba(47,208,245,.08); }
+[data-theme="hud"] .ngan-dau { padding:8px 10px; }
+[data-theme="hud"] .tt-noi .btn.primary { color:#00141c; }
+[data-theme="hud"] #ngan-ico { filter:grayscale(1) sepia(1) hue-rotate(150deg) saturate(2.6); }
+[data-theme="hud"] .basemap button[aria-pressed="true"] { background:var(--accent-soft); color:#8eeaff; box-shadow:inset 0 -2px 0 var(--accent); }
+[data-theme="hud"] #gd-gan :is(.muted,i), [data-theme="hud"] #gd-gan i { color:var(--muted); }
+[data-theme="hud"] .gd-nhan { background:rgba(4,16,24,.9); color:#eafaff; }
+
+/* ===== Hộp chọn giao diện, độ trong ===== */
+.gdn-hop[hidden] { display:none; }
+.gdn-hop { flex-shrink:0; gap:8px; }
+.gdn-kieu { display:flex; flex-wrap:wrap; gap:6px; }
+.gdn-kieu .btn[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.gdn-dong { display:flex; justify-content:space-between; font-size:13px; font-weight:600; }
+.gdn-hop input[type="range"] { width:100%; accent-color:var(--accent); }
+
+/* ===== Bảng trong: #map rộng thêm xuống dưới bảng, .map-wrap giữ chỗ cũ ===== */
+[data-trong] #map { z-index:0; }
+[data-trong] .ray, [data-trong] .panel, [data-trong] .splitter { position:relative; z-index:5; }
+[data-trong] .panel { --muted:color-mix(in srgb,var(--text) 86%,var(--panel)); background:color-mix(in srgb,var(--panel) var(--dac-bang),transparent); text-shadow:0 0 2px var(--panel),0 0 3px var(--panel),0 0 5px var(--panel),0 0 8px var(--panel); }
+[data-trong] .panel .card, [data-trong] .panel .map-ctl, [data-trong] .panel .geo-info, [data-theme="hud"][data-trong] .ngan-dau { background-color:color-mix(in srgb,var(--card) var(--dac-the),transparent); }
+[data-trong] .panel :is(select,textarea,input[type="number"],input[type="text"],input[type="search"]) { background-color:color-mix(in srgb,var(--input) var(--dac-nhap),transparent); }
+[data-trong] .panel :is(.segmented,.wb-hop,.dh-hop,.td-hop,.legend,.basemap,.overlay-toggle) { background-color:color-mix(in srgb,var(--card) var(--dac-nhap),transparent); }
+[data-trong] .panel thead th { background:color-mix(in srgb,var(--card) var(--dac-dinh),transparent); }
+[data-trong] .panel .tt-vung { background:color-mix(in srgb,var(--panel) var(--dac-dinh),transparent); }
+[data-trong] .panel :is(.btn,button,.tt-noi) { text-shadow:none; }
+[data-trong] .splitter { background:color-mix(in srgb,var(--line) 60%,transparent); }
+@media (min-width: 821px) {
+  [data-trong] .layout:not(.an-cot) #map { left:calc(-8px - var(--panel-w,400px)); }
+  [data-trong] :is(.maplibregl-ctrl-top-left,.maplibregl-ctrl-bottom-left) { left:var(--che-trai,0px); }
+  [data-trong] .maplibregl-ctrl-bottom-right { max-width:calc(100% - var(--che-trai,0px)); }
+}
+@media (max-width: 820px) {
+  [data-trong] #map { position:fixed; inset:0 0 62px 0; }
+  [data-trong] .ray { position:fixed; z-index:6; }
+  [data-cuon] #map .maplibregl-control-container { opacity:0; pointer-events:none; }   /* bảng đang trượt lên bản đồ → giấu nút, chữ nguồn bên dưới cho đỡ rối */
+  #map .maplibregl-control-container { transition:opacity .2s; }
+  [data-trong] :is(.maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right) { bottom:var(--che-duoi,0px); }
+}
