@@ -474,8 +474,13 @@ Mục **Vẽ vùng, đường** trong bảng điều khiển, hoặc hai nút **
 *Add Polygon* / *Add Path* của Google Earth Pro.
 
 - **Vẽ:** bấm nút rồi chạm / bấm lên bản đồ để thêm từng đỉnh. Đỉnh **tự bắt** vào điểm kết quả và đỉnh của hình khác
-  khi chạm gần (≈ 12 px) — vẽ ranh thửa từ các điểm vừa chuyển đổi rất nhanh. Thanh dưới bản đồ hiện diện tích, chu vi
+  khi chạm gần (≈ 12 px), cả **góc thửa** của hình thửa đang hiện — vẽ ranh thửa từ các điểm vừa chuyển đổi rất nhanh. Thanh dưới bản đồ hiện diện tích, chu vi
   (vùng) hoặc chiều dài (đường) ngay khi vẽ.
+- **🔍 Kính lúp** (như *Modify element*): rê chuột sát một điểm thì hiện kính phóng to 5 lần, khoanh vàng điểm sẽ bắt và
+  ghi tên, khoảng cách; nét vẽ thử bắt sẵn vào điểm đó. Trên điện thoại: **giữ ngón tay** trên bản đồ đến khi kính hiện,
+  rê tới đúng điểm rồi nhấc tay để đặt đỉnh. Khi sửa đỉnh, kính hiện suốt lúc kéo. Nhiều điểm sát nhau thì kính ở lại cho
+  **chọn đúng điểm** hoặc *Đặt tự do*. Dấu trong kính: ✛ điểm kết quả, ◇ đỉnh hình đã vẽ, ◻ góc thửa. Hai ô **Kính lúp**,
+  **Bắt góc thửa** trên thanh vẽ dùng chung với *Modify element*.
 - **Kết thúc:** bấm đúp, chạm lại đỉnh đầu (vùng), bấm **✓ Xong** hoặc phím Enter. **↶ Bỏ đỉnh cuối** (hoặc phím
   Backspace) xoá đỉnh vừa thêm; **Huỷ** hoặc Esc bỏ hình đang vẽ.
 - **Thuộc tính:** sau khi vẽ xong hiện hộp đặt **tên, mô tả, màu đường, độ dày, màu nền, độ đậm nền**, kèm số đo trên

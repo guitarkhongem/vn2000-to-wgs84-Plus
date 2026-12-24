@@ -1023,6 +1023,7 @@
     // Xuất các lớp đang mở (trừ ảnh trực giao) ra DGN MicroStation V8 theo file seed của người dùng (docs/js/xuatdgn.js)
     if (VN.xuatDgnInit) VN.xuatDgnInit({ escapeHtml, fmt, toast, getLon0 });
     // Vẽ vùng, đường như Google Earth Pro; xuất KML, DXF, DGN (docs/js/hinhve.js)
+    if (VN.kinhLup) VN.kinhLup.init(map, { escapeHtml, fmt, store, getRows: () => state.rows });
     if (VN.noiDiem) VN.noiDiem.init(map, { escapeHtml, fmt, toast, store, getRows: () => state.rows, getLon0: () => state.lon0 ?? getLon0(),
       join: () => joinBox.checked, batJoin: () => { if (!joinBox.checked) { joinBox.checked = true; store.set("join", "1"); } },
       nay: () => noi, ve: () => renderNoi(), veNhanh: () => renderNoi(true) });

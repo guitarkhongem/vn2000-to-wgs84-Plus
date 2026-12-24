@@ -21,8 +21,9 @@
 <script src="js/giadat-form.js?v=2026.12.23b"></script>
 <script src="js/lopfile.js?v=2026.12.17d"></script>
 <script src="js/xuatdgn.js?v=2026.12.24a"></script>
-<script src="js/noidiem.js?v=2026.12.24g"></script>
-<script src="js/hinhve.js?v=2026.12.24a"></script>
+<script src="js/kinhlup.js?v=2026.12.24h"></script>
+<script src="js/noidiem.js?v=2026.12.24h"></script>
+<script src="js/hinhve.js?v=2026.12.24h"></script>
 <script src="js/mocdo.js?v=2026.12.12b"></script>
 <script src="js/lotrinh.js?v=2026.12.12b"></script>
 <script src="js/mymaps.js?v=2026.12.24a"></script>
@@ -1041,7 +1042,7 @@
     <div id="nd-thanh" class="hv-thanh" role="dialog" aria-label="Fence, Modify element" hidden>
       <div class="hv-thanh-dau"><strong id="nd-thanh-tieu"></strong><small id="nd-thanh-goi"></small></div>
       <div id="nd-thanh-do" class="hv-thanh-do"></div>
-      <div id="nd-bat" class="nd-bat" hidden><label><input type="checkbox" id="nd-lup-bat" checked> 🔍 Kính lúp</label><label id="nd-goc-o" hidden><input type="checkbox" id="nd-goc" checked> Bắt góc thửa</label></div>
+      <div id="nd-bat" class="nd-bat" hidden><label><input type="checkbox" data-lup="lup" checked> 🔍 Kính lúp</label><label data-lup-goc hidden><input type="checkbox" data-lup="goc" checked> Bắt góc thửa</label></div>
       <div class="hv-thanh-nut">
         <button type="button" id="nd-bo" class="btn small ghost">↶ Hoàn tác</button>
         <button type="button" id="nd-xoa" class="btn small ghost">🗑 Bỏ đỉnh</button>
@@ -1053,6 +1054,7 @@
     <div id="hv-thanh" class="hv-thanh" role="dialog" aria-label="Vẽ hình trên bản đồ" hidden>
       <div class="hv-thanh-dau"><strong id="hv-thanh-tieu"></strong><small id="hv-thanh-goi"></small></div>
       <div id="hv-thanh-do" class="hv-thanh-do"></div>
+      <div class="nd-bat"><label><input type="checkbox" data-lup="lup" checked> 🔍 Kính lúp</label><label data-lup-goc hidden><input type="checkbox" data-lup="goc" checked> Bắt góc thửa</label></div>
       <div class="hv-thanh-nut">
         <button type="button" id="hv-bo" class="btn small ghost">↶ Bỏ đỉnh cuối</button>
         <span class="hv-gian"></span>
@@ -1105,6 +1107,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.24f"></script>
+<script src="js/app.js?v=2026.12.24h"></script>
 </body>
 </html>

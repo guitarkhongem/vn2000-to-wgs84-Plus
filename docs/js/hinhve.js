@@ -1,6 +1,6 @@
 /*
  * Vẽ vùng, đường trên bản đồ — như "Add Polygon" / "Add Path" của Google Earth Pro.
- * Chạm / bấm lên bản đồ để thêm đỉnh (tự bắt vào điểm kết quả và đỉnh hình khác), bấm đúp hoặc ✓ Xong để kết thúc;
+ * Chạm / bấm lên bản đồ để thêm đỉnh (tự bắt vào điểm kết quả, đỉnh hình khác, góc thửa; kính lúp ở kinhlup.js), bấm đúp hoặc ✓ Xong để kết thúc;
  * đặt tên, mô tả, màu, độ dày; sửa đỉnh (kéo, thêm, xoá). Hình lưu trên máy này (localStorage), không gửi đi đâu.
  * Xuất các hình đang bật: KML (WGS84, mở bằng Google Earth), DXF (AutoCAD) và DGN (MicroStation, qua xuatdgn.js) —
  * DXF, DGN theo VN-2000, đổi bằng VN.wgs84ToVn2000 (thuật toán của ứng dụng) với kinh tuyến trục đang chọn.
@@ -149,8 +149,7 @@
   const KHOA = "vn_hinhve";
   const MD = { vung: { mau: "#ff3b30", day: 2, nen: "#ff3b30", dam: 0.2 }, duong: { mau: "#1e66f5", day: 3 } };
   const TOI_THIEU = { vung: 3, duong: 2 };
-  const BAT_PX = 12;                                   // bắt điểm trong bán kính (px)
-  const S = { map: null, h: null, ds: [], seq: 0, ve: null, sua: null, dlg: null, hen: 0 };
+  const S = { map: null, h: null, ds: [], seq: 0, ve: null, sua: null, dlg: null, hen: 0, cho: null, giu: false, nha: 0, re: window.matchMedia("(hover: hover)") };
   const $ = (id) => document.getElementById(id);
   const FC0 = () => ({ type: "FeatureCollection", features: [] });
   const tim = (id) => S.ds.find((h) => h.id === id);
@@ -210,18 +209,17 @@
     }
     src.setData(fc);
   }
-  // bắt điểm: điểm kết quả, đỉnh các hình đang bật (trừ hình đang sửa) trong bán kính BAT_PX
-  function bat(lngLat, pt, boQua) {
-    const ung = [];
-    for (const r of (S.h.getRows ? S.h.getRows() : []) || []) if (isFinite(r.lon) && isFinite(r.lat)) ung.push([r.lon, r.lat]);
-    for (const h of S.ds) if (!h.an && h.id !== boQua) for (const p of h.pts) ung.push(p);
-    let best = null, d = BAT_PX * BAT_PX;
-    for (const c of ung) {
-      const q = S.map.project(c), e = (q.x - pt.x) ** 2 + (q.y - pt.y) ** 2;
-      if (e < d) { d = e; best = c; }
-    }
-    return best ? [best[0], best[1]] : [lngLat.lng, lngLat.lat];
+  // ---- bắt điểm + kính lúp (kinhlup.js): điểm kết quả, đỉnh các hình đang bật (trừ hình đang sửa), góc thửa đang hiện
+  const K = () => VN.kinhLup, anLup = () => { if (K()) K().an(); };
+  const trung = (u, p) => !!u && !!p && u.lon === p[0] && u.lat === p[1];
+  const dongDuoc = () => !!S.ve && S.ve.loai === "vung" && S.ve.pts.length >= 3;          // chạm đỉnh đầu = đóng vùng
+  function optBat(boQua) {
+    const dinh = [];
+    for (const h of S.ds) if (!h.an && h.id !== boQua) for (const p of h.pts) dinh.push({ lon: p[0], lat: p[1], ten: "đỉnh " + h.ten });
+    if (dongDuoc()) dinh.push({ lon: S.ve.pts[0][0], lat: S.ve.pts[0][1], ten: "đỉnh đầu (đóng vùng)" });
+    return { goc: true, dinh };
   }
+  const viTri = (u, ll) => (u ? [u.lon, u.lat] : [ll.lng, ll.lat]);
   const kc = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
   // ---- chế độ vẽ / sửa
@@ -229,11 +227,11 @@
     VN.dangVe = true;                                  // app.js, giadat.js, lopfile.js, hinhthua.js, thuadat.js: không mở ô thông tin
     S.map.getContainer().classList.add("hv-dang-ve");
     try { S.map.doubleClickZoom.disable(); } catch (_) { /* bản đồ giả lập */ }
-    $("hv-thanh").hidden = false;
+    $("hv-thanh").hidden = false; K().capNhatO();
     capNhatNut();
   }
   function raCheDo() {
-    VN.dangVe = false;
+    VN.dangVe = false; anLup(); thoiGiu();
     S.map.getContainer().classList.remove("hv-dang-ve");
     setTimeout(() => { if (!S.ve && !S.sua) try { S.map.doubleClickZoom.enable(); } catch (_) { /* bản đồ giả lập */ } }, 350);
     $("hv-thanh").hidden = true;
@@ -260,17 +258,32 @@
     S.ve = { loai, pts: [], chuot: null };
     vaoCheDo();
     $("hv-thanh-tieu").textContent = loai === "vung" ? "⬠ Vẽ vùng" : "〰 Vẽ đường";
-    $("hv-thanh-goi").textContent = "Chạm / bấm để thêm đỉnh (tự bắt vào điểm kết quả, đỉnh hình khác) · bấm đúp" +
+    $("hv-thanh-goi").textContent = "Chạm / bấm để thêm đỉnh (tự bắt vào điểm kết quả, đỉnh hình khác, góc thửa)" + (S.re.matches ? "" : " · giữ ngón tay để hiện kính lúp") + " · bấm đúp" +
       (loai === "vung" ? ", chạm lại đỉnh đầu" : "") + " hoặc ✓ Xong để kết thúc · Esc: huỷ";
     $("hv-bo").textContent = "↶ Bỏ đỉnh cuối"; $("hv-huy").hidden = false; $("hv-xong").textContent = "✓ Xong";
+    if (!S.re.matches && !S.nhac) { S.nhac = true; S.h.toast("Giữ ngón tay trên bản đồ để hiện kính lúp, rê tới đúng điểm rồi nhấc tay"); }
     veTam();
   }
-  function themDinh(e) {
-    const v = S.ve, p = bat(e.lngLat, e.point), q = S.map.project(p);
-    if (v.loai === "vung" && v.pts.length >= 3 && kc(S.map.project(v.pts[0]), e.point) < BAT_PX) { xongVe(); return; }
-    if (v.pts.length && kc(S.map.project(v.pts[v.pts.length - 1]), q) < 4) return;   // lần chạm thứ 2 của cú bấm đúp
+  function themDinh(ll) {
+    const v = S.ve, opt = optBat(), ung = K().ungVien(ll, opt), p = viTri(ung[0], ll);
+    if (dongDuoc() && trung(ung[0], v.pts[0])) { setTimeout(() => { if (S.ve === v) xongVe(); }, 0); return; }   // đợi các module khác xử lý xong cú chạm này (còn VN.dangVe) để không mở ô thông tin
+    if (v.pts.length && kc(S.map.project(v.pts[v.pts.length - 1]), S.map.project(p)) < 4) return;   // lần chạm thứ 2 của cú bấm đúp
     v.pts.push(p); veTam();
+    K().hoi(ll, ung, { ...opt, tuDo: true }, (u) => {                        // nhiều điểm sát nhau: chọn lại đỉnh vừa đặt
+      const i = S.ve === v ? v.pts.indexOf(p) : -1; if (i < 0) return;
+      if (dongDuoc() && i > 2 && trung(u, v.pts[0])) { v.pts.splice(i, 1); xongVe(); return; }
+      v.pts[i] = viTri(u, ll); v.chuot = null; veTam();
+    });
   }
+  // đang trỏ ở ll: nét vẽ thử bắt vào điểm gần nhất; luon = hiện kính lúp cả khi chưa có điểm nào trong tầm (giữ ngón tay)
+  function troToi(ll, luon) {
+    const opt = optBat(), ung = K().ungVien(ll, opt);
+    S.ve.chuot = viTri(ung[0], ll);
+    if (!S.hen) S.hen = requestAnimationFrame(() => { S.hen = 0; veTam(); });
+    if (K().dangHoi()) return;
+    if (luon || (ung.length && S.re.matches)) K().hien(ll, opt, ung); else anLup();
+  }
+  function thoiGiu() { if (S.cho) clearTimeout(S.cho.hen); S.cho = null; if (S.giu) { S.giu = false; S.map.dragPan.enable(); } }
   function huyVe() { S.ve = null; raCheDo(); }
   function xongVe() {
     const v = S.ve; if (!v) return;
@@ -297,9 +310,20 @@
     $("hv-bo").disabled = !S.sua.undo.length;
   }
   function ghiUndo() { const h = tim(S.sua.id); S.sua.undo.push(JSON.stringify(h.pts)); if (S.sua.undo.length > 100) S.sua.undo.shift(); }
+  // đang kéo đỉnh i: hình bắt thử vào điểm gần nhất, kính lúp theo ngón tay; thả: chốt, nhiều điểm sát nhau thì cho chọn lại
+  function keoToi(h, i, ll) {
+    const opt = optBat(h.id), ung = K().ungVien(ll, opt);
+    h.pts[i] = viTri(ung[0], ll); veLai(true); doSua(); K().hien(ll, opt, ung);
+  }
+  function thaTai(h, i, ll) {
+    const opt = optBat(h.id), ung = K().ungVien(ll, opt), tron = (p) => [+p[0].toFixed(9), +p[1].toFixed(9)];
+    const dat = (k, p) => { h.pts[k] = p; luu(); veLai(); dungMoc(); }, p = tron(viTri(ung[0], ll));
+    dat(i, p);
+    K().hoi(ll, ung, { ...opt, tuDo: true }, (u) => { const k = S.sua && S.sua.id === h.id ? h.pts.indexOf(p) : -1; if (k >= 0) dat(k, tron(viTri(u, ll))); });
+  }
   function dungMoc() {
     const s = S.sua; if (!s) return;
-    for (const m of s.mk) m.remove();
+    anLup(); for (const m of s.mk) m.remove();
     s.mk = [];
     const h = tim(s.id); if (!h) return;
     const n = h.pts.length, kin = h.loai === "vung";
@@ -307,12 +331,9 @@
       const el = document.createElement("div");
       el.className = "hv-dinh"; el.style.borderColor = h.mau; el.title = "Kéo để di chuyển · bấm đúp để xoá đỉnh";
       const m = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(p).addTo(S.map);
-      m.on("dragstart", ghiUndo);
-      m.on("drag", () => { const ll = m.getLngLat(); h.pts[i] = [ll.lng, ll.lat]; veLai(true); doSua(); });
-      m.on("dragend", () => {
-        const ll = m.getLngLat(), b = bat(ll, S.map.project([ll.lng, ll.lat]), h.id);
-        h.pts[i] = [+b[0].toFixed(9), +b[1].toFixed(9)]; luu(); veLai(); dungMoc(); doSua();
-      });
+      m.on("dragstart", () => { anLup(); ghiUndo(); });
+      m.on("drag", () => keoToi(h, i, m.getLngLat()));
+      m.on("dragend", () => thaTai(h, i, m.getLngLat()));
       el.addEventListener("dblclick", (ev) => { ev.preventDefault(); ev.stopPropagation(); xoaDinh(i); });
       s.mk.push(m);
     });
@@ -320,12 +341,9 @@
       const a = h.pts[i], b = h.pts[(i + 1) % n], el = document.createElement("div");
       el.className = "hv-giua"; el.style.borderColor = h.mau; el.title = "Kéo để thêm đỉnh";
       const m = new maplibregl.Marker({ element: el, draggable: true }).setLngLat([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]).addTo(S.map);
-      m.on("dragstart", () => { ghiUndo(); const ll = m.getLngLat(); h.pts.splice(i + 1, 0, [ll.lng, ll.lat]); });
-      m.on("drag", () => { const ll = m.getLngLat(); h.pts[i + 1] = [ll.lng, ll.lat]; veLai(true); doSua(); });
-      m.on("dragend", () => {
-        const ll = m.getLngLat(), c = bat(ll, S.map.project([ll.lng, ll.lat]), h.id);
-        h.pts[i + 1] = [+c[0].toFixed(9), +c[1].toFixed(9)]; luu(); veLai(); dungMoc(); doSua();
-      });
+      m.on("dragstart", () => { anLup(); ghiUndo(); const ll = m.getLngLat(); h.pts.splice(i + 1, 0, [ll.lng, ll.lat]); });
+      m.on("drag", () => keoToi(h, i + 1, m.getLngLat()));
+      m.on("dragend", () => thaTai(h, i + 1, m.getLngLat()));
       s.mk.push(m);
     }
     doSua();
@@ -343,6 +361,7 @@
     S.sua = null; raCheDo(); veLai();
   }
   function nutBo() {
+    anLup();
     if (S.ve) { S.ve.pts.pop(); veTam(); return; }
     if (S.sua && S.sua.undo.length) { const h = tim(S.sua.id); h.pts = JSON.parse(S.sua.undo.pop()); luu(); veLai(); dungMoc(); }
   }
@@ -463,13 +482,27 @@
     $("hv-vung").addEventListener("click", () => batDau("vung"));
     $("hv-duong").addEventListener("click", () => batDau("duong"));
 
-    map.on("click", (e) => { if (S.ve) themDinh(e); });
+    map.on("click", (e) => { if (S.ve && Date.now() - S.nha > 500) themDinh(e.lngLat); });
     map.on("dblclick", (e) => { if (S.ve) { if (e.preventDefault) e.preventDefault(); xongVe(); } });
-    map.on("mousemove", (e) => {
-      if (!S.ve) return;
-      S.ve.chuot = bat(e.lngLat, e.point);
-      if (!S.hen) S.hen = requestAnimationFrame(() => { S.hen = 0; veTam(); });
+    map.on("mousemove", (e) => { if (S.ve && !S.giu && Date.now() - S.nha > 500) troToi(e.lngLat); });
+    map.on("mouseout", () => { if (S.ve && !K().dangHoi()) anLup(); });
+    map.on("movestart", () => { if (S.ve || S.sua) anLup(); });
+    // màn hình cảm ứng: giữ ngón tay 0,35 s → kính lúp, rê tới đúng điểm, nhấc tay là đặt đỉnh (chạm nhanh vẫn đặt đỉnh như cũ)
+    map.on("touchstart", (e) => {
+      thoiGiu(); if (!S.ve || e.points.length !== 1) return;
+      const g = S.cho = { p: e.point, ll: e.lngLat };
+      g.hen = setTimeout(() => { if (!S.ve || S.cho !== g) return; S.giu = true; map.dragPan.disable(); if (navigator.vibrate) navigator.vibrate(15); anLup(); troToi(g.ll, true); }, 350);
     });
+    map.on("touchmove", (e) => {
+      if (!S.cho) return;
+      if (e.points.length !== 1 || (!S.giu && kc(e.point, S.cho.p) > 8)) { thoiGiu(); return; }
+      S.cho.ll = e.lngLat; if (S.giu) troToi(e.lngLat, true);
+    });
+    map.on("touchend", () => {
+      const g = S.cho, giu = S.giu; thoiGiu();
+      if (giu && S.ve) { S.nha = Date.now(); S.ve.chuot = null; anLup(); themDinh(g.ll); }
+    });
+    map.on("touchcancel", () => { const giu = S.giu; thoiGiu(); if (giu && S.ve) { S.ve.chuot = null; anLup(); veTam(); } });
     // chuột phải vào hình → hộp thuộc tính
     const moTuBanDo = (e) => { if (S.ve || S.sua) return; const f = e.features && e.features[0]; if (f) moDlg(+f.properties.id, false); };
     map.on("contextmenu", "hv-line", moTuBanDo);
