@@ -609,6 +609,16 @@ tbody tr:hover { background: var(--accent-soft); }
 .hb-ct summary { cursor: pointer; color: var(--muted); }
 .hb-ct > div, .hb-ct > label, .hb-ct > small { display: block; margin-top: 4px; }
 .hb-chon select { font: inherit; font-size: 12px; width: 100%; margin-top: 2px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--input); color: var(--text); }
+.ht-dg { display: flex; gap: 6px; margin-top: 3px; font-size: 12.5px; line-height: 1.4; }
+.ht-dg > span:first-child { flex: none; width: 1.3em; text-align: center; }
+.ht-dg > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.ht-muc { border-top: 1px solid #e3e6ea; margin-top: 4px; font-size: 12px; }
+.ht-dg + .ht-muc, .ht-dg + .ht-khong { margin-top: 6px; }
+.ht-muc summary { cursor: pointer; padding: 4px 0; font-weight: 600; }
+.ht-muc summary small { font-weight: 400; color: #5d6470; }
+.ht-muc table { margin: 0 0 4px; }
+.ht-khong { border-top: 1px solid #e3e6ea; margin-top: 4px; padding: 4px 0; font-size: 12px; }
+.hb-bang { border-top: 1px dashed var(--line, #ddd); padding-top: 4px; }
 .ht-pop th.hb-dau { padding-top: 8px; color: #16181d; border-top: 1px solid #e3e6ea; }
 /* Trợ lý hồ sơ (trolyhoso.js): khối tên chủ đầu ô thông tin thửa (hình thửa và chấm Google Sheets) */
 .td-pop th.tl-dau { padding-top: 6px; color: #0b5394; border-top: 1px solid #e3e6ea; }
@@ -624,7 +634,8 @@ tbody tr:hover { background: var(--accent-soft); }
 .gd-canh[hidden] { display: none; }
 .ht-pop table { width: 100%; table-layout: fixed; }
 .ht-pop th { width: 42%; white-space: normal; }
-.ht-pop td { text-align: left; overflow-wrap: anywhere; }
+.ht-pop td { text-align: left; overflow-wrap: anywhere; white-space: normal; }
+.ht-pop .ht-muc th, .ht-pop .ht-muc td { padding-top: 1px; padding-bottom: 1px; }
 .ht-mo { font: inherit; font-weight: 600; border: 0; background: none; color: #b30000; text-decoration: underline; cursor: pointer; padding: 0; }
 /* Vẽ vùng, đường như Google Earth Pro (hinhve.js) */
 .hv-them { margin-top: 8px; }
@@ -682,7 +693,7 @@ tbody tr:hover { background: var(--accent-soft); }
 @media (min-width: 821px) {
   /* luôn thấy ở đầu cột trái dù đang cuộn xuống dưới */
   .tt-vung { position: sticky; top: 0; z-index: 4; margin: -4px -16px 0; padding: 4px 16px 6px; background: var(--panel);
-    max-height: 62vh; overflow-y: auto; box-shadow: 0 -18px 0 0 var(--panel), 0 6px 8px -8px rgba(0,0,0,.45); }   /* bóng trên: che dải đệm 16 px của cột */
+    max-height: 50vh; overflow-y: auto; box-shadow: 0 -18px 0 0 var(--panel), 0 6px 8px -8px rgba(0,0,0,.45); }   /* bóng trên: che dải đệm 16 px của cột */
 }
 .tt-the { padding: 8px 10px 10px; gap: 6px; }
 .tt-the[hidden] { display: none; }

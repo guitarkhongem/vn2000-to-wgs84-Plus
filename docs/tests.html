@@ -28,8 +28,8 @@
 <script src="js/diahinh3d.js?v=2026.12.16q"></script>
 <script src="js/anhbay.js?v=2026.12.16q"></script>
 <script src="js/goianh.js?v=2026.12.12b"></script>
-<script src="js/bangtinh.js?v=2026.12.12b"></script>
-<script src="js/hinhthua.js?v=2026.12.12b"></script>
+<script src="js/bangtinh.js?v=2026.12.24b"></script>
+<script src="js/hinhthua.js?v=2026.12.24b"></script>
 <script src="js/trolyhoso.js?v=2026.12.12b"></script>
 <script src="js/mocdo.js?v=2026.12.12b"></script>
 <script src="js/lotrinh.js?v=2026.12.12b"></script>
@@ -357,6 +357,21 @@ testAsync("Bảng Excel: đọc .xlsx (ZIP nén / không nén, tiền tố x:, c
   eq(VN.htBangGop([{ tep: "a.csv", bang: VN.htBangNhanDien(csv[0]) }]).k, { to: 0, thua: 1, nhom: 2, xa: -1, stt: -1 }, "CSV (dấu ;)");
   let loi = ""; try { await VN.docBangTinh(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]).buffer, "cu.xls"); } catch (e) { loi = e.message; }
   eq(/xlsx/.test(loi), true, "tệp .xls cũ → báo lưu thành .xlsx");
+});
+testAsync("Excel nhóm 1 xuất từ VBDLIS: CSV UTF-16 cột tab, xã ghi bằng mã, cột Phân loại trống; dùng song song bảng phân loại", async () => {
+  const txt = "\ufeffMã xã\tTên xã\tSố thửa\tSố tờ\tThửa đất ID\tPhân loại\tNgày phân loại\tSố phát hành GCN\tChủ sử dụng\tTờ (trong GCN)\tThửa (trong GCN)\r\n" +
+    '99999\tXã Thử (cũ)\t7\t46\t111\t\t01/01/2026\tAA 000001\t"Nguyễn Văn Thử | Trần Thị Mẫu"\t1\t2\r\n';
+  const u = new Uint8Array(txt.length * 2); for (let i = 0; i < txt.length; i++) { u[2 * i] = txt.charCodeAt(i) & 255; u[2 * i + 1] = txt.charCodeAt(i) >> 8; }
+  const tr = await VN.docBangTinh(u.buffer, "Thửa đất nhóm 1_xã Thử_99999.csv");
+  const nd = VN.htBangNhanDien(tr[0]);
+  eq([nd.k.to, nd.k.thua, VN.htBangLoai(nd.cot)], [3, 2, "n1"], "nhận Số tờ, Số thửa (không nhầm Thửa đất ID, Tờ trong GCN) và kiểu bảng nhóm 1");
+  const b = VN.htBangGop([{ tep: "a.csv", bang: VN.htBangThemNhom(nd, "Thửa đất nhóm 1_xã Thử_99999.csv") }]);
+  eq([b.cot[b.k.nhom].ten, b.dong[0][b.k.nhom], b.dong[0][8]], ["Nhóm", "Nhóm 1", "Nguyễn Văn Thử | Trần Thị Mẫu"], "thêm cột Nhóm để tô màu, đọc đúng tiếng Việt");
+  const ht = [{ a: [46, 7], mx: "99999" }, { a: [46, 7], mx: "11111" }], cot = ["soHieuToBanDo", "soThuTuThua"], xa = [{ ma: "11111", ten: "Khác" }, { ma: "99999", ten: "Thử" }];
+  eq(VN.htBangGoiYXa(b, ht, cot, xa).map((x) => [x.ma, x.trungTen]), [["99999", true]], "gợi ý đúng xã theo mã xã");
+  eq(VN.htBangGhep(ht, cot, b, xa).nh, [1, 0], "chỉ ghép thửa cùng mã xã");
+  const kh = VN.htBangNhanDien(VN.docCsv("Xã,Tờ,Thửa,Thông tin chủ,Phân loại\nThử,46,7,A,Nhóm 2\n", "kh.csv")[0]);
+  eq([VN.htBangLoai(kh.cot), VN.htBangThemNhom(kh, "x") === kh], ["kh", true], "bảng phân loại ban đầu giữ nguyên");
 });
 test("Hình thửa: tên xã lấy từ nguồn, tìm “nhóm 2” theo cụm", () => {
   const dl = VN.htGiaiMa({ loai: "vn_hinhthua", nguon: "VBDLIS Desktop — lớp Thửa Đất xã Hướng Phùng (mã 19441), xuất ngày 29/11/2026", cot: ["soHieuToBanDo", "soThuTuThua", "phanLoai"],

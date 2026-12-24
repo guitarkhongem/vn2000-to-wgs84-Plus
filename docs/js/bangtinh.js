@@ -162,7 +162,11 @@
   }
 
   async function docBangTinh(buf, ten) {
-    if (/\.(csv|txt)$/i.test(ten || "")) return docCsv(new TextDecoder().decode(new Uint8Array(buf)), ten);
+    if (/\.(csv|txt)$/i.test(ten || "")) {
+      const u = new Uint8Array(buf);                       // danh sách thửa xuất từ VBDLIS là UTF-16 (BOM FF FE), cột cách nhau bằng tab
+      const ma = u[0] === 0xff && u[1] === 0xfe ? "utf-16le" : u[0] === 0xfe && u[1] === 0xff ? "utf-16be" : "utf-8";
+      return docCsv(new TextDecoder(ma).decode(u), ten);
+    }
     return docXlsx(buf);
   }
 
