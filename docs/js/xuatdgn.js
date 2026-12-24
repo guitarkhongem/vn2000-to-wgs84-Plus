@@ -490,12 +490,14 @@
       else diem.push({ t: "line", pts: [[p[0] - c, p[1]], [p[0] + c, p[1]]] }, { t: "line", pts: [[p[0], p[1] - c], [p[0], p[1] + c]] });
       if (o.ten && String(r.name ?? "").trim()) chu.push({ t: "text", text: String(r.name), h: co, anchor: "bottom-left", pts: [[p[0] + c * 1.2, p[1] + c * 1.2]] });
     });
-    if (o.noi && P.length >= 2) {
-      ranh.push({ t: "line", closed: P.length >= 3, pts: P });
+    // vong: { rows, kin } — ranh nối theo view / fence / Modify element (noidiem.js); không có → nối mọi điểm theo thứ tự rows
+    const V = o.vong ? o.vong.rows.map((r) => [Number(r.y), Number(r.x)]) : P, kin = V.length >= 3 && (!o.vong || o.vong.kin);
+    if (o.noi && V.length >= 2) {
+      ranh.push({ t: "line", closed: kin, pts: V });
       if (o.canh) {
-        const n = P.length === 2 ? 1 : P.length;
+        const n = kin ? V.length : V.length - 1;
         for (let i = 0; i < n; i++) {
-          const p = P[i], q = P[(i + 1) % P.length], dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy);
+          const p = V[i], q = V[(i + 1) % V.length], dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy);
           if (!(d > 0)) continue;
           let goc = (Math.atan2(dy, dx) * 180) / Math.PI;                       // chữ luôn đọc xuôi (không lộn ngược)
           if (goc > 90) goc -= 180; else if (goc <= -90) goc += 180;
@@ -568,7 +570,7 @@
       `<label class="dgn-hang"><input type="checkbox" id="dgn-ten" ${nho.ten === false ? "" : "checked"}><span class="dgn-ten">Tên điểm, chữ cao ` +
         `<input id="dgn-co" type="number" min="0.1" max="50" step="0.1" value="${coChu}"> m</span>${sel("dgn-lv-chu", lvMd("lvChu", /^text$|ch[uữ]|t[eê]n/i, 2))}</label>` +
       `<label class="dgn-hang"><input type="checkbox" id="dgn-noi" ${k.noi && so >= 2 ? "checked" : ""} ${so >= 2 ? "" : "disabled"}><span class="dgn-ten">Nối thành ranh thửa ` +
-        `<small class="muted">(theo thứ tự tên điểm, như trên bản đồ)</small></span>${sel("dgn-lv-ranh", lvMd("lvRanh", /ranh|th[uử]a|bound/i, 3))}</label>` +
+        `<small class="muted">(${k.vong ? `${k.vong.rows.length} đỉnh đang nối` : "theo thứ tự tên điểm"}, như trên bản đồ)</small></span>${sel("dgn-lv-ranh", lvMd("lvRanh", /ranh|th[uử]a|bound/i, 3))}</label>` +
       `<label class="dgn-hang"><input type="checkbox" id="dgn-canh" ${k.noi && k.canh && so >= 2 ? "checked" : ""} ${so >= 2 ? "" : "disabled"}><span class="dgn-ten">Ghi chiều dài cạnh ` +
         `<small class="muted">(m, tính trên mặt phẳng VN-2000)</small></span>${sel("dgn-lv-canh", lvMd("lvCanh", /^text$|ch[uữ]|c[aạ]nh/i, 2))}</label>`;
   }
@@ -596,7 +598,7 @@
   }
   function chonKq() {
     const v = (id) => { const x = $(id); return x ? Number(x.value) : 0; };
-    const o = { kyHieu: $("dgn-kh").value, ten: $("dgn-ten").checked, co: Number($("dgn-co").value) || 1.5, noi: $("dgn-noi").checked,
+    const o = { vong: T.kq.vong, kyHieu: $("dgn-kh").value, ten: $("dgn-ten").checked, co: Number($("dgn-co").value) || 1.5, noi: $("dgn-noi").checked,
       canh: $("dgn-noi").checked && $("dgn-canh").checked, lvDiem: v("dgn-lv-diem"), lvChu: v("dgn-lv-chu"), lvRanh: v("dgn-lv-ranh"), lvCanh: v("dgn-lv-canh") };
     kqGhi({ kyHieu: o.kyHieu, ten: o.ten, co: o.co, lvDiem: o.lvDiem, lvChu: o.lvChu, lvRanh: o.lvRanh, lvCanh: o.lvCanh });
     return o;

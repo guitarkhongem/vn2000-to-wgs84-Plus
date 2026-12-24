@@ -246,7 +246,14 @@
       b.classList.toggle("hv-bat", on); b.setAttribute("aria-pressed", on ? "true" : "false");
     });
   }
+  const banViec = () => { const b = VN.dangVe && !S.ve && !S.sua; if (b) S.h.toast("Đang đặt fence / Modify element ở mục Kết quả. Xong việc đó trước"); return b; };
+  // thêm hình từ module khác (noidiem.js: lưu ranh nối)
+  function them(o) {
+    const h = { id: ++S.seq, mota: "", ...MD[o.loai], ...o, pts: o.pts.map((p) => [+(+p[0]).toFixed(9), +(+p[1]).toFixed(9)]), luc: Date.now() };
+    S.ds.push(h); luu(); veLai(); return h.id;
+  }
   function batDau(loai) {
+    if (banViec()) return;
     if (VN.dangGhim) { S.h.toast("Đang đặt vị trí thửa mới — chốt hoặc huỷ trước"); return; }
     if (S.sua) xongSua();
     if (S.ve) { const cu = S.ve.loai; huyVe(); if (cu === loai) return; }   // bấm lại nút đang bật → thoát
@@ -274,7 +281,7 @@
     S.ds.push(h); S.ve = null; raCheDo(); luu(); veLai(); moDlg(h.id, true);
   }
   function batDauSua(id) {
-    const h = tim(id); if (!h) return;
+    const h = tim(id); if (!h || banViec()) return;
     if (S.ve) huyVe(); if (S.sua) xongSua();
     if (h.an) h.an = false;
     S.sua = { id, goc: JSON.stringify(h.pts), undo: [], mk: [] };
@@ -513,5 +520,5 @@
 
     veLai();
   }
-  Object.assign(VN, { hinhVeInit: init, hinhVeDs: () => S.ds, hinhVeBatDau: (loai) => batDau(loai || "vung") });
+  Object.assign(VN, { hinhVeInit: init, hinhVeDs: () => S.ds, hinhVeThem: them, hinhVeBatDau: (loai) => batDau(loai || "vung") });
 })(typeof window !== "undefined" ? window : globalThis);

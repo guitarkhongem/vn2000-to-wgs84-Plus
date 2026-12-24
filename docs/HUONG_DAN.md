@@ -128,6 +128,23 @@ Bảng **Kết quả** có đủ hai hệ cho mỗi điểm: Tên, X, Y, Vĩ đ�
 
 - **Nối điểm:** vẽ ranh thửa màu xanh. Thứ tự nối **theo số trong tên điểm** (1 → 2 → 3 … → 1), không
   theo thứ tự dòng nhập — hãy đặt tên các góc theo thứ tự đi vòng quanh thửa.
+- **Chọn phạm vi nối** (hàng nút dưới ô *Nối điểm*; bấm là tự bật Nối điểm):
+  - **Tất cả:** mọi điểm trong bảng Kết quả.
+  - **Theo view:** chỉ nối các điểm đang nằm trong khung bản đồ. Kéo, phóng bản đồ thì tự nối lại; tick **Giữ ranh khi kéo bản đồ** để
+    giữ nguyên ranh vừa nối.
+  - **▭ Fence:** bấm hai góc trên bản đồ, các điểm trong khung chữ nhật được nối. **⬠ Fence đa giác:** bấm từng đỉnh, bấm đúp để kết thúc.
+- **Thứ tự nối:** *Theo tên điểm* (mặc định) hoặc *Điểm gần nhất* — ứng dụng tự tìm vòng nối ngắn, không cắt nhau, dùng khi tên điểm
+  không theo thứ tự đi vòng (tối đa 500 điểm). Bỏ tick **Khép kín** để nối thành đường hở. Khi nối theo view, fence hoặc điểm gần nhất,
+  hai điểm đo cách nhau ≤ 5 cm chỉ lấy một. Ranh tự cắt thì ứng dụng cảnh báo vì diện tích khi đó không đúng.
+- **✎ Modify element:** sửa ranh vừa nối ngay trên bản đồ:
+  - kéo một đỉnh sang chỗ khác (tự bắt vào điểm đo trong 12 điểm ảnh);
+  - kéo chấm nhỏ giữa cạnh để thêm đỉnh; chạm một điểm đo chưa nối để đưa nó vào ranh;
+  - bấm đúp vào đỉnh, hoặc chọn đỉnh rồi bấm **🗑 Bỏ đỉnh** (phím Delete), để bỏ;
+  - **↶ Hoàn tác** (Ctrl+Z), **Huỷ** (Esc), **✓ Xong** (Enter).
+
+  Chỉ ranh nối thay đổi, **toạ độ điểm đo trong bảng giữ nguyên**. Đỉnh đặt ngoài điểm đo là đỉnh tự do (M1, M2…). Diện tích, chiều dài
+  cạnh, khoảng cách theo tuyến, file DGN và My Maps theo ranh đã sửa. **Lưu thành hình vẽ** đưa ranh sang mục ✏️ Vẽ hình để giữ lại, xuất
+  KML / DXF / DGN. Chuyển đổi bộ toạ độ mới thì ranh đã sửa bị bỏ.
 - **Chiều dài cạnh:** hiện độ dài từng cạnh (m) trên bản đồ.
 - **Khoảng cách theo tuyến:** chọn *Từ điểm* và *đến điểm* → cộng các cạnh nối tiếp giữa hai điểm theo thứ tự tên điểm. Ví dụ 1 đến 10 =
   cạnh 1–2 + 2–3 + … + 9–10, không phải đường thẳng 1–10 và không tính cạnh khép vòng 10–1. Tuyến đang đo tô cam trên bản đồ; bên dưới có

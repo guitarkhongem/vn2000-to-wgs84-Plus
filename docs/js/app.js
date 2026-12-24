@@ -145,6 +145,7 @@
     state.lon0 = lon0;          // KTT của toạ độ VN-2000 trong bảng (nút xuất DGN ghi kèm)
     state.dirKq = state.dir;    // chiều đã chuyển của bảng Kết quả (Quản lý mốc: toạ độ gốc là VN-2000 hay WGS84)
     if (!state.rows.length) toast("Không có toạ độ hợp lệ");
+    if (VN.noiDiem) VN.noiDiem.datLai(state.rows);
     render(true);
   });
 
@@ -220,21 +221,34 @@
     const rs = rowsXuat(); if (!rs.length) return;
     if (!VN.xuatDgnKetQua) { toast("Trình duyệt chưa nạp được công cụ xuất DGN"); return; }
     VN.xuatDgnKetQua({ rows: rs.slice().sort((a, b) => VN.comparePointNames(a.name, b.name)), ten: tenFile("toado_vn2000", ".dgn", rs),
-      lon0: state.lon0, noi: joinBox.checked, canh: lengthsBox.checked });
+      lon0: state.lon0, noi: joinBox.checked, canh: lengthsBox.checked, vong: vongRieng() });
   });
 
   // ---------------- Thửa đất: nối điểm, cạnh, diện tích ----------------
   const joinBox = $("join"), lengthsBox = $("lengths");
   joinBox.checked = store.get("join", "1") === "1";
   lengthsBox.checked = store.get("lengths", "0") === "1";
-  joinBox.addEventListener("change", () => { store.set("join", joinBox.checked ? "1" : "0"); render(); });
+  joinBox.addEventListener("change", () => { store.set("join", joinBox.checked ? "1" : "0"); if (VN.noiDiem) VN.noiDiem.doiJoin(); render(); });
   lengthsBox.addEventListener("change", () => { store.set("lengths", lengthsBox.checked ? "1" : "0"); render(); });
+  // Ranh đang nối: { rows theo thứ tự nối, kin, rieng } — theo view / fence / đã sửa bằng Modify element (docs/js/noidiem.js)
+  let noi = { rows: [], kin: true, rieng: false };
+  const vongRieng = () => (joinBox.checked && noi.rieng ? noi : null);
   // Đưa lên Google My Maps: tải KML soạn cho My Maps + mở My Maps + hướng dẫn lấy đường liên kết (docs/js/mymaps.js)
-  if (VN.myMapsInit) VN.myMapsInit({ toast, store, getRows: rowsXuat, getLon0: () => state.lon0, getJoin: () => joinBox.checked, khung: () => khungBox.checked });
+  if (VN.myMapsInit) VN.myMapsInit({ toast, store, getRows: rowsXuat, getLon0: () => state.lon0, getJoin: () => joinBox.checked, getVong: vongRieng, khung: () => khungBox.checked });
 
   function renderArea(rows) {
     const box = $("area");
-    if (rows.length < 3 || !joinBox.checked) { box.hidden = true; return; }
+    if (rows.length < (noi.kin ? 3 : 2) || !joinBox.checked) { box.hidden = true; return; }
+    if (!noi.kin) {
+      let d = 0, p = 0;
+      for (let i = 1; i < rows.length; i++) {
+        d += VN.geodesicDistance(rows[i - 1].lat, rows[i - 1].lon, rows[i].lat, rows[i].lon);
+        p += Math.hypot(rows[i].x - rows[i - 1].x, rows[i].y - rows[i - 1].y);
+      }
+      box.hidden = false;
+      box.innerHTML = `<div>Chiều dài đường nối: <strong>${fmt(d, 2)} m</strong> <small>(mặt phẳng VN-2000: ${fmt(p, 2)} m · ${rows.length} điểm, không khép kín)</small></div>`;
+      return;
+    }
     const a1 = VN.shoelaceArea(rows.map((r) => [r.x, r.y]));
     const a2 = VN.geodesicArea(rows.map((r) => [r.lat, r.lon]));
     let perim = 0;
@@ -246,13 +260,13 @@
     box.innerHTML = `
       <div>Diện tích VN-2000: <strong>${fmt(a1, 1)} m²</strong> <small>(${fmt(a1 / 10000, 4)} ha)</small></div>
       <div>Diện tích WGS84: <strong>${fmt(a2, 1)} m²</strong> <small>(${fmt(a2 / 10000, 4)} ha)</small></div>
-      <div><small>Chu vi: ${fmt(perim, 2)} m · nối theo thứ tự tên điểm</small></div>`;
+      <div><small>Chu vi: ${fmt(perim, 2)} m · ${noi.rieng ? `${rows.length} đỉnh` : "nối theo thứ tự tên điểm"}</small></div>`;
   }
 
   // ---- Khoảng cách theo tuyến: chọn 2 điểm → cộng các cạnh nối tiếp theo thứ tự tên điểm
   const tuyenBox = $("tuyen"), TUYEN = { rows: [], tu: null, den: null, mk: null };
   tuyenBox.checked = store.get("tuyen", "0") === "1";
-  tuyenBox.addEventListener("change", () => { store.set("tuyen", tuyenBox.checked ? "1" : "0"); whenStyleReady(() => renderTuyen(sortedRows())); });
+  tuyenBox.addEventListener("change", () => { store.set("tuyen", tuyenBox.checked ? "1" : "0"); whenStyleReady(() => renderTuyen(joinBox.checked ? noi.rows : sortedRows())); });
   for (const [id, k] of [["tuyen-tu", "tu"], ["tuyen-den", "den"]]) {
     $(id).addEventListener("change", (e) => { TUYEN[k] = TUYEN.rows[+e.target.value].name; veTuyen(); });
   }
@@ -571,9 +585,7 @@
 
   function renderMap(fit) {
     state.markers.forEach((m) => m.remove());
-    state.edgeMarkers.forEach((m) => m.remove());
     state.markers = [];
-    state.edgeMarkers = [];
 
     const rows = sortedRows();
     for (const r of rows) {
@@ -585,20 +597,37 @@
       state.markers.push(mk);
     }
 
+    renderNoi();
+
+    if (fit && rows.length) {
+      const b = new maplibregl.LngLatBounds();
+      rows.forEach((r) => b.extend([r.lon, r.lat]));
+      map.fitBounds(b, { padding: 60, maxZoom: 19, duration: 600 });
+    }
+  }
+
+  // Ranh nối (vùng xanh), chiều dài cạnh, diện tích — vẽ lại riêng, không dựng lại dấu điểm. nhanh: đang kéo đỉnh, chỉ vẽ ranh
+  function renderNoi(nhanh) {
+    const tat = sortedRows();
+    noi = VN.noiDiem ? VN.noiDiem.lay(tat) : { rows: tat, kin: true, rieng: false };
+    const rows = noi.rows;
     const joined = joinBox.checked && rows.length >= 2;
     const ring = rows.map((r) => [r.lon, r.lat]);
     let geom = { type: "FeatureCollection", features: [] };
     if (joined) {
       const closed = ring.concat([ring[0]]);
-      geom.features.push(rows.length >= 3
+      geom.features.push(rows.length >= 3 && noi.kin
         ? { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [closed] } }
         : { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: ring } });
     }
     const src = map.getSource("parcel");
     if (src) src.setData(geom);
+    if (nhanh) return;
+    state.edgeMarkers.forEach((m) => m.remove());
+    state.edgeMarkers = [];
 
     if (joined && lengthsBox.checked) {
-      const n = rows.length === 2 ? 1 : rows.length;
+      const n = rows.length === 2 || !noi.kin ? rows.length - 1 : rows.length;
       for (let i = 0; i < n; i++) {
         const p = rows[i], q = rows[(i + 1) % rows.length];
         const d = VN.geodesicDistance(p.lat, p.lon, q.lat, q.lon);
@@ -611,13 +640,8 @@
     }
 
     renderArea(rows);
-    renderTuyen(rows);
-
-    if (fit && rows.length) {
-      const b = new maplibregl.LngLatBounds();
-      ring.forEach((c) => b.extend(c));
-      map.fitBounds(b, { padding: 60, maxZoom: 19, duration: 600 });
-    }
+    renderTuyen(joinBox.checked ? rows : tat);
+    if (VN.noiDiem) VN.noiDiem.veTt();
   }
 
   // Chạy fn ngay khi style bản đồ sẵn sàng (không đợi tải xong ảnh nền)
@@ -995,6 +1019,9 @@
     // Xuất các lớp đang mở (trừ ảnh trực giao) ra DGN MicroStation V8 theo file seed của người dùng (docs/js/xuatdgn.js)
     if (VN.xuatDgnInit) VN.xuatDgnInit({ escapeHtml, fmt, toast, getLon0 });
     // Vẽ vùng, đường như Google Earth Pro; xuất KML, DXF, DGN (docs/js/hinhve.js)
+    if (VN.noiDiem) VN.noiDiem.init(map, { escapeHtml, fmt, toast, store, getRows: () => state.rows, getLon0: () => state.lon0 ?? getLon0(),
+      join: () => joinBox.checked, batJoin: () => { if (!joinBox.checked) { joinBox.checked = true; store.set("join", "1"); } },
+      nay: () => noi, ve: () => renderNoi(), veNhanh: () => renderNoi(true) });
     if (VN.hinhVeInit) VN.hinhVeInit(map, { escapeHtml, fmt, toast, getLon0, getRows: () => state.rows });
     // Quản lý mốc: sổ mốc trên máy, ảnh hiện trạng, nhập / xuất theo kinh tuyến trục (docs/js/mocdo.js)
     if (VN.mocDoInit) VN.mocDoInit(map, { escapeHtml, fmt, toast, getLon0, store, viTri: () => geoPos,

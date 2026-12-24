@@ -27,11 +27,11 @@
     for (let i = 0; i < rows.length; i++) { const p = rows[i], q = rows[(i + 1) % rows.length]; cv += VN.geodesicDistance(p.lat, p.lon, q.lat, q.lon); }
     return { a1, a2, cv };
   }
-  // rows: [{name, x, y, h, lat, lon}] (đã theo thứ tự nối); opt: { ten, lon0, ranh }
+  // rows: [{name, x, y, h, lat, lon}] (đã theo thứ tự nối); opt: { ten, lon0, ranh, vong: { rows, kin } khi ranh nối theo view / fence / đã sửa }
   function mmKml(rows, opt) {
     const o = { ten: "Toạ độ VN-2000", lon0: null, ranh: true, ...opt };
     const he = coSo(o.lon0) ? `VN-2000, KTT ${kttChu(o.lon0)}, múi 3°` : "VN-2000";
-    const dt = o.ranh ? dienTich(rows) : null;
+    const R = o.vong ? o.vong.rows : rows, dt = o.ranh && (!o.vong || o.vong.kin) ? dienTich(R) : null;
     const du = (ds) => "      <ExtendedData>\n" + ds.filter(([, v]) => v !== "" && v != null)
       .map(([k, v]) => `        <Data name="${xmlEsc(k)}"><value>${xmlEsc(v)}</value></Data>`).join("\n") + "\n      </ExtendedData>";
     const out = ['<?xml version="1.0" encoding="UTF-8"?>', '<kml xmlns="http://www.opengis.net/kml/2.2">', "  <Document>",
@@ -40,12 +40,12 @@
       '    <Style id="ranh"><LineStyle><color>ff2f2fd3</color><width>3</width></LineStyle><PolyStyle><color>402f2fd3</color></PolyStyle></Style>',
       '    <Style id="diem"><IconStyle><color>ff2f2fd3</color><scale>0.9</scale><Icon><href>https://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle></Style>'];
     if (dt) {
-      const vong = rows.concat([rows[0]]).map((r) => `${r.lon.toFixed(9)},${r.lat.toFixed(9)},0`).join(" ");
+      const vong = R.concat([R[0]]).map((r) => `${r.lon.toFixed(9)},${r.lat.toFixed(9)},0`).join(" ");
       out.push("    <Placemark>", `      <name>${xmlEsc(`Ranh thửa — ${so(dt.a1, 1)} m²`)}</name>`,
-        `      <description>${xmlEsc(`Diện tích VN-2000: ${so(dt.a1, 1)} m² (${so(dt.a1 / 10000, 4)} ha). Diện tích WGS84: ${so(dt.a2, 1)} m². Chu vi: ${so(dt.cv, 2)} m. Nối ${rows.length} điểm theo thứ tự tên điểm.`)}</description>`,
+        `      <description>${xmlEsc(`Diện tích VN-2000: ${so(dt.a1, 1)} m² (${so(dt.a1 / 10000, 4)} ha). Diện tích WGS84: ${so(dt.a2, 1)} m². Chu vi: ${so(dt.cv, 2)} m. Nối ${R.length} điểm${o.vong ? "" : " theo thứ tự tên điểm"}.`)}</description>`,
         "      <styleUrl>#ranh</styleUrl>",
         du([["Diện tích VN-2000 (m²)", dt.a1.toFixed(1)], ["Diện tích (ha)", (dt.a1 / 10000).toFixed(4)], ["Diện tích WGS84 (m²)", dt.a2.toFixed(1)],
-          ["Chu vi (m)", dt.cv.toFixed(2)], ["Số đỉnh", rows.length], ["Thứ tự đỉnh", rows.map((r) => r.name).join(" → ")], ["Hệ toạ độ", he]]),
+          ["Chu vi (m)", dt.cv.toFixed(2)], ["Số đỉnh", R.length], ["Thứ tự đỉnh", R.map((r) => r.name).join(" → ")], ["Hệ toạ độ", he]]),
         `      <Polygon><tessellate>1</tessellate><outerBoundaryIs><LinearRing><coordinates>${vong}</coordinates></LinearRing></outerBoundaryIs></Polygon>`,
         "    </Placemark>");
     }
@@ -76,7 +76,7 @@
     const d = new Date(), p2 = (n) => String(n).padStart(2, "0");
     const ds = rowsDang.map((r) => String(r.name));
     $("mm-ten").value = `Toạ độ ${ds.length > 1 ? `${ds[0]}–${ds[ds.length - 1]}` : ds[0]} (${ds.length} điểm) ${p2(d.getDate())}-${p2(d.getMonth() + 1)}-${d.getFullYear()}`;   // tên cũng là tên file → không dùng "/"
-    const coRanh = rowsDang.length >= 3;
+    const v = H.getVong && H.getVong(), coRanh = v ? v.kin && v.rows.length >= 3 : rowsDang.length >= 3;
     $("mm-ranh").checked = coRanh && H.getJoin(); $("mm-ranh").disabled = !coRanh;
     $("mm-so").textContent = `${rowsDang.length} điểm` + (H.khung() ? " (trong khung bản đồ)" : "");
     $("mm-canh").innerHTML = (rowsDang.length > MAX_MY_MAPS ? `⚠ My Maps nhận tối đa ${MAX_MY_MAPS.toLocaleString("vi-VN")} đối tượng mỗi lớp — tick “Chỉ xuất điểm trong khung bản đồ” để chia nhỏ.<br>` : "") +
@@ -88,7 +88,7 @@
   }
   function taiKml() {
     const ten = $("mm-ten").value.trim() || "Toạ độ VN-2000";
-    VN.download(sach(ten) + ".kml", mmKml(rowsDang, { ten, lon0: H.getLon0(), ranh: $("mm-ranh").checked }), "application/vnd.google-earth.kml+xml");
+    VN.download(sach(ten) + ".kml", mmKml(rowsDang, { ten, lon0: H.getLon0(), ranh: $("mm-ranh").checked, vong: H.getVong && H.getVong() }), "application/vnd.google-earth.kml+xml");
     $("mm-b1").classList.add("mm-xong");
     H.toast("Đã tải file KML — bước 2: mở Google My Maps");
   }

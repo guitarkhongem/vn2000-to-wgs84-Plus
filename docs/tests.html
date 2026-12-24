@@ -18,8 +18,8 @@
 <script src="js/giadat-tinh.js?v=2026.12.22c"></script>
 <script src="js/giadat.js?v=2026.12.23b"></script>
 <script src="js/lopfile.js?v=2026.12.17d"></script>
-<script src="js/xuatdgn.js?v=2026.12.16h"></script>
-<script src="js/hinhve.js?v=2026.12.16q"></script>
+<script src="js/xuatdgn.js?v=2026.12.24a"></script>
+<script src="js/hinhve.js?v=2026.12.24a"></script>
 <script src="js/chupanh.js?v=2026.12.12b"></script>
 <script src="js/ocrtoado.js?v=2026.12.16a"></script>
 <script src="js/thongke.js?v=2026.12.12b"></script>
@@ -33,12 +33,13 @@
 <script src="js/trolyhoso.js?v=2026.12.12b"></script>
 <script src="js/mocdo.js?v=2026.12.12b"></script>
 <script src="js/lotrinh.js?v=2026.12.12b"></script>
-<script src="js/mymaps.js?v=2026.12.12b"></script>
+<script src="js/mymaps.js?v=2026.12.24a"></script>
 <script src="js/strava.js?v=2026.12.12b"></script>
 <script src="js/sosanhbase.js?v=2026.12.16e"></script>
 <script src="js/aplas.js?v=2026.12.17b"></script>
 <script src="js/binhdo.js?v=2026.12.17e"></script>
 <script src="js/tracdia.js?v=2026.12.17f"></script>
+<script src="js/noidiem.js?v=2026.12.24a"></script>
 <script src="js/gopdiem.js?v=2026.12.21a"></script>
 </head>
 <body>
@@ -468,6 +469,31 @@ test("Nhãn giá trên đường: chữ ngắn, vị trí giữa khúc nằm tro
   eq(VN.gdGiuaTrongKhung([[-10, -10], [-10, 200]], 200, 100), null, "ngoài khung");
   near(VN.gdGiuaTrongKhung([[10, 10], [50, 10], [50, 90]], 200, 100).y, 30, 1e-9, "giữa theo chiều dài đường gấp khúc");
   eq(VN.gdGiuaTrongKhung([[10, 10], [10, -50], [90, -50], [90, 80]], 200, 100).x, 90, "hai khúc trong khung → lấy khúc dài hơn");
+});
+test("Nối điểm theo view / fence: thứ tự điểm gần nhất, bỏ điểm trùng, tự cắt, vị trí chèn", () => {
+  const D = (ten, x, y) => ({ name: ten, x, y, lat: x, lon: y });
+  // 40 điểm trên vòng elip dẹt, tên xáo trộn → phải ra lại đúng vòng
+  const n = 40, vong = Array.from({ length: n }, (_, i) => { const t = 2 * Math.PI * i / n; return D(String((i * 17) % n + 1), 1840000 + 40 * Math.sin(t), 551000 + 120 * Math.cos(t)); });
+  const xao = vong.slice().sort((a, b) => a.name - b.name);
+  eq(VN.ndCatNhau(xao) > 10, true, "theo tên thì tự cắt");
+  const g = VN.ndThuTuGan(xao);
+  eq(g.length, n, "đủ điểm"); eq(g[0].name, "1", "bắt đầu từ tên nhỏ nhất"); eq(VN.ndCatNhau(g), 0, "không tự cắt");
+  near(VN.shoelaceArea(g.map((r) => [r.x, r.y])), VN.shoelaceArea(vong.map((r) => [r.x, r.y])), 1e-6, "đúng vòng ban đầu");
+  eq(VN.ndThuTuGan([D("3", 0, 20), D("1", 0, 0), D("2", 0, 10), D("4", 0, 31)], false).map((r) => r.name).join(""), "1234", "đường hở");
+  eq(VN.ndBoTrung([D("a", 0, 0), D("b", 0.03, 0.03), D("c", 0.049, 0.05), D("d", 5, 5)]).map((r) => r.name).join(""), "acd", "chỉ bỏ điểm cách ≤ 5 cm");
+  const v = [D("1", 0, 0), D("2", 0, 10), D("3", 10, 10), D("4", 10, 0)];
+  eq(VN.ndCatNhau(v), 0, "hình vuông"); eq(VN.ndCatNhau([v[0], v[2], v[1], v[3]]), 1, "hình nơ tự cắt 1 chỗ");
+  eq(VN.ndViTriChen(v, D("5", 11, 5)), 3, "chèn giữa 3 và 4"); eq(VN.ndViTriChen(v, D("5", 5, -1)), 4, "chèn ở cạnh khép vòng");
+  eq(VN.ndTrongFence(v, [[-1, -1], [11, -1], [11, 5], [-1, 5]]).map((r) => r.name).join(""), "12", "fence [kinh, vĩ]");
+});
+test("Xuất ranh đã sửa: DGN và My Maps dùng đúng đỉnh đang nối", () => {
+  const D = (ten, x, y) => ({ name: ten, x, y, h: 0, lat: 16.6 + (x - 1840000) / 110000, lon: 106.7 + (y - 551000) / 106000 });
+  const R = [D("1", 1840000, 551000), D("2", 1840000, 551010), D("3", 1840010, 551010), D("4", 1840010, 551000)], vong = { rows: R.slice(0, 3), kin: true };
+  const lop = (o) => VN.dgnKetQua(R, { noi: true, canh: true, ...o });
+  eq(lop({}).find((l) => l.ten === "Ranh thửa").ents[0].pts.length, 4, "mặc định nối cả 4 điểm");
+  eq(lop({ vong }).find((l) => l.ten === "Ranh thửa").ents[0].pts.length, 3, "theo fence: 3 đỉnh");
+  eq(lop({ vong: { ...vong, kin: false } }).find((l) => l.ten === "Chiều dài cạnh").ents.length, 2, "đường hở: 2 cạnh");
+  const k = VN.mmKml(R, { vong }); eq(/Ranh thửa — 50,0 m²/.test(k), true, "My Maps: diện tích tam giác"); eq((k.match(/<Point>/g) || []).length, 4, "vẫn đủ điểm đo");
 });
 test("Khoảng cách theo tuyến: cộng từng cạnh nối tiếp, không phải đường chim bay", () => {
   const xy = [[1842173.7, 546243.5], [1842131.17, 546252.31], [1842104.21, 546211.86], [1842151.63, 546197.68]];

@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.23c">
+<link rel="stylesheet" href="css/style.css?v=2026.12.24a">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
@@ -19,11 +19,12 @@
 <script src="js/giadat.js?v=2026.12.23b"></script>
 <script src="js/giadat-form.js?v=2026.12.23b"></script>
 <script src="js/lopfile.js?v=2026.12.17d"></script>
-<script src="js/xuatdgn.js?v=2026.12.16h"></script>
-<script src="js/hinhve.js?v=2026.12.16q"></script>
+<script src="js/xuatdgn.js?v=2026.12.24a"></script>
+<script src="js/noidiem.js?v=2026.12.24a"></script>
+<script src="js/hinhve.js?v=2026.12.24a"></script>
 <script src="js/mocdo.js?v=2026.12.12b"></script>
 <script src="js/lotrinh.js?v=2026.12.12b"></script>
-<script src="js/mymaps.js?v=2026.12.12b"></script>
+<script src="js/mymaps.js?v=2026.12.24a"></script>
 <script src="js/strava.js?v=2026.12.12b"></script>
 <script src="js/khungtrai.js?v=2026.12.16k"></script>
 <script src="js/anhbay.js?v=2026.12.16q"></script>
@@ -245,6 +246,27 @@
         <label class="toggle"><input type="checkbox" id="join"> Nối điểm</label>
         <label class="toggle"><input type="checkbox" id="lengths"> Chiều dài cạnh</label>
         <label class="toggle"><input type="checkbox" id="tuyen"> Khoảng cách theo tuyến</label>
+      </div>
+      <div class="nd-hop">
+        <div class="nd-che" role="group" aria-label="Phạm vi nối điểm">
+          <button type="button" data-nd="tat" aria-pressed="false">Tất cả</button>
+          <button type="button" data-nd="view" aria-pressed="false" title="Nối các điểm đang nằm trong khung bản đồ">Theo view</button>
+          <button type="button" data-nd="cn" aria-pressed="false" title="Bấm hai góc trên bản đồ">▭ Fence</button>
+          <button type="button" data-nd="dg" aria-pressed="false" title="Bấm từng đỉnh trên bản đồ">⬠ Fence đa giác</button>
+        </div>
+        <div id="nd-them" hidden>
+          <div class="nd-hang">
+            <label>Thứ tự <select id="nd-thu"><option value="ten">Theo tên điểm</option><option value="gan">Điểm gần nhất</option></select></label>
+            <label class="toggle"><input type="checkbox" id="nd-kin" checked> Khép kín</label>
+            <label class="toggle" id="nd-khoa-o"><input type="checkbox" id="nd-khoa"> Giữ ranh khi kéo bản đồ</label>
+          </div>
+          <div id="nd-tt" class="small" aria-live="polite"></div>
+          <div class="nd-hang">
+            <button type="button" class="btn small" id="nd-sua">✎ Modify element</button>
+            <button type="button" class="btn small" id="nd-luu">Lưu thành hình vẽ</button>
+            <button type="button" class="btn small ghost" id="nd-lai" hidden>↺ Nối lại từ đầu</button>
+          </div>
+        </div>
       </div>
       <div id="tuyen-hop" class="area tuyen-hop" hidden>
         <div class="tuyen-chon">
@@ -1001,6 +1023,17 @@
       <button type="button" class="btn small" id="gd-chi-ca">Cả tuyến</button>
       <button type="button" class="btn small primary" id="gd-chi-bo">Hiện tất cả</button>
     </div>
+    <div id="nd-thanh" class="hv-thanh" role="dialog" aria-label="Fence, Modify element" hidden>
+      <div class="hv-thanh-dau"><strong id="nd-thanh-tieu"></strong><small id="nd-thanh-goi"></small></div>
+      <div id="nd-thanh-do" class="hv-thanh-do"></div>
+      <div class="hv-thanh-nut">
+        <button type="button" id="nd-bo" class="btn small ghost">↶ Hoàn tác</button>
+        <button type="button" id="nd-xoa" class="btn small ghost">🗑 Bỏ đỉnh</button>
+        <span class="hv-gian"></span>
+        <button type="button" id="nd-huy" class="btn small ghost">Huỷ</button>
+        <button type="button" id="nd-xong" class="btn small primary">✓ Xong</button>
+      </div>
+    </div>
     <div id="hv-thanh" class="hv-thanh" role="dialog" aria-label="Vẽ hình trên bản đồ" hidden>
       <div class="hv-thanh-dau"><strong id="hv-thanh-tieu"></strong><small id="hv-thanh-goi"></small></div>
       <div id="hv-thanh-do" class="hv-thanh-do"></div>
@@ -1056,6 +1089,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.23c"></script>
+<script src="js/app.js?v=2026.12.24a"></script>
 </body>
 </html>
