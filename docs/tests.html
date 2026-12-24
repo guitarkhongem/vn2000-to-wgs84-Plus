@@ -30,7 +30,7 @@
 <script src="js/anhbay.js?v=2026.12.16q"></script>
 <script src="js/goianh.js?v=2026.12.12b"></script>
 <script src="js/bangtinh.js?v=2026.12.24b"></script>
-<script src="js/hinhthua.js?v=2026.12.24c"></script>
+<script src="js/hinhthua.js?v=2026.12.24g"></script>
 <script src="js/trolyhoso.js?v=2026.12.12b"></script>
 <script src="js/mocdo.js?v=2026.12.12b"></script>
 <script src="js/lotrinh.js?v=2026.12.12b"></script>
@@ -40,7 +40,7 @@
 <script src="js/aplas.js?v=2026.12.17b"></script>
 <script src="js/binhdo.js?v=2026.12.17e"></script>
 <script src="js/tracdia.js?v=2026.12.17f"></script>
-<script src="js/noidiem.js?v=2026.12.24d"></script>
+<script src="js/noidiem.js?v=2026.12.24g"></script>
 <script src="js/gopdiem.js?v=2026.12.21a"></script>
 </head>
 <body>
@@ -373,6 +373,13 @@ testAsync("Excel nhóm 1 xuất từ VBDLIS: CSV UTF-16 cột tab, xã ghi bằn
   eq(VN.htBangGhep(ht, cot, b, xa).nh, [1, 0], "chỉ ghép thửa cùng mã xã");
   const kh = VN.htBangNhanDien(VN.docCsv("Xã,Tờ,Thửa,Thông tin chủ,Phân loại\nThử,46,7,A,Nhóm 2\n", "kh.csv")[0]);
   eq([VN.htBangLoai(kh.cot), VN.htBangThemNhom(kh, "x") === kh], ["kh", true], "bảng phân loại ban đầu giữ nguyên");
+});
+test("Modify element: xếp điểm bắt được — gần nhất trước, ưu tiên điểm đo, bỏ góc thửa trùng chỗ", () => {
+  const o = (ten, x, goc) => ({ ten, x, y: 0, d: Math.abs(x), goc }), t = (ds) => VN.ndXepBat(ds).map((u) => u.ten).join(" ");
+  eq(t([o("xa", 13), o("b", 6), o("a", 2)]), "a b", "trong 12 px, gần trước");
+  eq(t([o("goc", 4, true), o("do", 6)]), "do goc", "hơn kém ≤ 3 px → điểm đo trước");
+  eq(t([o("goc", 1, true), o("do", 9)]), "goc do", "góc thửa gần hơn hẳn → góc thửa");
+  eq(t([o("goc", 5.1, true), o("do", 5)]), "do", "góc thửa trùng điểm đo → bỏ");
 });
 test("Giao diện: độ trong của bảng → độ đặc từng phần, ô nhập và tiêu đề luôn đủ đậm để đọc", () => {
   eq([VN.gdnKep(-5), VN.gdnKep("140"), VN.gdnKep("abc"), VN.gdnKep(35.4)], [0, 100, 0, 35], "kẹp 0–100");

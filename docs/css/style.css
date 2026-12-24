@@ -1381,3 +1381,18 @@ button.gt-sd, .gt-lk { cursor: pointer; } button.gt-sd:hover { background: var(-
   [data-trong] :is(.maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right) { bottom:var(--che-duoi,0px); }
 }
 .gdn-co { display:flex; align-items:center; gap:8px; font-size:13px; }
+
+/* Modify element: kính lúp bắt điểm (docs/js/noidiem.js) */
+.nd-lup { position: absolute; z-index: 5; display: flex; align-items: flex-start; gap: 6px; pointer-events: none; }
+.nd-lup-kinh { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 174px; }
+.nd-lup[hidden], .nd-lup-ds[hidden], .nd-bat[hidden], .nd-bat label[hidden] { display: none; }
+.nd-lup canvas { border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 12px rgba(0,0,0,.55); background: #222; }
+.nd-lup.co canvas { border-color: #ffd400; }
+.nd-lup-ten { max-width: 174px; padding: 3px 9px; border-radius: 10px; background: rgba(0,0,0,.8); color: #fff; font: 600 12px/1.3 system-ui, sans-serif; text-align: center; }
+.nd-lup-ds { pointer-events: auto; display: flex; flex-direction: column; gap: 4px; padding: 7px; border-radius: 10px; background: rgba(0,0,0,.85); color: #fff; font: 12px/1.3 system-ui, sans-serif; width: 172px; }
+.nd-lup-ds button { font: 600 13px/1.2 system-ui, sans-serif; text-align: left; padding: 7px 9px; border-radius: 6px; border: 1px solid #7a7a7a; background: #fff; color: #16181d; cursor: pointer; }
+.nd-lup-ds button[aria-pressed="true"] { background: #ffd400; border-color: #ffd400; }
+.nd-bat { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; margin: 4px 0; }
+.nd-bat label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+/* thanh tìm thửa luôn nền sáng: chữ trình duyệt tự điền không bị trắng trên xám khi giao diện tối */
+.td-thanh { color-scheme: light; }

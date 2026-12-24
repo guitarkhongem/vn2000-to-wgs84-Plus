@@ -144,7 +144,10 @@ Bảng **Kết quả** có đủ hai hệ cho mỗi điểm: Tên, X, Y, Vĩ đ�
   không theo thứ tự đi vòng (tối đa 500 điểm). Bỏ tick **Khép kín** để nối thành đường hở. Khi nối theo view, fence hoặc điểm gần nhất,
   hai điểm đo cách nhau ≤ 5 cm chỉ lấy một. Ranh tự cắt thì ứng dụng cảnh báo vì diện tích khi đó không đúng.
 - **✎ Modify element:** sửa ranh vừa nối ngay trên bản đồ:
-  - kéo một đỉnh sang chỗ khác (tự bắt vào điểm đo trong 12 điểm ảnh);
+  - kéo một đỉnh sang chỗ khác: tự bắt vào **điểm đo** (✛) hoặc **góc thửa** của hình thửa đang hiện (◻) trong 12 điểm ảnh;
+  - **🔍 Kính lúp:** khi kéo đỉnh hoặc rê chuột sát điểm đo, kính phóng to 5 lần chỗ đang trỏ, khoanh vàng điểm sẽ bắt, kèm tên và
+    khoảng cách. Vòng đứt nét là tầm bắt. Nếu có **nhiều điểm sát nhau**, thả tay ra kính vẫn ở lại cho chọn đúng điểm hoặc *Đặt tự do*.
+    Tắt / bật ô *Kính lúp*, *Bắt góc thửa* ngay trên thanh Modify element;
   - kéo chấm nhỏ giữa cạnh để thêm đỉnh; chạm một điểm đo chưa nối để đưa nó vào ranh;
   - bấm đúp vào đỉnh, hoặc chọn đỉnh rồi bấm **🗑 Bỏ đỉnh** (phím Delete), để bỏ;
   - **↶ Hoàn tác** (Ctrl+Z), **Huỷ** (Esc), **✓ Xong** (Enter).

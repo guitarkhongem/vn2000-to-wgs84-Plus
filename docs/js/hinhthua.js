@@ -1167,6 +1167,19 @@
     hinhThuaMo: (i) => moThua(i, true),
     hinhThuaDsXa: () => (H.dl ? H.dl.dsXa : []),
     hinhThuaMaXaTai: maXaTai,
+    // góc của các thửa ĐANG HIỆN trong khung [tây, nam, đông, bắc] → [{lon, lat, ten}] (noidiem.js bắt điểm); mỗi vị trí một lần
+    hinhThuaGoc: (w, s, e, n) => {
+      const co = new Map(); if (!H.dl || !H.hien || !H.map || H.map.getZoom() < 12) return [];
+      for (const t of H.dl.thua) {
+        const b = t.bb; if (b[0] > e || b[2] < w || b[1] > n || b[3] < s || !hienLoc(t) || (H.tm && H.an.has(t.nhH || 0))) continue;
+        for (const pg of t.g) for (const v of pg) for (const c of v) {
+          if (c[0] < w || c[0] > e || c[1] < s || c[1] > n) continue;
+          const k = c[0].toFixed(7) + "," + c[1].toFixed(7), o = co.get(k), so = `${gt(t, "soHieuToBanDo")}/${gt(t, "soThuTuThua")}`;
+          if (!o) co.set(k, { lon: c[0], lat: c[1], ds: [so] }); else if (!o.ds.includes(so)) o.ds.push(so);
+        }
+      }
+      return [...co.values()].map((o) => ({ lon: o.lon, lat: o.lat, ten: "Góc thửa " + o.ds.slice(0, 3).join(", ") + (o.ds.length > 3 ? "…" : "") }));
+    },
     hinhThuaTroLy: ganTroLy,
   });
 })(typeof window !== "undefined" ? window : globalThis);
