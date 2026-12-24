@@ -29,7 +29,7 @@
 <script src="js/anhbay.js?v=2026.12.16q"></script>
 <script src="js/goianh.js?v=2026.12.12b"></script>
 <script src="js/bangtinh.js?v=2026.12.24b"></script>
-<script src="js/hinhthua.js?v=2026.12.24b"></script>
+<script src="js/hinhthua.js?v=2026.12.24c"></script>
 <script src="js/trolyhoso.js?v=2026.12.12b"></script>
 <script src="js/mocdo.js?v=2026.12.12b"></script>
 <script src="js/lotrinh.js?v=2026.12.12b"></script>
@@ -372,6 +372,16 @@ testAsync("Excel nhóm 1 xuất từ VBDLIS: CSV UTF-16 cột tab, xã ghi bằn
   eq(VN.htBangGhep(ht, cot, b, xa).nh, [1, 0], "chỉ ghép thửa cùng mã xã");
   const kh = VN.htBangNhanDien(VN.docCsv("Xã,Tờ,Thửa,Thông tin chủ,Phân loại\nThử,46,7,A,Nhóm 2\n", "kh.csv")[0]);
   eq([VN.htBangLoai(kh.cot), VN.htBangThemNhom(kh, "x") === kh], ["kh", true], "bảng phân loại ban đầu giữ nguyên");
+});
+test("Bảng tổng 3 nhóm: nhận kiểu theo tên tệp / số xã, chú giải đủ 3 nhóm, thửa trùng lấy nhóm sau", () => {
+  const doc = (tep, xa) => VN.htBangGop([{ tep, bang: VN.htBangNhanDien(VN.docCsv("Xã,Tờ,Thửa,Thông tin chủ,Phân loại,Thông tin thiếu\n" + xa.map((x, i) => `${x},46,${7 + (i >> 1)},A,Nhóm ${i % 2 ? 3 : 1},\n`).join(""), tep)[0]) }]);
+  eq(VN.htBangLaTong(doc("Tong_7xa_PhanLoai_GOP.xlsx", ["Thử", "Thử"])), true, "tên tệp có Tổng / Gộp");
+  eq(VN.htBangLaTong(doc("KH515.xlsx", ["Thử", "Khác"])), false, "2 xã, tên thường → bảng phân loại");
+  eq(VN.htBangLaTong(doc("KH515.xlsx", ["Thử", "Khác", "Mẫu"])), true, "từ 3 xã → bảng tổng");
+  const ht = [{ a: [46, 7], mx: "1" }, { a: [46, 8], mx: "1" }], cot = ["soHieuToBanDo", "soThuTuThua"], xa = [{ ma: "1", ten: "Thử" }];
+  const b = { ...doc("Tong.xlsx", ["Thử", "Thử", "Thử"]), loai: "tong" }, g = VN.htBangGhep(ht, cot, b, xa);
+  eq([g.nh, g.toMau.nhom.map((n) => n.gt)], [[3, 1], ["Nhóm 1", "Nhóm 2", "Nhóm 3"]], "Nhóm 2 chưa có thửa vẫn có trong chú giải");
+  eq(VN.htBangGhep(ht, cot, { ...b, loai: "kh" }, xa).toMau.nhom.length, 2, "bảng phân loại giữ như cũ");
 });
 test("Hình thửa: tên xã lấy từ nguồn, tìm “nhóm 2” theo cụm", () => {
   const dl = VN.htGiaiMa({ loai: "vn_hinhthua", nguon: "VBDLIS Desktop — lớp Thửa Đất xã Hướng Phùng (mã 19441), xuất ngày 29/11/2026", cot: ["soHieuToBanDo", "soThuTuThua", "phanLoai"],

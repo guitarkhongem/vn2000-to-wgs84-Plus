@@ -149,8 +149,13 @@
     const s = String(v == null ? "" : v).trim(); if (!s) return null;
     return dsXa.find((x) => x.ten && tenXa(x.ten) === tenXa(s)) || (/^\d{5}$/.test(s) && dsXa.find((x) => String(x.ma) === s)) || null;
   }
-  // hai kiểu bảng dùng song song: "kh" = bảng phân loại ban đầu (KH 515), "n1" = danh sách thửa nhóm 1 xuất từ VBDLIS (có GCN, đăng ký)
+  // ba kiểu bảng dùng song song: "kh" = bảng phân loại ban đầu (KH 515), "n1" = danh sách thửa nhóm 1 xuất từ VBDLIS (có GCN, đăng ký),
+  // "tong" = bảng tổng gộp nhiều xã, đủ nhóm 1–2–3 (cùng mẫu cột KH 515 → phân biệt bằng laBangTong, người dùng đổi được trong hộp nhập)
   const loaiBang = (cot) => (cot.some((c) => /^(thua dat id|dang ky id|so phat hanh gcn)$/.test(chuan(c.ten))) ? "n1" : "kh");
+  // bảng mẫu KH 515 là bảng tổng khi tên tệp ghi "Tổng" / "gộp" / "3 nhóm", hoặc có từ 3 xã trở lên
+  const tenTong = (tep) => /(^| )(tong|gop|(3|ba) nhom)( |$)/.test(chuan(String(tep || "").replace(/[_\-.()]+/g, " ")));
+  const laBangTong = (b) => loaiBang(b.cot) === "kh" && ([].concat(b.tep || []).some(tenTong) || (b.k.xa >= 0 && new Set(b.dong.map((d) => d[b.k.xa]).filter(Boolean)).size >= 3));
+  const NHOM_DU = ["Nhóm 1", "Nhóm 2", "Nhóm 3"];
   // file nhóm 1 gốc để trống cột Phân loại → thêm cột Nhóm = "Nhóm N" theo tên tệp (mặc định 1) để tô màu
   function themNhom(bang, tep) {
     if (loaiBang(bang.cot) !== "n1") return bang;
@@ -334,6 +339,7 @@
     if (k.nhom >= 0 && b.cot[k.nhom]) {
       const s = new Set();
       for (const d of b.dong) if (d[k.nhom]) s.add(d[k.nhom]);
+      if (b.loai === "tong" && [...s].every((v) => /^nhom ?\d+$/.test(chuan(v)))) NHOM_DU.forEach((v) => s.add(v));   // chú giải luôn đủ 3 nhóm, màu cố định
       gtN = [...s].sort((x, y) => x.localeCompare(y, "vi", { numeric: true })).slice(0, MAU_NHOM.length);
       toMau = { cot: b.cot[k.nhom].chu, ten: b.cot[k.nhom].ten, nhom: gtN.map((gt, j) => ({ gt, mau: MAU_NHOM[j] })),
         khac: { ten: "Không có trong bảng Excel / ô trống", mau: "#9e9e9e" } };
@@ -354,21 +360,22 @@
   }
 
   Object.assign(VN, { htGiaiVong: giaiVong, htGiaiMa: giaiMa, htChuaDiem: chuaDiem, htChuaTatCa: chuaDiemTatCa, htTim: timThua,
-    htBangNhanDien: nhanDienBang, htBangGop: gopBang, htBangGoiYXa: goiYXa, htBangLocXa: locXa, htBangGhep: ghepBang, htBangLoai: loaiBang, htBangThemNhom: themNhom, htTenXa: tenXa, htGopFile: gopFile, htDocDs: docDs, htLocToThua: locToThua, htXaTaiDiem: xaTaiDiem });
+    htBangNhanDien: nhanDienBang, htBangGop: gopBang, htBangGoiYXa: goiYXa, htBangLocXa: locXa, htBangGhep: ghepBang, htBangLoai: loaiBang, htBangLaTong: laBangTong, htBangThemNhom: themNhom, htTenXa: tenXa, htGopFile: gopFile, htDocDs: docDs, htLocToThua: locToThua, htXaTaiDiem: xaTaiDiem });
 
   if (typeof document === "undefined") return;
 
   // ======================================================================= giao diện
   // dl: hình thửa; bang: bảng Excel đã nhập (một xã); gh: kết quả ghép; tm: cách tô màu đang dùng; cho: bảng vừa đọc, chờ chọn xã
   // anXa: mã các xã đang ẩn; ranh: hiện đường ranh + tên xã; nhanXa: nhãn tên xã trên bản đồ
-  const H = { map: null, h: null, dl: null, ten: "", luc: 0, hien: true, nhan: new Map(), popup: null, loc: null, an: new Set(), bang: { kh: null, n1: null }, gh: { kh: null, n1: null }, to: "", tm: null, cho: null, hangCho: [],
+  const H = { map: null, h: null, dl: null, ten: "", luc: 0, hien: true, nhan: new Map(), popup: null, loc: null, an: new Set(), bang: { kh: null, n1: null, tong: null }, gh: { kh: null, n1: null, tong: null }, to: "", tm: null, cho: null, hangCho: [],
     anXa: new Set(), ranh: true, nhanXa: new Map(), xaTheoMa: new Map(), lt: { to: [], th: [] } };
   try { H.an = new Set(JSON.parse(localStorage.getItem("vn_ht_an") || "[]")); } catch (_) { /* bỏ qua */ }
   try { H.anXa = new Set(JSON.parse(localStorage.getItem("vn_ht_anxa") || "[]")); H.ranh = localStorage.getItem("vn_ht_ranh") !== "0"; } catch (_) { /* bỏ qua */ }
   try { H.to = localStorage.getItem("vn_hb_to") || ""; } catch (_) { /* bỏ qua */ }
-  // hai bảng Excel: khoá IndexedDB, tên hiện trên giao diện
-  const LB = { kh: { khoa: "bang", ten: "Bảng phân loại" }, n1: { khoa: "bang_n1", ten: "Excel nhóm 1" } };
-  const cacBang = () => ["kh", "n1"].filter((l) => H.bang[l]);
+  // các bảng Excel: khoá IndexedDB, tên hiện trên giao diện; thứ tự = thứ tự ưu tiên tô màu và hiện trong ô thông tin
+  const LB = { tong: { khoa: "bang_tong", ten: "Bảng tổng 3 nhóm", icon: "📚" }, kh: { khoa: "bang", ten: "Bảng phân loại", icon: "📑" }, n1: { khoa: "bang_n1", ten: "Excel nhóm 1", icon: "📕" } };
+  const CAC_LOAI = Object.keys(LB);
+  const cacBang = () => CAC_LOAI.filter((l) => H.bang[l]);
   const $ = (id) => document.getElementById(id);
   const laQuanTri = () => { try { return localStorage.getItem("vn_tk_admin") === "1"; } catch (_) { return false; } };
   const so = () => (H.dl ? H.dl.thua.length : 0);
@@ -410,15 +417,15 @@
   // ghép bảng Excel (nếu có) vào hình thửa: nhóm tô màu, chuỗi tìm có thêm giá trị trong bảng
   function apGhep() {
     H.xaTheoMa = new Map(H.dl ? H.dl.dsXa.map((x) => [x.ma, x]) : []);
-    for (const l of ["kh", "n1"]) H.gh[l] = H.dl && H.bang[l] ? ghepBang(H.dl.thua, H.dl.cot, H.bang[l], H.dl.dsXa) : null;
-    const coTo = (l) => H.gh[l] && H.gh[l].toMau;                       // bảng dùng để tô: người dùng chọn, không thì bảng phân loại trước
-    H.toNay = H.to === "tat" ? "" : coTo(H.to) ? H.to : ["kh", "n1"].find(coTo) || "";
+    for (const l of CAC_LOAI) H.gh[l] = H.dl && H.bang[l] ? ghepBang(H.dl.thua, H.dl.cot, H.bang[l], H.dl.dsXa) : null;
+    const coTo = (l) => H.gh[l] && H.gh[l].toMau;                       // bảng dùng để tô: người dùng chọn, không thì bảng tổng → bảng phân loại → nhóm 1
+    H.toNay = H.to === "tat" ? "" : coTo(H.to) ? H.to : CAC_LOAI.find(coTo) || "";
     H.tm0 = (H.toNay && H.gh[H.toNay].toMau) || (H.dl && H.dl.toMau) || null;   // màu gốc (file / bảng)
     H.tm = apMau(H.tm0);                                               // + màu, độ đậm người dùng chỉnh
     if (!H.dl) return;
     // cột đưa vào ô tìm; bảng nhóm 1 bỏ mã số, ngày, loại… (không ai tìm) cho nhẹ
     const tim = cacBang().map((l) => { const b = H.bang[l]; return { b, bp: H.gh[l].bp, cot: b.cot.map((c, j) => j).filter((j) => !b.cot[j].dau && j !== b.k.stt &&
-      (l === "kh" || !/ngay|thoi diem|loai|( |^)id$|nguon goc|muc dich|dien tich|^ma |^ten xa|^xa$|ty le/.test(chuan(b.cot[j].ten)))) }; });
+      (l !== "n1" || !/ngay|thoi diem|loai|( |^)id$|nguon goc|muc dich|dien tich|^ma |^ten xa|^xa$|ty le/.test(chuan(b.cot[j].ten)))) }; });
     H.dl.thua.forEach((t, i) => {
       if (t.tim0 == null) t.tim0 = t.tim;
       t.nhH = H.toNay ? H.gh[H.toNay].nh[i] : t.nh;
@@ -614,24 +621,25 @@
     const chinh = (icon, chu, nhan) => (chu ? `<div class="ht-dg"><span title="${e(nhan)}" aria-label="${e(nhan)}">${icon}</span><span>${chu}</span></div>` : "");
     const lay = (l, re) => giaTriBang(l, i, re);
     // --- dòng chính
-    const chu = (t.tl && t.tl[0].chu) || gt(t, "tenChu") || chuBang("n1", i) || chuBang("kh", i);
+    const chu = (t.tl && t.tl[0].chu) || gt(t, "tenChu") || chuBang("n1", i) || chuBang("tong", i) || chuBang("kh", i);
     const jDc = H.dl.nhan.findIndex((n) => /^dia chi/.test(chuan(n))), dc = (jDc >= 0 && t.a[jDc]) || lay("n1", /^dia chi thua/);
-    const gcn = lay("n1", /^so phat hanh/), vs = lay("n1", /^so vao so/), nvs = lay("n1", /^ngay vao so/);
+    const gcn = lay("n1", /^so phat hanh/) || lay("tong", /^thong tin giay chung nhan/), vs = lay("n1", /^so vao so/), nvs = lay("n1", /^ngay vao so/), thieu = lay("tong", /^thong tin thieu/) || lay("kh", /^thong tin thieu/);
     let h = `<div class="td-pop ht-pop"><b>📐 ${e(tieuDe(t))}${nhieuXa() ? "" : e(tenXaCua(t) ? " · " + tenXaCua(t) : "")}</b>` +
       (nhom ? ` <span class="ht-the" style="background:${e(nhom.mau)}">${e(nhom.gt)}</span>` : "") +
       `<div class="muted">${e([gt(t, "mucDichSuDung"), gt(t, "dienTich") !== "" ? f(gt(t, "dienTich"), 2) + " m²" : ""].filter(Boolean).join(" · "))}</div>` +
       chinh("👤", e(chu), "Chủ sử dụng") + chinh("📍", e(dc), "Địa chỉ thửa") +
-      chinh("📕", e([gcn && "GCN " + gcn, vs && "vào sổ " + vs, nvs].filter(Boolean).join(" · ")), "Giấy chứng nhận (Excel nhóm 1)") +
+      chinh("📕", e([gcn && "GCN " + gcn, vs && "vào sổ " + vs, nvs].filter(Boolean).join(" · ")), "Giấy chứng nhận (Excel nhóm 1, không có thì Bảng tổng)") +
+      chinh("⚠", thieu ? `<span class="ht-thieu">${e(thieu)}</span>` : "", "Thông tin còn thiếu (bảng phân loại)") +
       chinh("🗺", qh ? e(qh) : "", "Quy hoạch tại điểm bấm") +
       (khac && khac.length ? `<div class="gd-canh">⚠ Chồng lấn: điểm bấm còn nằm trong ${khac.map((k) =>
         `<button type="button" class="ht-mo" data-ht-mo="${k}">${e(tieuDe(H.dl.thua[k]))}</button>`).join(", ")}. Dữ liệu VBDLIS cần rà soát.</div>` : "");
     // --- các mục thu gọn
     if (t.tl && VN.tlKhoi) {
-      const k = VN.tlKhoi(t.tl, [["VBDLIS (hình thửa)", gt(t, "tenChu")], [LB.kh.ten, chuBang("kh", i)], [LB.n1.ten, chuBang("n1", i)]]);
+      const k = VN.tlKhoi(t.tl, [["VBDLIS (hình thửa)", gt(t, "tenChu")], ...CAC_LOAI.map((l) => [LB[l].ten, chuBang(l, i)])]);
       h += muc("tl", "👤 Trợ lý hồ sơ", e(`${t.tl.length} hồ sơ`) + (/⚠/.test(k) ? ` <span class="gd-canh">⚠ khác tên</span>` : ""), `<table>${k}</table>`);
     }
     for (const l of cacBang()) {
-      const r = H.gh[l] && H.gh[l].bp[i], ten = `${l === "kh" ? "📑" : "📕"} ${LB[l].ten}`;
+      const r = H.gh[l] && H.gh[l].bp[i], ten = `${LB[l].icon} ${LB[l].ten}`;
       if (!r) { h += `<div class="ht-khong muted">${ten}: không có thửa này</div>`; continue; }
       const b = H.bang[l], tom = b.k.nhom >= 0 ? [...new Set(r.map((x) => b.dong[x][b.k.nhom]).filter(Boolean))].join("; ") : "";
       h += muc(l, ten, e([tom, r.length > 1 ? `${r.length} dòng trùng tờ/thửa` : ""].filter(Boolean).join(" · ")), `<table>${bangHtml(l, i)}</table>` +
@@ -825,7 +833,7 @@
     if ($("ht-lt")) $("ht-lt").hidden = !(so() && H.hien);
     veXa(); veNhom(); giaoDienBang();
   }
-  // dòng 📑 bảng Excel + chi tiết ghép (hai bảng dùng song song)
+  // dòng 📑 bảng Excel + chi tiết ghép (ba kiểu bảng dùng song song)
   function giaoDienBang(dang) {
     const tt = $("hb-tt"), ct = $("hb-ct"); if (!tt) return;
     const e = H.h.escapeHtml, ds = cacBang();
@@ -833,7 +841,7 @@
     if (dang) { tt.textContent = dang; return; }
     if (!ds.length) {
       tt.textContent = "📑 Chưa nhập bảng Excel";
-      tt.title = "Bấm 📑 chọn tệp: bảng phân loại thửa đất (KH 515) và / hoặc danh sách thửa nhóm 1 xuất từ VBDLIS (.xlsx, .csv). Chọn được nhiều tệp, cả hai kiểu cùng lúc";
+      tt.title = "Bấm 📑 chọn tệp: bảng tổng đủ 3 nhóm, bảng phân loại thửa đất (KH 515), danh sách thửa nhóm 1 xuất từ VBDLIS (.xlsx, .csv). Chọn được nhiều tệp, nhiều kiểu cùng lúc";
       ct.hidden = true; ct.innerHTML = ""; return;
     }
     const loi = (l) => (H.gh[l] ? H.gh[l].theoXa.filter((o) => o.ma == null) : []);
@@ -901,20 +909,22 @@
     }
   }
 
-  // ---- bảng Excel: đọc → tách theo kiểu bảng (phân loại / nhóm 1) → gộp → CHỌN XÃ (có gợi ý) → nhập
+  // ---- bảng Excel: đọc → tách theo kiểu bảng (tổng / phân loại / nhóm 1) → gộp → CHỌN XÃ (có gợi ý) → nhập
   async function docBang(files) {
     if (!VN.docBangTinh) throw new Error("Thiếu bộ đọc bảng tính (js/bangtinh.js)");
-    const ds = { kh: [], n1: [] };
+    const ds = { tong: [], kh: [], n1: [] };
     for (const f of files) {
       const trang = await VN.docBangTinh(await f.arrayBuffer(), f.name);
       let bang = null, loi = null;
       for (const tr of trang) { try { bang = nhanDienBang(tr); break; } catch (err) { loi = loi || err; } }
       if (!bang) throw new Error(`${f.name}: ${loi ? loi.message : "không có trang tính nào"}`);
-      ds[loaiBang(bang.cot)].push({ tep: f.name, bang: themNhom(bang, f.name) });
+      const l = loaiBang(bang.cot);
+      ds[l === "kh" && tenTong(f.name) ? "tong" : l].push({ tep: f.name, bang: themNhom(bang, f.name) });
     }
-    return ["kh", "n1"].filter((l) => ds[l].length).map((l) => {
+    return CAC_LOAI.filter((l) => ds[l].length).map((l) => {
       ds[l].sort((a, b) => a.tep.localeCompare(b.tep, "vi", { numeric: true }));   // Trang_1, Trang_2, …, Trang_10
-      return { ...gopBang(ds[l]), loai: l };
+      const b = gopBang(ds[l]);
+      return { ...b, loai: l === "kh" && !ds.tong.length && laBangTong(b) ? "tong" : l };
     });
   }
   async function napBang(files) {
@@ -928,20 +938,18 @@
       H.h.toast(err && err.message ? err.message : String(err), 8000);
     }
   }
-  function bangTiep() { H.cho = H.hangCho.shift() || null; if (H.cho) moChonXa(); }   // chọn hai kiểu cùng lúc → hỏi lần lượt
+  function bangTiep() { H.cho = H.hangCho.shift() || null; if (H.cho) moChonXa(); }   // chọn nhiều kiểu cùng lúc → hỏi lần lượt
   function moChonXa() {
     const b = H.cho, dlg = $("hb-dlg"), e = H.h.escapeHtml; if (!b || !dlg) return;
     const dsXa = H.dl ? H.dl.dsXa : [], ds = goiYXa(b, H.dl && H.dl.thua, H.dl && H.dl.cot, dsXa);
     H.cho.xaDs = ds;
-    const L = LB[b.loai], cu = H.bang[b.loai];
-    $("hb-tieude").textContent = `📑 Nhập ${L.ten} — chọn xã`;
     const c = (j) => (j >= 0 && b.cot[j] ? `cột ${b.cot[j].chu} “${b.cot[j].ten}”` : "");
     const nhomGt = b.k.nhom >= 0 ? [...new Set(b.dong.map((d) => d[b.k.nhom]).filter(Boolean))].sort((x, y) => x.localeCompare(y, "vi", { numeric: true })) : [];
     const chon = (o, i) => `<select data-gan="${i}"><option value="">— không nhập —</option>` +
       dsXa.map((x) => `<option value="${e(x.ma)}"${x.ma === o.ma ? " selected" : ""}>${e(x.ten ? "Xã " + x.ten : "Mã " + x.ma)} (${e(x.ma)})</option>`).join("") + `</select>`;
     $("hb-dlg-nd").innerHTML =
-      `<p>Nhận ra: <b>${e(L.ten)}</b>. ` + (cu ? `Thay bảng cùng loại đang có (${soVi(cu.dong.length)} dòng)` : "Thêm mới") +
-        (H.bang[b.loai === "kh" ? "n1" : "kh"] ? `, giữ nguyên ${e(LB[b.loai === "kh" ? "n1" : "kh"].ten)}` : "") + `.</p>` +
+      (b.loai === "n1" ? "" : `<label class="hb-chon">Nhập vào <select id="hb-loai">${["tong", "kh"].map((l) => `<option value="${l}"${l === b.loai ? " selected" : ""}>${e(LB[l].ten)}</option>`).join("")}</select></label>`) +
+      `<p id="hb-loai-tt"></p>` +
       `<p class="muted small">Tệp: ${e(b.tep.join(", "))}${b.tep.length > 1 ? ` — đã gộp ${b.tep.length} tệp` : ""}, ${soVi(b.dong.length)} dòng.` +
         (b.tieuDe ? `<br>${e(b.tieuDe)}` : "") + `</p>` +
       (H.dl ? `<p>Hình thửa đang nạp: ${dsXa.map((x) => `<b>${e(x.ten ? "xã " + x.ten : "mã " + x.ma)}</b>${x.ten ? ` (${e(x.ma)})` : ""}`).join(", ")} · ${soVi(H.dl.thua.length)} thửa</p>`
@@ -953,11 +961,17 @@
           : `<label class="hb-xa-gan"><input type="checkbox" data-nhap="${i}" checked> nhập xã này</label>`) + `</div>`).join("") +
       `</fieldset>` +
       `<p class="muted small">Ghép theo khoá <b>mã xã + tờ + thửa</b> — tờ/thửa trùng số ở xã khác không bị nhận nhầm. Tự nhận: tờ = ${e(c(b.k.to))}, thửa = ${e(c(b.k.thua))}` +
-        (b.k.nhom >= 0 ? `; tô màu theo ${e(c(b.k.nhom))}: ${e(nhomGt.join(", "))}` : "; không thấy cột Nhóm để tô màu (chọn sau trong “Chi tiết ghép bảng”)") +
+        (b.k.nhom >= 0 ? `; tô màu theo ${e(c(b.k.nhom))}: ${e(nhomGt.map((v) => `${v} (${soVi(b.dong.filter((d) => d[b.k.nhom] === v).length)})`).join(", "))}` : "; không thấy cột Nhóm để tô màu (chọn sau trong “Chi tiết ghép bảng”)") +
         (b.k.xa >= 0 ? `; xã ở ${e(c(b.k.xa))}` : "") + `. Chỉ dòng của các xã được chọn nhập mới được lưu, trên máy này.</p>` +
       `<p id="hb-canh" class="gd-canh" hidden></p>`;
-    canhXa();
+    veLoaiCho(); canhXa();
     if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
+  }
+  // dòng "nhận ra: … / thay bảng cùng loại / giữ nguyên bảng khác" của hộp nhập
+  function veLoaiCho() {
+    const l = H.cho.loai, cu = H.bang[l], e = H.h.escapeHtml, giu = cacBang().filter((x) => x !== l).map((x) => LB[x].ten);
+    $("hb-tieude").textContent = `${LB[l].icon} Nhập ${LB[l].ten} — chọn xã`;
+    $("hb-loai-tt").innerHTML = `Kiểu bảng: <b>${e(LB[l].ten)}</b>. ` + (cu ? `Thay bảng cùng kiểu đang có (${soVi(cu.dong.length)} dòng)` : "Thêm mới") + (giu.length ? `, giữ nguyên ${e(giu.join(", "))}` : "") + ".";
   }
   // lựa chọn hiện tại trong hộp: [{ o, ma }] (ma = "" → không nhập; chưa có hình thửa → ma = null, gán theo tên xã sau)
   function ganDangChon() {
@@ -1004,7 +1018,7 @@
     if (dlg.open) dlg.close();
     try { await dbLam("readwrite", (s) => s.put(rec, LB[l].khoa)); } catch (_) { H.h.toast("Không lưu được vào máy (trình duyệt hết chỗ / chế độ ẩn danh) — chỉ dùng trong lần mở này"); }
     H.bang[l] = rec; H.an.clear();
-    if (H.to === "tat") doiTo("");
+    if (H.to === "tat" || l === "tong") doiTo("");          // bảng tổng vừa nhập → tô theo bảng tổng
     try { localStorage.removeItem("vn_ht_an"); } catch (_) { /* bỏ qua */ }
     if (H.popup) { H.popup.remove(); H.popup = null; }
     apGhep(); veLop(true); giaoDien();
@@ -1063,7 +1077,7 @@
     $("ht-lt-kq").addEventListener("click", (ev) => { const li = ev.target.closest("li[data-ht]"); if (li) moThua(Number(li.dataset.ht), true); });
     $("hb-nap").addEventListener("click", () => $("hb-input").click());
     $("hb-input").addEventListener("change", (ev) => { const fs = [...(ev.target.files || [])]; ev.target.value = ""; if (fs.length) napBang(fs); });
-    $("hb-dlg").addEventListener("change", (ev) => { if (ev.target.matches("[data-gan], [data-nhap]")) canhXa(); });
+    $("hb-dlg").addEventListener("change", (ev) => { if (ev.target.matches("[data-gan], [data-nhap]")) canhXa(); else if (ev.target.id === "hb-loai" && H.cho) { H.cho.loai = ev.target.value; veLoaiCho(); } });
     $("hb-nhap").addEventListener("click", nhapBang);
     $("hb-huy").addEventListener("click", () => $("hb-dlg").close());
     $("hb-dlg").addEventListener("close", () => { if (H.dangNhap) { H.dangNhap = false; return; } H.cho = null; setTimeout(bangTiep, 0); });   // huỷ một bảng → hỏi bảng kế (nếu có)
@@ -1128,7 +1142,7 @@
     map.on("sourcedata", (ev) => { if (ev.sourceId === "ht" && ev.isSourceLoaded) veNhan(); });
     giaoDien();
     (async () => {
-      for (const l of ["kh", "n1"]) { const b = await dbLam("readonly", (s) => s.get(LB[l].khoa)).catch(() => null); if (b && Array.isArray(b.dong)) H.bang[l] = b; }
+      for (const l of CAC_LOAI) { const b = await dbLam("readonly", (s) => s.get(LB[l].khoa)).catch(() => null); if (b && Array.isArray(b.dong)) H.bang[l] = b; }
       const b = H.bang.kh;                                 // bản trước 24/12/2026 chỉ có một chỗ chứa: bảng nhóm 1 nằm ở khoá "bang" → dời sang chỗ của nó
       if (b && loaiBang(b.cot) === "n1") {
         H.bang.kh = null;
