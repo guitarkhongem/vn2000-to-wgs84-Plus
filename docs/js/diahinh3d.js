@@ -317,6 +317,9 @@
     if (coChuot) map.on("mousemove", (e) => { clearTimeout(S.henDoc); S.henDoc = setTimeout(() => capNhatDoc(e.lngLat), 120); });
     map.on("moveend", () => { if (!coChuot) capNhatDoc(); });
     veNut();
+    // MapLibre 4.7.1: easeTo / flyTo khi có địa hình khoá độ cao tâm (_elevationFreeze) rồi không mở lại; ô địa hình tải xong
+    // sau đó thì camera vẫn tính theo độ cao cũ (0) → nằm dưới mặt đất, bản đồ đen. Hết chuyển động thì mở khoá, vẽ lại.
+    map.on("moveend", () => { if (S.bat && map._elevationFreeze && !map.isMoving()) { map._elevationFreeze = false; map.triggerRepaint(); } });
     if (st && st.get("dh3d", "0") === "1") map.once("idle", () => bat3d(true, false));
   }
 
