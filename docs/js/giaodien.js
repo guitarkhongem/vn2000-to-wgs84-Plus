@@ -15,7 +15,10 @@
   const kep = (v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
   // độ trong 0–100 → độ đặc (%) của: bảng, thẻ, ô nhập / nút, phần dính (tiêu đề bảng số, ô thông tin)
   const doDac = (t) => { const d = 100 - kep(t); return { bang: d, the: Math.round(d * 0.75), nhap: Math.max(45, d), dinh: Math.max(82, d) }; };
-  Object.assign(VN, { gdnKep: kep, gdnDoDac: doDac });
+  // hệ số cỡ chữ theo độ rộng bảng (px): 400 = 1; hẹp hơn → nhỏ đúng tỉ lệ (bố cục giữ nguyên), rộng hơn → to dần bằng nửa tỉ lệ để
+  // bảng số vẫn hiện thêm được cột
+  const coTheoRong = (w) => { const t = (Number(w) || 400) / 400; return Math.round(100 * Math.max(0.6, Math.min(1.4, t < 1 ? t : 1 + (t - 1) / 2))) / 100; };
+  Object.assign(VN, { gdnKep: kep, gdnDoDac: doDac, gdnCoChu: coTheoRong });
   if (typeof document === "undefined") return;
 
   const doc = document.documentElement, $ = (id) => document.getElementById(id);
@@ -84,6 +87,8 @@
     nut.addEventListener("click", () => { hop.hidden = !hop.hidden; nut.setAttribute("aria-expanded", String(!hop.hidden)); });
     hop.addEventListener("click", (e) => { const b = e.target.closest("[data-gdn]"); if (b) datKieu(b.dataset.gdn); });
     $("gdn-trong").addEventListener("input", (e) => datTrong(e.target.value));
+    const co = $("gdn-co"); co.checked = lay("coTheo", "1") === "1";
+    co.addEventListener("change", () => { luu("coTheo", co.checked ? "1" : "0"); root.dispatchEvent(new Event("resize")); });   // app.js đặt lại --co
     ve(); apLe();
     root.addEventListener("scroll", apCuon, { passive: true });
     if (root.ResizeObserver) { const ro = new ResizeObserver(apLe); ro.observe(document.querySelector(".map-wrap")); ro.observe($("map")); }

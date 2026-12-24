@@ -968,6 +968,8 @@
     const doc = () => window.matchMedia("(max-width: 820px)").matches;
     const ap = () => {
       root.style.setProperty("--panel-w", `${store.get("panelW", "400")}px`);
+      // cỡ chữ của bảng co dãn theo độ rộng bảng (tắt được ở 🎨); điện thoại: bảng luôn rộng hết màn hình → giữ nguyên
+      root.style.setProperty("--co", doc() || !VN.gdnCoChu || store.get("coTheo", "1") !== "1" ? "1" : String(VN.gdnCoChu(store.get("panelW", "400"))));
       root.style.setProperty("--map-h", `${store.get("mapH", "50")}vh`);
       map.resize();
     };
@@ -978,7 +980,7 @@
         const h = Math.round(Math.max(25, Math.min(85, (y / window.innerHeight) * 100)));
         store.set("mapH", String(h));
       } else {
-        const w = Math.round(Math.max(280, Math.min(window.innerWidth - 300, x)));
+        const w = Math.round(Math.max(240, Math.min(window.innerWidth - 300, x - $("panel").getBoundingClientRect().left)));
         store.set("panelW", String(w));
       }
       ap();
@@ -994,7 +996,7 @@
       if (!d) return;
       e.preventDefault();
       if (doc()) store.set("mapH", String(Math.max(25, Math.min(85, Number(store.get("mapH", "50")) + d / 4))));
-      else store.set("panelW", String(Math.max(280, Math.min(window.innerWidth - 300, Number(store.get("panelW", "400")) + d))));
+      else store.set("panelW", String(Math.max(240, Math.min(window.innerWidth - 300, Number(store.get("panelW", "400")) + d))));
       ap();
     });
     window.addEventListener("resize", ap);

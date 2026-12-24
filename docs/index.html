@@ -7,8 +7,8 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.24d">
-<script src="js/giaodien.js?v=2026.12.24d"></script>
+<link rel="stylesheet" href="css/style.css?v=2026.12.24f">
+<script src="js/giaodien.js?v=2026.12.24f"></script>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
@@ -97,6 +97,7 @@
       <label class="gdn-dong" for="gdn-trong">Độ trong của bảng <b id="gdn-trong-so">0%</b></label>
       <input type="range" id="gdn-trong" min="0" max="100" step="5" value="0">
       <small class="muted">Kéo sang phải để thấy ảnh vệ tinh phía sau bảng; 0% là nền đặc.</small>
+      <label class="gdn-co"><input type="checkbox" id="gdn-co" checked> Cỡ chữ theo độ rộng bảng (khi kéo thanh dọc)</label>
     </div>
     <p id="ngan-trong" class="muted ngan-trong" hidden></p>
 
@@ -1103,6 +1104,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.24d"></script>
+<script src="js/app.js?v=2026.12.24f"></script>
 </body>
 </html>

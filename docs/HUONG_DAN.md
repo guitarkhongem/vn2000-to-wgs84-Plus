@@ -14,7 +14,8 @@ không cần cài đặt.
   hết màn hình. Bấm **Chuyển đổi** xong ứng dụng tự mở mục **Kết quả**; kéo thả file vào bản đồ thì mở mục **Lớp file**.
   Ứng dụng nhớ mục đang mở cho lần sau.
 - **Máy tính:** bảng điều khiển nằm giữa thanh biểu tượng và bản đồ. **Kéo thanh dọc** giữa bảng và bản đồ để nới / thu
-  bảng (bấm đúp thanh để về mặc định; dùng được cả phím ← →).
+  bảng (bấm đúp thanh để về mặc định; dùng được cả phím ← →). **Cỡ chữ trong bảng tự nhỏ / to theo độ rộng bảng**; muốn cỡ chữ
+  cố định thì bấm 🎨 rồi bỏ ô *Cỡ chữ theo độ rộng bảng*. Nút A− / A+ vẫn chỉnh thêm được.
 - **Điện thoại:** bản đồ ở trên, bảng điều khiển bên dưới; **kéo thanh ngang** dưới bản đồ để đổi chiều cao
   bản đồ.
 - **Cỡ chữ:** nút **A−** / **A+** ở đầu bảng điều khiển (90 % – 175 %) phóng to chữ trong bảng điều khiển, ô thông
