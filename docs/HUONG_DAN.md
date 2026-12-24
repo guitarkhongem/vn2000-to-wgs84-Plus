@@ -623,6 +623,8 @@ Trang riêng **hoso.html** (https://guitarkhongem.github.io/vn2000-to-wgs84-Plus
 
 Trang không chứa dữ liệu: hồ sơ nằm trong kho GitHub **riêng tư** TROLY_HOSO, trang đọc / ghi thẳng bằng mã truy cập (fine-grained token, chỉ kho TROLY_HOSO, quyền *Contents: Read and write*) mà bạn dán lần đầu — mã chỉ lưu trên máy đó, nút **Đổi mã** để xoá. Dữ liệu cho web (`data/web/hoso.json`) do trợ lý xuất mỗi lần đồng bộ GitHub, không có CCCD, năm sinh, địa chỉ thường trú.
 
+**Trợ lý hồ sơ bản đầy đủ, online:** https://guitarkhongem.github.io/vn2000-to-wgs84-Plus/troly.html (bảng, form, tiến độ, báo cáo, xuất Word / Excel) chạy ngay trong trình duyệt, không cần trợ lý trên máy; dùng chung mã truy cập với hoso.html. Trang này cũng không chứa dữ liệu.
+
 ## 14. Công cụ trắc địa (khối lượng, bài toán, công thức)
 
 Bấm biểu tượng **📐 Trắc địa**. Có bảy thẻ (⛏ Khối lượng, ⇄ So DEM, ✂ Mặt cắt, 🎯 Kiểm tra DEM, ☁ Mây điểm, 🗺 Bình đồ, 📐 Bài toán); kết quả nào cũng kèm **công thức và số thay vào** (hiển thị bằng KaTeX —
