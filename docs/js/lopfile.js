@@ -1185,6 +1185,12 @@
       await nhuong();
       try {
         if (GOI.test(f.name)) await moGoi(f, td);
+        else if (/\.(las|laz)$/i.test(f.name) && root.VN.mayDiemThem) {
+          // đám mây điểm → xem 3D cỡ lớn (maydiem.js); nút 📐 ở dòng lớp mở sang mục Trắc địa
+          td(0.3, "đang đọc phần đầu file…");
+          const r = await root.VN.mayDiemThem(f);
+          themMay(r); r.xem();
+        }
         else if (/\.(las|laz|ply)$/i.test(f.name)) {
           // đám mây điểm → mục 📐 Trắc địa (dựng bề mặt, tính khối lượng — tracdia.js)
           if (!root.VN.tdgMoTepDiem) throw new Error("Chưa nạp công cụ trắc địa");
@@ -1374,6 +1380,11 @@
     document.getElementById("lf-loi").hidden = true;
     td(0.3, "đang đọc gói ảnh…");
     themAnh(await root.VN.goiAnh.mo(file, { map: S.map, h: S.h }), "");
+  }
+  function themMay(r) {
+    S.files.push({ id: r.id, name: r.ten, loai: r.loai, kind: "anh", anh: r, bb: r.bb, visible: true, op: 100, n: 0, nVung: 0, chu: [], mau: "#ff7a6b" });
+    if (r.bb) S.map.fitBounds([[r.bb[0], r.bb[1]], [r.bb[2], r.bb[3]]], { padding: 30, maxZoom: 19, duration: 600 });
+    danhSach();
   }
   function themAnh(r, them) {
     const lop = { id: r.id, name: r.ten, loai: r.loai, kind: "anh", anh: r, bb: r.bb, visible: true, op: 100,
@@ -1845,14 +1856,15 @@
     ul.innerHTML = S.files.map((f) => f.kind === "anh" ? `<li data-id="${f.id}">
         <div class="lf-hang">
         <label class="lf-ten"><input type="checkbox" ${f.visible ? "checked" : ""} data-act="an">
-          <span class="lf-sw lf-sw-anh" aria-hidden="true">${f.anh.dem ? "⛰" : "🖼"}</span><span><b>${e(f.name)}</b>
+          <span class="lf-sw lf-sw-anh" aria-hidden="true">${f.anh.may ? "☁" : f.anh.dem ? "⛰" : "🖼"}</span><span><b>${e(f.name)}</b>
           <small class="muted">${e(f.loai)}</small></span></label>
         ${f.anh.xuat ? `<button type="button" class="btn small ghost" data-act="goi" title="Xuất gói ảnh .pmtiles (vẽ sẵn, nhẹ) để mở nhanh trên điện thoại — trong hộp thoại chọn thêm ảnh khác để gộp chung 1 file">📦</button>` : ""}
         <button type="button" class="btn small ghost" data-act="zoom" title="Phóng tới ảnh">⤢</button>
         <button type="button" class="btn small ghost" data-act="xoa" title="Gỡ ảnh khỏi bản đồ">×</button></div>
-        ${f.anh.dem ? htmlDem(f) : ""}
+        ${f.anh.may ? `<div class="lf-may"><button type="button" class="btn small primary" data-act="may3d" title="Mở khung xem 3D: xoay, phóng, đọc toạ độ, đo">Xem 3D</button>
+          <button type="button" class="btn small" data-act="maykl" title="Dựng bề mặt trong mục Trắc địa để tính khối lượng (file ≤ 30 triệu điểm)">📐 Tính khối lượng</button></div></li>` : `${f.anh.dem ? htmlDem(f) : ""}
         <div class="lf-to"><label class="lf-op" title="Độ rõ của ảnh (giảm để thấy nền bên dưới)">Độ rõ
-          <input type="range" min="10" max="100" step="5" value="${f.op}" data-act="op"> <b>${f.op}%</b></label></div></li>` : `<li data-id="${f.id}">
+          <input type="range" min="10" max="100" step="5" value="${f.op}" data-act="op"> <b>${f.op}%</b></label></div></li>`}` : `<li data-id="${f.id}">
         <div class="lf-hang">
         <label class="lf-ten"><input type="checkbox" ${f.visible ? "checked" : ""} data-act="an">
           <span class="lf-sw" style="background:${f.lop && f.cd !== "mot" ? "conic-gradient(#e6194b 0 25%, #3cb44b 0 50%, #0082c8 0 75%, #d2a000 0)" : f.mau}"></span><span><b>${e(f.name)}</b>
@@ -1886,7 +1898,10 @@
       const b = ev.target.closest("[data-act]"); if (!b) return;
       const f = lopCua(b); if (!f) return;
       const act = b.dataset.act;
-      if (act === "zoom") S.map.fitBounds([[f.bb[0], f.bb[1]], [f.bb[2], f.bb[3]]], { padding: 40, maxZoom: 18 });
+      if (act === "may3d") { try { f.anh.xem(); } catch (e) { S.h.toast(e.message, 5000); } }
+      else if (act === "maykl") root.VN.tdgMoTepDiem(f.anh.may.file).catch((e) => S.h.toast(e.message, 6000));
+      else if (act === "zoom" && !f.bb) S.h.toast("File không có toạ độ VN-2000 nên không đặt được lên bản đồ — bấm Xem 3D");
+      else if (act === "zoom") S.map.fitBounds([[f.bb[0], f.bb[1]], [f.bb[2], f.bb[3]]], { padding: 40, maxZoom: 18 });
       else if (act === "goi") xuatGoi(f);
       else if (act === "d3d") {
         const dang = root.VN.dh3dDangBat && root.VN.dh3dDangBat();

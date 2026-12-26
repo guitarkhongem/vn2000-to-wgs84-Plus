@@ -1039,6 +1039,8 @@
     if (VN.giadatInit) VN.giadatInit(map, { store, escapeHtml, fmt, toast, getLon0, opacity: overlayFactor,
       attribution: '<a href="huong-dan.html#nguon-du-lieu" target="_blank">Giá đất: NQ 41/2026/NQ-HĐND tỉnh Quảng Trị; vị trí đoạn đường dò theo OSM/OSRM</a>' });
     // Lớp từ file KML / KMZ / DXF / DGN (docs/js/lopfile.js)
+    // Xem đám mây điểm 3D (LAS, LAZ, COPC) — docs/js/maydiem.js
+    if (VN.mayDiemInit) VN.mayDiemInit(map, { escapeHtml, fmt, toast, getLon0, store });
     if (VN.lopFileInit) VN.lopFileInit(map, { escapeHtml, fmt, toast, getLon0,
       provinces: VN.LON0_BY_PROVINCE, provinceValue: () => provinceSel.value, nen: () => store.get("base", "osm") });
     // Xuất các lớp đang mở (trừ ảnh trực giao) ra DGN MicroStation V8 theo file seed của người dùng (docs/js/xuatdgn.js)

@@ -385,7 +385,22 @@ Mục **Lớp từ file** trong bảng điều khiển: bấm **Thêm file KML, 
 | **.dwg** (AutoCAD R13 – 2018+) | Như DXF — file DWG được thư viện mở **LibreDWG** đổi sang DXF ngay trong trình duyệt, rồi đọc như DXF | Hỏi hệ toạ độ |
 | **Ảnh bay / ảnh trực giao**: **.tif GeoTIFF** (kể cả BigTIFF), hoặc **.tif / .jpg / .png kèm file world** (.tfw / .jgw / .pgw / .wld), **.ovr**, **.prj** cùng tên | Ảnh RGB / RGBA / xám / bảng màu, 8–16 bit; nén LZW, Deflate, JPEG, PackBits hoặc không nén; dạng ô hoặc dải; overview trong file hoặc file .ovr; vùng trong suốt (kênh alpha, mặt nạ, NoData) | Đọc trong file (EPSG VN-2000 TM-3 9205–9218, TM tự khai báo, .prj), rồi hỏi xác nhận |
 | **DEM / DSM** (mô hình số độ cao): **.tif GeoTIFF một kênh** — Metashape, Pix4D, DJI Terra, Global Mapper, QGIS xuất | Số thực 32/64 bit hoặc số nguyên 8–32 bit có dấu; nén LZW, Deflate, PackBits hoặc không nén; predictor 2 / 3; overview; NoData | Như ảnh trực giao |
-| **Đám mây điểm .las, .laz, .ply** (LiDAR, Metashape, Pix4D, CloudCompare) | Mở sang mục **📐 Trắc địa** (khung *Bề mặt từ điểm đo / đám mây điểm*): dựng bề mặt, hiện màu thật / màu độ cao trên bản đồ, tính khối lượng (thẻ ☁ Mây điểm theo thuật toán ApLAS, ⛏, ⇄, ✂) — xem mục 14 | VN-2000, kinh tuyến trục chọn ở mục 📐 Trắc địa |
+| **Đám mây điểm .las, .laz, .copc.laz** (Metashape, LiDAR, Pix4D, CloudCompare) | **Xem 3D** như khung Model của Metashape, file nhiều GB vẫn mở được — xem *Xem đám mây điểm 3D* bên dưới. Bấm **📐 Tính khối lượng** ở dòng lớp để dựng bề mặt | Đọc trong file; không ghi thì theo kinh tuyến trục đang chọn |
+| **Đám mây điểm .ply** (và .las / .laz sau khi bấm 📐) | Mở sang mục **📐 Trắc địa** (khung *Bề mặt từ điểm đo / đám mây điểm*): dựng bề mặt, hiện màu thật / màu độ cao trên bản đồ, tính khối lượng (thẻ ☁ Mây điểm theo thuật toán ApLAS, ⛏, ⇄, ✂) — xem mục 14 | VN-2000, kinh tuyến trục chọn ở mục 📐 Trắc địa |
+
+**☁ Xem đám mây điểm 3D (LAS, LAZ, COPC)**
+
+- **Xuất từ Metashape:** *File → Export → Export Point Cloud…*, chọn hệ **VN-2000** đúng kinh tuyến trục, kiểu **COPC (.copc.laz)** (Metashape
+  2.1 trở lên) hoặc **LAS / LAZ**. Ứng dụng **không mở được dự án .psx** (định dạng riêng của Agisoft).
+- **Nên chọn COPC** khi có hàng trăm triệu điểm: file nhỏ hơn LAS nhiều, mở ra xem được ngay vì điểm đã xếp sẵn theo mức chi tiết. LAS / LAZ thì
+  ứng dụng đọc cả file một lượt lúc mở (hình hiện dần, có thanh tiến độ), sau đó phóng tới đâu nạp đủ điểm tới đó.
+- **Chuột:** trái xoay, phải (hoặc Shift + trái) dời, con lăn phóng vào chỗ con trỏ, bấm đúp để tới chỗ đó. **Điện thoại:** 1 ngón xoay, 2 ngón dời / phóng.
+- **Toạ độ điểm:** bấm một điểm để đọc X, Y, H **đúng số trong file** và WGS84; sao chép, lưu thành mốc, xem trên bản đồ. **Đo:** bấm lần lượt các điểm →
+  khoảng cách ngang, nghiêng, chênh cao, độ dốc; từ 3 điểm có diện tích mặt bằng.
+- **Hiển thị:** màu thật / theo độ cao / theo lớp phân loại, cỡ điểm, **số điểm vẽ** (máy yếu thì giảm, máy có card màn hình rời có thể tăng), làm nổi khối, nền vệ
+  tinh, khung hộp. **Lưu ảnh:** chụp khung nhìn ra PNG.
+- Nền vệ tinh là mặt phẳng đặt ở cao độ thấp nhất của đám mây điểm, chỉ để định hướng. File chỉ đọc trên máy, không tải lên mạng.
+- **📐 Tính khối lượng** nhận file tới 30 triệu điểm (cần dựng lưới tam giác); file lớn hơn thì xuất thưa điểm hoặc dùng DEM.
 
 - **Mỗi lần mở file CAD** (DXF, DGN) ứng dụng hỏi: toạ độ trong file là **VN-2000** (x = Đông/Y, y = Bắc/X như
   AutoCAD, MicroStation), **VN-2000 đảo trục** hay **WGS84** (độ), và **kinh tuyến trục** (chọn tỉnh hoặc gõ số).
@@ -779,7 +794,7 @@ tối đa 10 m với bản đồ 1/500, 20 m với 1/1000) và bề rộng mỗi
 làm lại đúng theo mã nguồn hàm tính khối lượng của ApLAS):
 
 1. Chọn **Kinh tuyến trục của file** (ô trong khung *📍 Bề mặt từ điểm đo / đám mây điểm*) — để đặt đám mây điểm đúng chỗ trên bản đồ.
-2. Mở các file đám mây điểm **.las / .laz / .ply / .txt** bằng **📂 Mở .las…** (hoặc ở mục 📂 Lớp file, hoặc kéo thả vào bản đồ).
+2. Mở các file đám mây điểm **.las / .laz / .ply / .txt** bằng **📂 Mở .las…** (hoặc bấm **📐 Tính khối lượng** ở dòng đám mây điểm trong mục 📂 Lớp file).
    Mở **lần đo trước rồi lần đo sau**: file mở sau tự làm *hiện trạng*, file trước làm *tham chiếu*. File có màu (LAS định dạng 2, 3, 5, 7, 8, 10)
    hiện màu thật trên bản đồ; nút 🎨 / ⛰ / 🙈 đổi giữa màu thật, màu độ cao, ẩn.
 3. **Tham chiếu**: đám mây điểm lần đo trước, hoặc **cao trình cố định** (thiết kế).
@@ -960,6 +975,7 @@ của ngành và đơn vị.
 | Hoạt động trong mục *Hoạt động Strava* (chỉ chủ ứng dụng) | **Strava** — Strava API v3 (`/athlete/activities`, `/activities/{id}/streams`), dữ liệu của chính tài khoản đã kết nối; đăng nhập OAuth 2 của Strava | Theo Strava API Agreement và API Policy: chỉ hiển thị cho chính người kết nối, không lưu / tích luỹ toạ độ; liên kết về Strava ghi *View on Strava* (Strava API Brand Guidelines). Mục 13 |
 | Công thức của mục 📐 Trắc địa | **Trần Trung Anh (2024), Chuyên đề 1 và 2** (phương pháp tính khối lượng; VolMining — lưới tam giác, nội suy tuyến tính tại tâm ô, bảng TT/X/Y/Zht/Ztc/Vi), ĐH Mỏ - Địa chất; Ghilani C.D., Wolf P.R., *Elementary Surveying: An Introduction to Geomatics* (Pearson); Porta J.M., Thomas F. (2009) — công thức Tienstra, J. Surv. Eng. 135(4); **Trần Trung Anh (2024)** — thuật toán khối lượng lưới ô vuông (VolMining), ĐH Mỏ - Địa chất; **Thông tư 34/2018/TT-BCT** (mặt cắt, thể trọng, hệ số nở rời); **Thông tư 07/2021/TT-BTNMT** (VBHN 104/2026) Bảng 3 sai số độ cao DEM; Yılmaz N. (2018) FIG Congress; Wen Y., Yao X. và cs. (2026) *Remote Sensing* 18(4):654. Hiển thị công thức: **KaTeX 0.16.47** (MIT) tải từ jsDelivr; lưới tam giác từ điểm đo: **Delaunator 5.1.0** (ISC, Mapbox) tải từ jsDelivr; giải nén LAZ: **laz-perf 0.0.7** (Apache-2.0, Hobu Inc.) tải từ jsDelivr | Mục 14 |
 | Điểm kiểm tra DEM | **Điểm đo của chính người dùng** (bảng Kết quả hoặc file) — chỉ đọc trên máy | Mục 14 |
+| Xem đám mây điểm 3D | **File của chính người dùng** (LAS, LAZ, COPC) — chỉ đọc trên máy; định dạng theo ASPRS LAS 1.0–1.4, đặc tả **COPC 1.0** (Hobu, Inc., copc.io); giải nén **laz-perf 0.0.7** (Hobu, Apache-2.0); làm nổi khối Eye-Dome Lighting (Boucheny, 2009); nền **Esri World Imagery** | Mục 10 |
 | Bề mặt từ điểm đo / đám mây điểm, vùng bao | **File của chính người dùng** (TXT, CSV, XYZ, DAT, LAS, LAZ, PLY; vùng bao Excel / CSV / DXF) — chỉ đọc trên máy | Mục 14 |
 | Mật độ điểm ghi chú độ cao (thẻ 🗺 Bình đồ) | **Thông tư 68/2015/TT-BTNMT** quy định kỹ thuật đo đạc trực tiếp địa hình phục vụ thành lập bản đồ địa hình và cơ sở dữ liệu nền địa lý tỷ lệ 1:500, 1:1000, 1:2000, 1:5000 — ≥ 10 điểm / 1 dm² bản đồ, vùng bằng phẳng ≥ 25 điểm | Mục 14 |
 | Bình đồ AutoCAD (thẻ 🗺 Bình đồ) | **File của chính người dùng** (.dwg, .dxf) — chỉ đọc trên máy; DWG đổi bằng LibreDWG (`@mlightcad/libredwg-web`, GPL) tải từ jsDelivr khi cần | Mục 14 |

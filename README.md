@@ -30,6 +30,7 @@ Repo này phát triển tiếp từ
 - **Ảnh bay / ảnh trực giao** (mục Lớp từ file): GeoTIFF hoặc TIF/JPG + .tfw/.jgw (kèm .ovr, .prj), file 0,5–2 GB đọc dần
   trên máy, không tải lên mạng; toạ độ VN-2000 đổi bằng thuật toán của ứng dụng;
 - **Lớp từ file**: mở KML / KMZ, DWG / DXF (AutoCAD; DWG qua LibreDWG — GPL, tải từ CDN khi cần), DGN MicroStation V7 và V8 chồng lên bản đồ; file CAD VN-2000 hỏi kinh tuyến trục mỗi lần mở, chữ TCVN3 tự đổi Unicode; bản vẽ DWG / DXF / DGN hiện **màu, kiểu nét, lực nét, mặt tô như trong AutoCAD / MicroStation**, danh sách lớp bật / tắt, đổi màu, chỉ hiện một lớp;
+- **Xem đám mây điểm 3D** (LAS, LAZ, COPC — hàng trăm triệu điểm, đọc từng phần trên máy): xoay / phóng như Metashape, đọc toạ độ, đo, nền vệ tinh;
 - **Thống kê truy cập** (chỉ chủ ứng dụng, mở bằng `?thongke`): lượt xem theo ngày, quốc gia, thành phố —
   máy chủ Cloudflare Workers + D1 miễn phí, ẩn danh, không lưu IP (cách dựng: [cloudflare/HUONG_DAN.md](cloudflare/HUONG_DAN.md));
 - **Công cụ trắc địa** (mục 📐): khối lượng đào / đắp từ DEM **hoặc từ điểm đo / đám mây điểm** (TXT, CSV, DAT, LAS — lưới tam giác như VolMining) theo vùng vẽ hoặc ranh thửa (mặt phẳng qua mép, cao trình cố định…),
@@ -58,6 +59,7 @@ Repo này phát triển tiếp từ
 | Bảng màu AutoCAD (ACI) cho bản vẽ DWG / DXF | Màu 1–249 theo bảng của thư viện ezdxf (MIT); xám 250–255 theo hộp chọn màu AutoCAD; luật màu theo Autodesk DXF Reference |
 | Lộ trình nhập từ file | File GPX / KML của người dùng (vd *Export GPX* của Strava, GPSLogger) — chỉ đọc trên máy |
 | Vị trí lượt truy cập (tab Thống kê) | Cloudflare — quốc gia, thành phố ước tính theo địa chỉ mạng (`request.cf`) |
+| Xem đám mây điểm 3D | File của người dùng; đặc tả COPC 1.0 (Hobu, copc.io), ASPRS LAS; giải nén laz-perf (Hobu, Apache-2.0); Eye-Dome Lighting (Boucheny, 2009); nền Esri World Imagery |
 | Công thức mục 📐 Trắc địa | Trần Trung Anh (2024), Chuyên đề 1 và 2 (phương pháp tính khối lượng, VolMining), ĐH Mỏ - Địa chất; Ghilani & Wolf, *Elementary Surveying* (Pearson); Porta & Thomas (2009), J. Surv. Eng. 135(4) — Tienstra; Trần Trung Anh (2024), ĐH Mỏ - Địa chất — khối lượng lưới ô vuông (VolMining); Thông tư 34/2018/TT-BCT — mặt cắt, thể trọng, hệ số nở rời; Thông tư 07/2021/TT-BTNMT (VBHN 104/2026) — sai số độ cao DEM; Yılmaz (2018) FIG Congress; Wen, Yao và cs. (2026) *Remote Sensing* 18(4):654. Hiển thị công thức: KaTeX 0.16.47 (MIT); lưới tam giác: Delaunator 5.1.0 (ISC); giải nén LAZ: laz-perf 0.0.7 (Apache-2.0) |
 | Mật độ điểm ghi chú độ cao (🗺 Bình đồ) | Thông tư 68/2015/TT-BTNMT — ≥ 10 điểm / 1 dm² bản đồ, vùng bằng phẳng ≥ 25 điểm |
 | Thuật toán khối lượng đám mây điểm (☁ Mây điểm) | ApLAS 2025 — TS. Trần Trung Anh, ĐH Mỏ - Địa chất (mã nguồn hàm tính khối lượng do chủ ứng dụng cung cấp, làm lại trong `docs/js/aplas.js`) |

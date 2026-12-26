@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.26i">
+<link rel="stylesheet" href="css/style.css?v=2026.12.26j">
 <script src="js/giaodien.js?v=2026.12.26e"></script>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
@@ -19,7 +19,7 @@
 <script src="js/giadat-tinh.js?v=2026.12.22c"></script>
 <script src="js/giadat.js?v=2026.12.26f"></script>
 <script src="js/giadat-form.js?v=2026.12.23b"></script>
-<script src="js/lopfile.js?v=2026.12.17d"></script>
+<script src="js/lopfile.js?v=2026.12.26j"></script>
 <script src="js/xuatdgn.js?v=2026.12.24a"></script>
 <script src="js/kinhlup.js?v=2026.12.24i"></script>
 <script src="js/noidiem.js?v=2026.12.24h"></script>
@@ -33,6 +33,7 @@
 <script src="js/bangdieuhanh.js?v=2026.12.26h"></script>
 <script src="js/bocuc.js?v=2026.12.26h"></script>
 <script src="js/anhbay.js?v=2026.12.16q"></script>
+<script src="js/maydiem.js?v=2026.12.26j"></script>
 <script src="js/goianh.js?v=2026.12.12b"></script>
 <script src="js/thuadat-config.js?v=2026.12.12b"></script>
 <script src="js/thuadat.js?v=2026.12.26h"></script>
@@ -702,7 +703,7 @@
 
     <section class="card" id="lf-card" data-nhom="file">
       <h2>Lớp từ file</h2>
-      <p class="muted small">Mở file <b>KML, KMZ</b> (Google Earth), <b>DWG, DXF</b> (AutoCAD), <b>DGN</b> (MicroStation V7, V8) hoặc <b>ảnh bay / ảnh trực giao</b> (<b>GeoTIFF</b> .tif; ảnh .tif/.jpg/.png kèm file world .tfw/.jgw/.pgw, overview .ovr — chọn cùng lúc; hoặc <b>gói ảnh .pmtiles</b> xuất bằng nút 📦 — nhẹ, mở nhanh trên điện thoại), <b>DEM</b> (GeoTIFF độ cao một kênh — Metashape, Pix4D…; tô màu độ cao + bóng đổ, bấm <b>⛰ Xem 3D</b> để thấy ảnh bay phủ lên địa hình như Global Mapper), <b>đám mây điểm LAS, LAZ, PLY</b> (mở sang mục 📐 Trắc địa để tính khối lượng) để chồng lên bản đồ — bấm nút hoặc kéo thả file vào bản đồ. Toạ độ VN-2000: chọn kinh tuyến trục khi mở. File chỉ đọc trên máy bạn, không tải lên đâu cả.</p>
+      <p class="muted small">Mở file <b>KML, KMZ</b> (Google Earth), <b>DWG, DXF</b> (AutoCAD), <b>DGN</b> (MicroStation V7, V8) hoặc <b>ảnh bay / ảnh trực giao</b> (<b>GeoTIFF</b> .tif; ảnh .tif/.jpg/.png kèm file world .tfw/.jgw/.pgw, overview .ovr — chọn cùng lúc; hoặc <b>gói ảnh .pmtiles</b> xuất bằng nút 📦 — nhẹ, mở nhanh trên điện thoại), <b>DEM</b> (GeoTIFF độ cao một kênh — Metashape, Pix4D…; tô màu độ cao + bóng đổ, bấm <b>⛰ Xem 3D</b> để thấy ảnh bay phủ lên địa hình như Global Mapper), <b>đám mây điểm LAS, LAZ, COPC</b> (xem 3D như Metashape, file nhiều GB vẫn mở được; bấm <b>📐</b> để tính khối lượng; .ply mở thẳng sang mục Trắc địa) để chồng lên bản đồ — bấm nút hoặc kéo thả file vào bản đồ. Toạ độ VN-2000: chọn kinh tuyến trục khi mở. File chỉ đọc trên máy bạn, không tải lên đâu cả.</p>
       <button type="button" id="lf-add" class="btn">Thêm file KML, DWG, DXF, DGN, ảnh trực giao, DEM, đám mây điểm LAS…</button>
       <div id="lf-tien" class="lf-tien" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến trình thêm file" hidden>
         <div class="lf-tien-dong"><span class="lf-tien-chu"></span><b class="lf-tien-pt"></b><button type="button" class="btn small ghost lf-tien-nut" hidden></button></div>
@@ -992,6 +993,7 @@
           <li><b>Nền hành chính</b> (zoom nhỏ, 34 tỉnh, biên giới, QĐ Hoàng Sa, QĐ Trường Sa): Bản đồ hành chính Việt Nam tỷ lệ 1:1.000.000, Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam (02/2025); ranh tỉnh theo Nghị quyết 202/2025/QH15; biên tập: đề tài NV25-44, Trường ĐH Mỏ - Địa chất (chủ nhiệm TS Trần Trung Anh, 10/2025).</li>
           <li><b>Bản đồ đường phố</b>: © OpenStreetMap contributors (giấy phép ODbL).</li>
           <li><b>Ảnh vệ tinh</b>: Esri World Imagery (Esri, Maxar, Earthstar Geographics). <b>Phiên bản ảnh các năm</b> (ô <i>Phiên bản ảnh</i>): <a href="https://livingatlas.arcgis.com/wayback/" target="_blank" rel="noopener">Esri World Imagery Wayback</a> (Esri, Maxar, Earthstar Geographics, and the GIS User Community); ngày chụp, hãng ảnh, vệ tinh, độ phân giải, độ chính xác lấy từ lớp siêu dữ liệu World Imagery Metadata của Esri.</li>
+          <li><b>Xem đám mây điểm 3D</b>: file của chính bạn (LAS, LAZ, COPC), chỉ đọc trên máy; đặc tả <a href="https://copc.io/" target="_blank" rel="noopener">COPC 1.0</a> (Hobu, Inc.), ASPRS LAS; giải nén laz-perf (Hobu, Apache-2.0); làm nổi khối Eye-Dome Lighting (Boucheny, 2009); nền Esri World Imagery.</li>
           <li><b>Công thức mục 📐 Trắc địa</b>: Trần Trung Anh (2024), Chuyên đề 1 và 2 (phương pháp tính khối lượng, VolMining), ĐH Mỏ - Địa chất; Ghilani &amp; Wolf, <i>Elementary Surveying</i> (Pearson); Porta &amp; Thomas (2009) — Tienstra; Trần Trung Anh (2024), ĐH Mỏ - Địa chất — khối lượng lưới ô vuông; Thông tư 34/2018/TT-BCT; Thông tư 07/2021/TT-BTNMT (VBHN 104/2026); Wen, Yao và cs. (2026), <i>Remote Sensing</i> 18(4):654. Hiển thị công thức: <a href="https://katex.org/" target="_blank" rel="noopener">KaTeX</a> (MIT); lưới tam giác từ điểm đo: <a href="https://github.com/mapbox/delaunator" target="_blank" rel="noopener">Delaunator</a> (ISC); giải nén LAZ: <a href="https://github.com/hobuinc/laz-perf" target="_blank" rel="noopener">laz-perf</a> (Apache-2.0). Khối lượng đám mây điểm (☁ Mây điểm): thuật toán <b>ApLAS 2025</b> — TS. Trần Trung Anh, ĐH Mỏ - Địa chất. Mật độ điểm ghi chú độ cao (🗺 Bình đồ): Thông tư 68/2015/TT-BTNMT.</li>
           <li><b>Địa hình 3D ngoài vùng DEM</b>: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (Mapzen, Linux Foundation — Registry of Open Data on AWS); SRTM, GMTED2010 (U.S. Geological Survey), ETOPO1 (NOAA). DEM của bạn chỉ đọc trên máy.</li>
           <li><b>Ảnh bay / ảnh trực giao</b> (mục <i>Lớp từ file</i>): file của chính người dùng, chỉ đọc trên máy; tên file ghi trong danh sách lớp. Gói ảnh <b>.pmtiles</b> ghi theo đặc tả <a href="https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md" target="_blank" rel="noopener">PMTiles v3</a> (Protomaps).</li>
@@ -1133,9 +1135,36 @@
         <button type="button" id="ca-luu" class="btn primary">Lưu ảnh</button>
       </div>
     </dialog>
+    <!-- Xem đám mây điểm 3D (docs/js/maydiem.js) -->
+    <div id="md3" class="md3" role="dialog" aria-label="Xem đám mây điểm 3D" hidden>
+      <canvas id="md3-cv" class="md3-cv"></canvas><canvas id="md3-2d" class="md3-2d"></canvas>
+      <div class="md3-tren">
+        <div class="md3-ten"><b id="md3-ten"></b><small id="md3-he"></small></div>
+        <button type="button" data-md3="cd" aria-pressed="false" title="Màu, cỡ điểm, số điểm vẽ, nền">Hiển thị</button>
+        <button type="button" data-md3="anh" title="Lưu khung nhìn thành ảnh PNG">Lưu ảnh</button>
+        <button type="button" data-md3="dong" class="md3-dong" title="Đóng (Esc)" aria-label="Đóng">✕</button>
+      </div>
+      <div id="md3-caidat" class="md3-caidat" hidden>
+        <label>Màu <select id="md3-mau"><option value="rgb">Màu thật (RGB)</option><option value="cao">Theo độ cao</option><option value="lop">Theo lớp phân loại</option></select></label>
+        <label>Cỡ điểm <b id="md3-co-so"></b><input id="md3-co" type="range" min="0" max="8" step="1"></label>
+        <label>Số điểm vẽ <b id="md3-ns-so"></b><input id="md3-ns" type="range" min="0.5" max="20" step="0.5"></label>
+        <label>Làm nổi khối<input id="md3-edl" type="range" min="0" max="2" step="0.1"></label>
+        <label class="md3-o"><input id="md3-nen" type="checkbox"> Nền vệ tinh (Esri World Imagery)</label>
+        <label class="md3-o"><input id="md3-khung" type="checkbox"> Khung hộp phạm vi</label>
+      </div>
+      <div id="md3-kq" class="md3-kq" hidden></div>
+      <div id="md3-cg" class="md3-cg" hidden></div>
+      <div id="md3-bac" class="md3-bac" aria-hidden="true"><i></i>B</div>
+      <div class="md3-duoi">
+        <div class="md3-nut" role="group" aria-label="Công cụ"><button type="button" data-che="xem" aria-pressed="true">Xoay, dời</button><button type="button" data-che="toado" aria-pressed="false">Toạ độ điểm</button><button type="button" data-che="do" aria-pressed="false">Đo</button></div>
+        <div class="md3-nut" role="group" aria-label="Hướng nhìn"><button type="button" data-nhin="tron">Toàn cảnh</button><button type="button" data-nhin="tren">Từ trên</button><button type="button" data-nhin="nghieng">Nghiêng</button><button type="button" data-nhin="nam">Từ Nam</button><button type="button" data-nhin="dong">Từ Đông</button><button type="button" data-nhin="bac">Từ Bắc</button><button type="button" data-nhin="tay">Từ Tây</button></div>
+        <div class="md3-tt"><span id="md3-goi"></span><span id="md3-tt" role="status"></span></div>
+      </div>
+      <div class="md3-tien"><i id="md3-pt"></i></div>
+    </div>
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.26h"></script>
+<script src="js/app.js?v=2026.12.26j"></script>
 </body>
 </html>
