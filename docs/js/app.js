@@ -642,6 +642,7 @@
     renderArea(rows);
     renderTuyen(joinBox.checked ? rows : tat);
     if (VN.noiDiem) VN.noiDiem.veTt();
+    if (VN.bdh) VN.bdh.ve();
   }
 
   // Chạy fn ngay khi style bản đồ sẵn sàng (không đợi tải xong ảnh nền)
@@ -1009,7 +1010,7 @@
   // Giao diện Sáng / Tối / HUD, độ trong của bảng (docs/js/giaodien.js)
   if (VN.giaoDienInit) VN.giaoDienInit(map);
   // Bố cục tuỳ chỉnh: kéo bảng, thanh biểu tượng, thanh và nút bản đồ; nhớ, khôi phục mặc định (docs/js/bocuc.js)
-  if (VN.boCucInit) VN.boCucInit(map, { store, toast, escapeHtml });
+  if (VN.boCucInit) VN.boCucInit(map, { store, toast, escapeHtml, fmt, getLon0, soLieu: () => ({ rows: noi.rows, kin: noi.kin, noi: joinBox.checked }) });
 
   whenStyleReady(() => {
     // Phiên bản ảnh vệ tinh Esri theo năm, ngày chụp tại tâm bản đồ (docs/js/wayback.js) — trước setBase

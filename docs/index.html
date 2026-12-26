@@ -7,8 +7,8 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.26c">
-<script src="js/giaodien.js?v=2026.12.26b"></script>
+<link rel="stylesheet" href="css/style.css?v=2026.12.26e">
+<script src="js/giaodien.js?v=2026.12.26e"></script>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
@@ -17,7 +17,7 @@
 <script src="js/geo.js?v=2026.12.23c"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
 <script src="js/giadat-tinh.js?v=2026.12.22c"></script>
-<script src="js/giadat.js?v=2026.12.23b"></script>
+<script src="js/giadat.js?v=2026.12.26e"></script>
 <script src="js/giadat-form.js?v=2026.12.23b"></script>
 <script src="js/lopfile.js?v=2026.12.17d"></script>
 <script src="js/xuatdgn.js?v=2026.12.24a"></script>
@@ -29,14 +29,15 @@
 <script src="js/mymaps.js?v=2026.12.24a"></script>
 <script src="js/strava.js?v=2026.12.12b"></script>
 <script src="js/khungtrai.js?v=2026.12.24i"></script>
-<script src="js/vong.js?v=2026.12.26b"></script>
-<script src="js/bocuc.js?v=2026.12.26c"></script>
+<script src="js/vong.js?v=2026.12.26e"></script>
+<script src="js/bangdieuhanh.js?v=2026.12.26e"></script>
+<script src="js/bocuc.js?v=2026.12.26e"></script>
 <script src="js/anhbay.js?v=2026.12.16q"></script>
 <script src="js/goianh.js?v=2026.12.12b"></script>
 <script src="js/thuadat-config.js?v=2026.12.12b"></script>
 <script src="js/thuadat.js?v=2026.12.16k"></script>
 <script src="js/bangtinh.js?v=2026.12.24b"></script>
-<script src="js/hinhthua.js?v=2026.12.24g"></script>
+<script src="js/hinhthua.js?v=2026.12.26e"></script>
 <script src="js/trolyhoso.js?v=2026.12.12b"></script>
 <script src="js/chupanh.js?v=2026.12.12b"></script>
 <script src="js/ocrtoado.js?v=2026.12.16a"></script>
@@ -92,7 +93,8 @@
     <!-- Giao diện + độ trong của bảng (docs/js/giaodien.js) -->
     <div id="gdn-hop" class="card gdn-hop" hidden>
         <div class="bc-hang kx-hang" role="group" aria-label="Kiểu xem"><span>Kiểu xem</span>
-          <button type="button" class="btn small" data-kx="vong" title="Menu vòng lục giác, màu đơn sắc, bảng trong">⬡ Vòng lục giác (mặc định)</button>
+          <button type="button" class="btn small" data-kx="bdh" title="Thanh mục ở trên, bản đồ ở giữa, dải số liệu ở dưới; màu đen – xanh lục">▦ Bảng điều hành (mặc định)</button>
+          <button type="button" class="btn small" data-kx="vong" title="Menu vòng lục giác, màu đơn sắc, bảng trong">⬡ Vòng lục giác</button>
           <button type="button" class="btn small" data-kx="cu" title="Thanh biểu tượng cố định, bảng đặc, màu theo máy">▥ Thanh biểu tượng (kiểu cũ)</button></div>
       <div class="gdn-kieu" role="group" aria-label="Giao diện">
         <button type="button" class="btn small" data-gdn="" title="Theo cài đặt sáng / tối của máy">Tự động</button>
@@ -100,6 +102,7 @@
         <button type="button" class="btn small" data-gdn="dark">🌙 Tối</button>
         <button type="button" class="btn small" data-gdn="hud">🛰️ HUD</button>
         <button type="button" class="btn small" data-gdn="mono">⬡ Đơn sắc</button>
+        <button type="button" class="btn small" data-gdn="luc">▦ Điều hành</button>
       </div>
       <label class="gdn-dong" for="gdn-trong">Độ trong của bảng <b id="gdn-trong-so">0%</b></label>
       <input type="range" id="gdn-trong" min="0" max="100" step="5" value="0">
@@ -118,6 +121,7 @@
           <button type="button" class="btn small" data-bc-ray="phai">➡ Phải</button>
           <button type="button" class="btn small" data-bc-ray="tren">⬆ Trên</button>
           <button type="button" class="btn small" data-bc-ray="duoi">⬇ Dưới</button>
+          <button type="button" class="btn small" data-bc-ray="bdh" title="Thanh mục ở trên, dải số liệu ở dưới">▦ Bảng điều hành</button>
           <button type="button" class="btn small" data-bc-ray="vong" title="Lục giác trên bản đồ, chạm để toả ra các mục">⬡ Vòng lục giác</button></div>
         <small class="muted">Hoặc kéo dấu ⠿ trên bảng, thanh biểu tượng, thanh tìm thửa, thanh vẽ và cột nút bản đồ; kéo góc bảng để đổi cỡ. Máy tự nhớ, màn hình lớn và điện thoại nhớ riêng.</small>
         <button type="button" id="bc-mac" class="btn small">↺ Khôi phục bố cục mặc định</button>
@@ -1132,6 +1136,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.26d"></script>
+<script src="js/app.js?v=2026.12.26e"></script>
 </body>
 </html>

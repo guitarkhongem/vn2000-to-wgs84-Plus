@@ -48,6 +48,7 @@
   };
   const S = { h: null, mo: false, f: 0, bat: false, g: null, el: null };
   const ico = (ma) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${(MUC[ma] || MUC.hd)[0]}"/></svg>`;
+  VN.vongIco = ico;                                                        // bangdieuhanh.js dùng lại biểu tượng
   const lucGiac = (x, y, r) => [0, 1, 2, 3, 4, 5].map((i) => `${(x + r * Math.cos((i * Math.PI) / 3)).toFixed(1)},${(y + r * Math.sin((i * Math.PI) / 3)).toFixed(1)}`).join(" ");
   const nay = () => S.h.lay() || S.h.md();                                 // [fx, fy, s]
   const ds = () => [...document.querySelectorAll("#ray .ray-nut")].filter((b) => !b.hidden);

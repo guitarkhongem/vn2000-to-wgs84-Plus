@@ -11,13 +11,13 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/delaunator@5.1.0/delaunator.min.js"></script>
-<script src="js/giaodien.js?v=2026.12.26b"></script>
+<script src="js/giaodien.js?v=2026.12.26e"></script>
 <script src="js/converter.js?v=2026.12.12b"></script>
 <script src="js/parse.js?v=2026.12.12b"></script>
 <script src="js/geo.js?v=2026.12.23c"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
 <script src="js/giadat-tinh.js?v=2026.12.22c"></script>
-<script src="js/giadat.js?v=2026.12.23b"></script>
+<script src="js/giadat.js?v=2026.12.26e"></script>
 <script src="js/lopfile.js?v=2026.12.17d"></script>
 <script src="js/xuatdgn.js?v=2026.12.24a"></script>
 <script src="js/hinhve.js?v=2026.12.24h"></script>
@@ -30,7 +30,7 @@
 <script src="js/anhbay.js?v=2026.12.16q"></script>
 <script src="js/goianh.js?v=2026.12.12b"></script>
 <script src="js/bangtinh.js?v=2026.12.24b"></script>
-<script src="js/hinhthua.js?v=2026.12.24g"></script>
+<script src="js/hinhthua.js?v=2026.12.26e"></script>
 <script src="js/trolyhoso.js?v=2026.12.12b"></script>
 <script src="js/mocdo.js?v=2026.12.12b"></script>
 <script src="js/lotrinh.js?v=2026.12.12b"></script>
@@ -41,8 +41,9 @@
 <script src="js/binhdo.js?v=2026.12.17e"></script>
 <script src="js/tracdia.js?v=2026.12.17f"></script>
 <script src="js/kinhlup.js?v=2026.12.24i"></script>
-<script src="js/vong.js?v=2026.12.26b"></script>
-<script src="js/bocuc.js?v=2026.12.26c"></script>
+<script src="js/vong.js?v=2026.12.26e"></script>
+<script src="js/bangdieuhanh.js?v=2026.12.26e"></script>
+<script src="js/bocuc.js?v=2026.12.26e"></script>
 <script src="js/noidiem.js?v=2026.12.24h"></script>
 <script src="js/gopdiem.js?v=2026.12.21a"></script>
 </head>
@@ -408,6 +409,15 @@ test("Thanh tìm thửa giãn theo phần bản đồ: tăng dần, không nhả
   }
   eq([332, 448, 824, 1900].map((W) => VN.bcThanhTim(W).kieu), ["hai", "nho", "rong", "rong"], "kiểu theo độ rộng");
   eq([VN.bcThanhTim(390).kieu, VN.bcThanhTim(390, 1.5).kieu], ["nho", "hai"], "chữ phóng to thì xuống hai hàng");
+});
+test("Bảng điều hành: số liệu thửa khớp khung Kết quả, vành khuyên đủ 100 %, đếm ngày áp dụng giá đất", () => {
+  const D = (name, x, y) => { const [lat, lon] = VN.vn2000ToWgs84(x, y, 0, 106.25); return { name, x, y, lat, lon }; };
+  const R = [D("1", 1840000, 551000), D("2", 1840000, 551030), D("3", 1840020, 551030), D("4", 1840020, 551000)], a = VN.bdhSoLieu(R, true), b = VN.bdhSoLieu(R, false);
+  near(a.s, 600, 1e-6, "diện tích"); near(a.dai, 100, 0.02, "chu vi"); eq(a.canh.map((c) => c.a + c.b), ["12", "23", "34", "41"], "cạnh khép kín");
+  eq([b.s, b.canh.length, VN.bdhSoLieu([], true).canh.length, VN.bdhSoLieu(R.slice(0, 1), true).dai, VN.bdhSoLieu(R.slice(0, 2), true).canh.length], [null, 3, 0, 0, 1], "đường hở, không có điểm, 1 điểm, 2 điểm");
+  const c = VN.bdhCung([30, 0, 10], 0); eq(c.map((x) => [x.dau, x.dai]), [[0, 75], [75, 0], [75, 25]], "vành khuyên");
+  eq(VN.bdhCung([5]).map((x) => x.dai), [100], "một nhóm: kín vòng"); eq(VN.bdhCung([0, 0]).map((x) => x.dai), [0, 0], "không có thửa");
+  eq(["2026-12-26T11:58:00Z", "2026-12-31T16:59:59Z", "2026-12-31T17:00:00Z"].map((t) => VN.bdhConNgay(Date.parse(t))), [6, 1, 0], "theo giờ Việt Nam");
 });
 test("Menu vòng lục giác: mọi thẻ nằm trong màn hình ở mọi cỡ, đổi bên theo chỗ đặt, dư thì cuộn", () => {
   for (const [W, H] of [[1300, 850], [390, 844], [360, 640], [844, 390], [320, 480]]) for (const s of [0.6, 1, 1.5, 2]) for (const fx of [0, 0.3, 0.7, 1]) for (const fy of [0, 0.5, 1]) {

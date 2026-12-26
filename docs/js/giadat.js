@@ -211,6 +211,7 @@
       if (li && !e.target.closest("button")) bayToi(G.doan[Number(li.dataset.i)]);
     });
     G.ready = true;
+    if (root.VN.bdh) root.VN.bdh.ve();
     khoiTaoChi();
     khoiTaoNhan();
     if (root.VN.giaDatFormInit) root.VN.giaDatFormInit(G, { tieuDe, tien, bayToi, bayChung, chiHien, mauGia, doanGanNhat, NGUON: nguonHtml });

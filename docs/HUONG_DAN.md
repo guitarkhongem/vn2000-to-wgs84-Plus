@@ -5,10 +5,16 @@ không cần cài đặt.
 
 ## 1. Bố cục màn hình
 
-- **Kiểu xem:** mặc định là **⬡ Vòng lục giác**: một nút lục giác trên bản đồ, chạm để toả ra các mục, màu xám than, bảng hơi
-  trong. Đổi sang **▥ Thanh biểu tượng (kiểu cũ)** bằng nút **🎨** (ở đầu bảng, hoặc dưới lục giác khi menu đang mở) →
-  *Kiểu xem*. Màu, độ trong, chỗ đặt bảng, thanh biểu tượng vẫn chỉnh riêng được; ai đã tự sắp xếp hoặc chọn màu trước đó
-  thì ứng dụng giữ nguyên lựa chọn ấy.
+- **Kiểu xem:** mặc định là **▦ Bảng điều hành**: nền đen, điểm nhấn xanh lục.
+  - **Thanh trên:** tên ứng dụng, các mục (Bản đồ, Chuyển đổi, Kết quả, Giá đất…), ngày giờ; màn hình rộng có thêm ô báo ngày áp
+    dụng giá đất NQ 41/2026. Không đủ chỗ thì vuốt ngang hoặc lăn chuột trên thanh. Trên điện thoại các mục nằm ở **đáy màn hình**.
+  - **Bên phải:** bảng của mục đang mở (điện thoại: nửa dưới màn hình). Bấm **✕** để đóng cho bản đồ rộng hết.
+  - **Dải số liệu ở dưới:** *Thửa đang xem* (diện tích, hecta, chu vi), *Chiều dài cạnh*, *Giá đất ở gần nhất* (đoạn đường gần tâm
+    thửa nhất trong 500 m, triệu đồng/m²; tra kỹ ở mục Giá đất), *Thửa theo nhóm* (khi đã nạp hình thửa có phân nhóm), *Tâm bản đồ*.
+    Chạm một thẻ để mở mục tương ứng. Bấm **▾ Số liệu** để thu còn một dòng, **▴** để mở lại; điện thoại và màn hình thấp thu sẵn.
+  - Bấm **🎨** ở đầu bảng → *Kiểu xem* để đổi sang **⬡ Vòng lục giác** (một nút lục giác trên bản đồ, chạm để toả ra các mục) hoặc
+    **▥ Thanh biểu tượng (kiểu cũ)**. Mỗi kiểu nhớ riêng màu, độ trong và cách sắp xếp; bấm lại kiểu đang dùng thì kiểu đó về
+    mặc định.
 - **Thanh biểu tượng** (khi chọn kiểu này): cạnh trái màn hình (điện thoại: **dải dưới đáy màn hình**, vuốt ngang để thấy hết) là các
   biểu tượng của từng mục — **🗺️ Bản đồ** (nền, quy hoạch, giá đất, độ đậm, chú giải), **🧭 Chuyển đổi** (kinh tuyến
   trục + nhập toạ độ), **📋 Kết quả** (bảng điểm, diện tích, xuất file; số đỏ = số điểm), **💰 Giá đất**, **🔺 Mốc**,
@@ -26,7 +32,7 @@ không cần cài đặt.
   tin, chú giải và nhãn trên bản đồ. Lựa chọn được nhớ cho lần sau.
 - **Giao diện và độ trong của bảng (🎨 ở đầu bảng điều khiển):**
   - Chọn **Tự động** (theo cài đặt sáng / tối của máy), **☀️ Sáng** (dễ đọc ngoài nắng), **🌙 Tối** **🛰️ HUD** (nền đen
-    xanh, nét cyan kiểu bảng điều khiển) hoặc **⬡ Đơn sắc** (xám than, nét trắng).
+    xanh, nét cyan kiểu bảng điều khiển) **⬡ Đơn sắc** (xám than, nét trắng) hoặc **▦ Điều hành** (đen, xanh lục).
   - **Độ trong của bảng** 0 – 100 %: kéo sang phải thì bản đồ hiện ra phía sau bảng, 0 % là nền đặc như cũ. Dùng được với
     mọi giao diện. Nếu nền đang là bản đồ đường, ứng dụng tự chuyển sang **Vệ tinh** (đổi lại ở mục 🗺️ Bản đồ).
   - *Chỉ xuất điểm trong khung bản đồ* và *Nối điểm theo view* chỉ tính phần bản đồ **không bị bảng che**.
@@ -35,7 +41,7 @@ không cần cài đặt.
     mép hoặc góc thì tự hút vào. Kéo **góc bảng** (dấu góc vuông) để đổi rộng, cao. Phần bản đồ không bị bảng che được tính
     lại nên các thanh, nút và tâm bản đồ không nằm khuất dưới bảng.
   - **Thanh biểu tượng:** kéo ⠿ ở đầu thanh sang cạnh trái, phải, trên hoặc dưới màn hình.
-  - **⬡ Menu vòng lục giác:** kiểu xem mặc định. Muốn dùng menu này với màu khác thì chọn màu ở 🎨, hoặc bấm
+  - **⬡ Menu vòng lục giác:** chọn ở 🎨 → *Kiểu xem*. Muốn dùng menu này với màu khác thì chọn màu ở 🎨, hoặc bấm
     *Thanh biểu tượng → ⬡ Vòng lục giác*. Các mục thu lại thành **một nút lục giác** trên bản
     đồ: chạm để toả ra các mục, chạm một mục để mở, chạm ra ngoài (hoặc Esc) để thu lại.
     - **Phóng to, thu nhỏ:** nút **− / +** dưới lục giác, **hai ngón tay** trên điện thoại, **Ctrl + lăn chuột** trên máy tính

@@ -11,7 +11,7 @@
 (function (root) {
   "use strict";
   root.VN = root.VN || {};
-  const VN = root.VN, KIEU = ["", "light", "dark", "hud", "mono"];
+  const VN = root.VN, KIEU = ["", "light", "dark", "hud", "mono", "luc"];
   const kep = (v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
   // độ trong 0–100 → độ đặc (%) của: bảng, thẻ, ô nhập / nút, phần dính (tiêu đề bảng số, ô thông tin)
   const doDac = (t) => { const d = 100 - kep(t); return { bang: d, the: Math.round(d * 0.75), nhap: Math.max(45, d), dinh: Math.max(82, d) }; };
@@ -24,8 +24,8 @@
   const doc = document.documentElement, $ = (id) => document.getElementById(id);
   const lay = (k, md) => { try { const v = localStorage.getItem("vn2000:" + k); return v === null ? md : v; } catch (_) { return md; } };
   const luu = (k, v) => { try { localStorage.setItem("vn2000:" + k, v); } catch (_) { /* bỏ qua */ } };
-  // chưa từng chọn giao diện, độ trong → kiểu mặc định: Đơn sắc, bảng trong 35 %, nền vệ tinh (đi cùng menu vòng lục giác, bocuc.js)
-  if (lay("giaoDien", null) === null && lay("doTrong", null) === null) { luu("giaoDien", "mono"); luu("doTrong", "35"); luu("base", "sat"); }
+  // chưa từng chọn giao diện, độ trong → kiểu mặc định: Điều hành (đen – xanh lục), bảng trong 20 %, nền vệ tinh (đi cùng bảng điều hành, bangdieuhanh.js)
+  if (lay("giaoDien", null) === null && lay("doTrong", null) === null) { luu("giaoDien", "luc"); luu("doTrong", "20"); luu("base", "sat"); }
   const G = { kieu: KIEU.includes(lay("giaoDien", "")) ? lay("giaoDien", "") : "", trong: kep(lay("doTrong", "0")), map: null };
   const hep = () => root.matchMedia("(max-width: 820px)").matches;
 
@@ -37,10 +37,10 @@
   }
   // trang chỉ có bản đồ chính mới có bảng để làm trong; trang Hướng dẫn, … chỉ theo màu Sáng / Tối
   apMau();
-  // sắp dựng menu vòng → giấu thanh biểu tượng gốc tới khi bocuc.js chạy xong (tối đa 6 giây)
+  // sắp dựng bảng điều hành / menu vòng → giấu thanh biểu tượng gốc tới khi bocuc.js chạy xong (tối đa 6 giây)
   try {
     const o = (JSON.parse(localStorage.getItem("vn2000:boCuc") || "{}") || {})[hep() ? "hep" : "rong"] || {};
-    if (!o.ray || o.ray === "vong") { doc.classList.add("bc-cho"); setTimeout(() => doc.classList.remove("bc-cho"), 6000); }
+    if (!o.ray || o.ray === "vong" || o.ray === "bdh") { doc.classList.add("bc-cho"); setTimeout(() => doc.classList.remove("bc-cho"), 6000); }
   } catch (_) { /* bỏ qua */ }
 
   // phần #map bị bảng che (px): trái (máy tính) / dưới (điện thoại)
@@ -88,7 +88,7 @@
   }
   function datKieu(k) {
     G.kieu = k; luu("giaoDien", k);
-    if ((k === "hud" || k === "mono") && lay("doTrong", null) === null) datTrong(35);      // lần đầu chọn HUD: thấy ảnh vệ tinh phía sau
+    if (["hud", "mono", "luc"].includes(k) && lay("doTrong", null) === null) datTrong(35);      // lần đầu chọn HUD: thấy ảnh vệ tinh phía sau
     apMau(); ve();
   }
   function init(map) {

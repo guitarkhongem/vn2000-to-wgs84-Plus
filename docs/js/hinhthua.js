@@ -554,6 +554,7 @@
     hop.hidden = false;
   }
   function veNhom() {
+    if (VN.bdh) VN.bdh.ve();
     const hop = $("ht-nhom"); if (!hop) return;
     const tm = H.dl && H.tm;
     if (!tm || !H.hien) { hop.hidden = true; hop.innerHTML = ""; return; }
@@ -1167,6 +1168,15 @@
     hinhThuaMo: (i) => moThua(i, true),
     hinhThuaDsXa: () => (H.dl ? H.dl.dsXa : []),
     hinhThuaMaXaTai: maXaTai,
+    // số thửa đang hiện theo từng nhóm tô màu (bangdieuhanh.js) → {ten, tong, ds: [{ten, mau, n}]} hoặc null
+    hinhThuaNhom: () => {
+      const tm = H.dl && H.hien && H.tm; if (!tm) return null;
+      const dem = new Map(); let tong = 0;
+      for (const t of H.dl.thua) if (hienLoc(t) && !H.an.has(t.nhH || 0)) { tong++; dem.set(t.nhH || 0, (dem.get(t.nhH || 0) || 0) + 1); }
+      const ds = tm.nhom.map((n, k) => ({ ten: n.gt, mau: n.mau, n: dem.get(k + 1) || 0 }));
+      if (dem.get(0)) ds.push({ ten: (tm.khac && tm.khac.ten) || "Khác", mau: tm.khac.mau, n: dem.get(0) });
+      return { ten: "Thửa theo nhóm", tong, ds };
+    },
     // góc của các thửa ĐANG HIỆN trong khung [tây, nam, đông, bắc] → [{lon, lat, ten}] (noidiem.js bắt điểm); mỗi vị trí một lần
     hinhThuaGoc: (w, s, e, n) => {
       const co = new Map(); if (!H.dl || !H.hien || !H.map || H.map.getZoom() < 12) return [];
