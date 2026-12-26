@@ -24,6 +24,8 @@
   const doc = document.documentElement, $ = (id) => document.getElementById(id);
   const lay = (k, md) => { try { const v = localStorage.getItem("vn2000:" + k); return v === null ? md : v; } catch (_) { return md; } };
   const luu = (k, v) => { try { localStorage.setItem("vn2000:" + k, v); } catch (_) { /* bỏ qua */ } };
+  // chưa từng chọn giao diện, độ trong → kiểu mặc định: Đơn sắc, bảng trong 35 %, nền vệ tinh (đi cùng menu vòng lục giác, bocuc.js)
+  if (lay("giaoDien", null) === null && lay("doTrong", null) === null) { luu("giaoDien", "mono"); luu("doTrong", "35"); luu("base", "sat"); }
   const G = { kieu: KIEU.includes(lay("giaoDien", "")) ? lay("giaoDien", "") : "", trong: kep(lay("doTrong", "0")), map: null };
   const hep = () => root.matchMedia("(max-width: 820px)").matches;
 
@@ -35,6 +37,11 @@
   }
   // trang chỉ có bản đồ chính mới có bảng để làm trong; trang Hướng dẫn, … chỉ theo màu Sáng / Tối
   apMau();
+  // sắp dựng menu vòng → giấu thanh biểu tượng gốc tới khi bocuc.js chạy xong (tối đa 6 giây)
+  try {
+    const o = (JSON.parse(localStorage.getItem("vn2000:boCuc") || "{}") || {})[hep() ? "hep" : "rong"] || {};
+    if (!o.ray || o.ray === "vong") { doc.classList.add("bc-cho"); setTimeout(() => doc.classList.remove("bc-cho"), 6000); }
+  } catch (_) { /* bỏ qua */ }
 
   // phần #map bị bảng che (px): trái (máy tính) / dưới (điện thoại)
   function biChe() {
@@ -97,6 +104,6 @@
     if (root.ResizeObserver) { const ro = new ResizeObserver(apLe); ro.observe(document.querySelector(".map-wrap")); ro.observe($("map")); }
   }
   Object.assign(VN, { giaoDienInit: init, khungNhin, gdnApLe: apLe,
-    // đặt giao diện từ nơi khác; trongMd: độ trong nếu bảng đang đặc
-    gdnDat: (k, trongMd) => { datKieu(k); if (!G.trong && trongMd) datTrong(trongMd); } });
+    // đặt giao diện + độ trong từ nơi khác (bocuc.js: Kiểu xem)
+    gdnDat: (k, trong) => { datKieu(k); datTrong(trong); } });
 })(typeof window !== "undefined" ? window : globalThis);

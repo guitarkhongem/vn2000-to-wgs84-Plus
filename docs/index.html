@@ -7,8 +7,8 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.26a">
-<script src="js/giaodien.js?v=2026.12.26a"></script>
+<link rel="stylesheet" href="css/style.css?v=2026.12.26b">
+<script src="js/giaodien.js?v=2026.12.26b"></script>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
@@ -29,8 +29,8 @@
 <script src="js/mymaps.js?v=2026.12.24a"></script>
 <script src="js/strava.js?v=2026.12.12b"></script>
 <script src="js/khungtrai.js?v=2026.12.24i"></script>
-<script src="js/vong.js?v=2026.12.26a"></script>
-<script src="js/bocuc.js?v=2026.12.26a"></script>
+<script src="js/vong.js?v=2026.12.26b"></script>
+<script src="js/bocuc.js?v=2026.12.26b"></script>
 <script src="js/anhbay.js?v=2026.12.16q"></script>
 <script src="js/goianh.js?v=2026.12.12b"></script>
 <script src="js/thuadat-config.js?v=2026.12.12b"></script>
@@ -91,6 +91,9 @@
     </div>
     <!-- Giao diện + độ trong của bảng (docs/js/giaodien.js) -->
     <div id="gdn-hop" class="card gdn-hop" hidden>
+        <div class="bc-hang kx-hang" role="group" aria-label="Kiểu xem"><span>Kiểu xem</span>
+          <button type="button" class="btn small" data-kx="vong" title="Menu vòng lục giác, màu đơn sắc, bảng trong">⬡ Vòng lục giác (mặc định)</button>
+          <button type="button" class="btn small" data-kx="cu" title="Thanh biểu tượng cố định, bảng đặc, màu theo máy">▥ Thanh biểu tượng (kiểu cũ)</button></div>
       <div class="gdn-kieu" role="group" aria-label="Giao diện">
         <button type="button" class="btn small" data-gdn="" title="Theo cài đặt sáng / tối của máy">Tự động</button>
         <button type="button" class="btn small" data-gdn="light">☀️ Sáng</button>
@@ -104,7 +107,6 @@
       <label class="gdn-co"><input type="checkbox" id="gdn-co" checked> Cỡ chữ theo độ rộng bảng (khi kéo thanh dọc)</label>
       <!-- Bố cục tuỳ chỉnh (docs/js/bocuc.js) -->
       <div id="bc-hop" class="bc-hop">
-        <button type="button" id="vg-kieu" class="btn small primary" title="Menu vòng lục giác, màu đơn sắc, bảng trong">⬡ Dùng kiểu vòng lục giác</button>
         <div class="bc-hang" role="group" aria-label="Chỗ đặt bảng"><span>Chỗ đặt bảng</span>
           <button type="button" class="btn small" data-bc-goc="goc">Mặc định</button>
           <button type="button" class="btn small" data-bc-goc="tl" title="Góc trên bên trái" aria-label="Bảng ở góc trên bên trái">↖</button>
@@ -1009,7 +1011,7 @@
     <div id="td-thanh" class="td-thanh" role="search" aria-label="Tìm thửa đất" hidden>
       <div class="td-thanh-hang">
         <label class="td-thanh-o td-thanh-ten" title="Tìm theo tên chủ, số biên nhận, loại đất… (gõ từ 2 ký tự; Enter: phóng tới kết quả)">
-          <span class="td-thanh-nhan">🔎 Tên</span>
+          <span class="td-thanh-nhan">🔎<span class="td-thanh-chu">&nbsp;Tên</span></span>
           <input id="td-tim" type="search" placeholder="Tên chủ, nội dung, tờ/thửa…" autocomplete="off" aria-label="Tìm thửa đất theo tên, nội dung"></label>
         <div id="ht-lt" class="ht-lt" hidden>
           <div class="ht-lt-dong">
@@ -1019,6 +1021,7 @@
           </div>
           <div id="ht-lt-tom" class="td-kq-tom" hidden></div>
         </div>
+        <button type="button" id="td-gon" class="td-gon" aria-expanded="true">▴</button>
       </div>
       <div id="td-kq-tom" class="td-kq-tom" hidden></div>
       <section class="td-kq-the" id="td-kq-the" hidden aria-live="polite">
@@ -1128,6 +1131,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.26a"></script>
+<script src="js/app.js?v=2026.12.26b"></script>
 </body>
 </html>

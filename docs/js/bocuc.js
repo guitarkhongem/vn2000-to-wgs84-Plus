@@ -4,7 +4,7 @@
  *  · Thanh biểu tượng: kéo ⠿ sang một trong 4 cạnh màn hình. Thanh tìm thửa, thanh thao tác (vẽ, sửa đỉnh, ghim…), thanh ghi
  *    lộ trình, cột nút bản đồ: kéo ⠿; bấm đúp ⠿ → riêng phần đó về chỗ cũ.
  *  · Nhớ trên máy (localStorage vn2000:boCuc = {rong, hep}), màn rộng và màn hẹp (≤ 820 px) nhớ riêng. "Khôi phục bố cục
- *    mặc định" xoá hết. Chưa tuỳ chỉnh gì thì trang giữ nguyên CSS gốc.
+ *    mặc định" xoá hết. Mặc định: menu vòng lục giác (vong.js). Chọn "Thanh biểu tượng" (goc()) mà không dời gì → CSS gốc.
  *  · <html data-noi>: #panel, #ray đứng yên trên màn hình; .map-wrap = phần bản đồ không bị bảng che (bcCat), còn #map trải hết
  *    phía dưới bảng; giaodien.js đo phần bị che → map.setPadding, VN.khungNhin.
  */
@@ -57,11 +57,20 @@
       for (const t of ["tim", "thaotac", "lotrinh", "nut"]) if (o[t] && !(o[t].length === 2 && o[t].every(Number.isFinite))) delete o[t];
     }
   }
+  // bố cục lưu trước khi menu vòng thành mặc định: đã dời bảng mà không ghi thanh → giữ thanh ở chỗ cũ
+  function nangCap() {
+    try {
+      if (localStorage.getItem("vn2000:bcBan") === "2") return;
+      if (S.ds.rong && S.ds.rong.bang && !S.ds.rong.ray) S.ds.rong.ray = "trai";
+      if (S.ds.hep && S.ds.hep.bang && !S.ds.hep.ray) S.ds.hep.ray = "duoi";
+      localStorage.setItem("vn2000:bcBan", "2"); if (Object.keys(S.ds).length) luu();
+    } catch (_) { /* bỏ qua */ }
+  }
   const luu = () => { try { localStorage.setItem(KHOA, JSON.stringify(S.ds)); } catch (_) { /* bỏ qua */ } };
 
   // ---- bảng + thanh biểu tượng
-  const rayMd = () => (mq.matches ? "duoi" : "trai"), rayNay = () => M().ray || rayMd();
-  const noi = () => !!(M().bang || M().ray);
+  const rayMd = () => "vong", goc = () => (mq.matches ? "duoi" : "trai"), rayNay = () => M().ray || rayMd();
+  const noi = () => !!(M().bang || rayNay() !== goc());
   // vùng màn hình ngoài thanh biểu tượng (toạ độ màn hình)
   function vung() {
     const W = root.innerWidth, H = root.innerHeight, r = rayNay();
@@ -94,7 +103,7 @@
   }
   // độ rộng bảng nổi quy về thang của cột trái (400 = cỡ chữ gốc) — app.js dùng để co chữ; 0 = không nổi
   function rong() {
-    if (!noi()) return 0;
+    if (!S.h || !noi()) return 0;                                      // app.js gọi lần đầu trước init
     const A = vung(), w = dat(A, M().bang || bangMd()).w;
     return mq.matches ? 400 * Math.min(1, w / Math.min(360, A.w)) : w;
   }
@@ -161,8 +170,21 @@
     if (c === rayMd()) delete M().ray; else M().ray = c;
     luu(); ap(); coLai();
   }
-  // một chạm: menu vòng + màu đơn sắc, bảng hơi trong
-  function kieuVong() { if (VN.gdnDat) VN.gdnDat("mono", 35); datRay("vong"); if (!$("gdn-hop").hidden) $("gdn-nut").click(); VN.vongMenu.mo(true); }
+  // Kiểu xem: một chạm đổi cả menu, màu, độ trong
+  function kieuXem(k) {
+    const m = M(); delete m.bang;
+    if (k === "vong") { delete m.ray; VN.gdnDat("mono", 35); } else { m.ray = goc(); VN.gdnDat("", 0); }
+    luu(); ap(); coLai();
+    if (k === "vong") { if (!$("gdn-hop").hidden) $("gdn-nut").click(); VN.vongMenu.mo(true); }
+  }
+  // thanh tìm thửa thu lại còn một nút; đang lọc thì nút ghi điều kiện để biết bản đồ chưa hiện hết thửa
+  function datGon(v, nho) {
+    const t = $("td-thanh"), n = $("td-gon"); if (!t || !n) return;
+    if (nho) S.h.store.set("tdGon", v ? "1" : "0");
+    const g = (id) => ($(id) ? $(id).value.trim() : ""), loc = [g("td-tim"), g("ht-lt-to") && "Tờ " + g("ht-lt-to"), g("ht-lt-th") && "Thửa " + g("ht-lt-th")].filter(Boolean).join(" · ");
+    t.classList.toggle("gon", v); n.setAttribute("aria-expanded", String(!v));
+    n.textContent = v ? "🔎 " + (loc || "Tìm thửa") : "▴"; n.title = v ? "Mở thanh tìm thửa" : "Thu gọn thanh tìm thửa"; n.setAttribute("aria-label", n.title + (v && loc ? ", đang lọc " + loc : ""));
+  }
   function datGoc(g) {
     const v = vung(), b = M().bang;
     M().bang = { g, dx: 0, dy: 0, w: b && b.w < 9999 ? b.w : mq.matches ? Math.round(v.w * 0.82) : rongBang(), h: b && b.h < 9999 ? b.h : Math.round(v.h * (mq.matches ? 0.5 : 0.68)) };
@@ -205,7 +227,7 @@
       keo(t, (e) => keoThanh("nut", n, e)); bamDup(t, () => { delete M().nut; luu(); ap(); });
     }
     const tr = tayNam("thanh biểu tượng sang cạnh khác", "bc-tay-ray"); $("ray").prepend(tr);
-    keo(tr, keoRay); bamDup(tr, () => datRay(rayMd()));
+    keo(tr, keoRay); bamDup(tr, () => datRay(goc()));
     const d = document.querySelector("#panel .ngan-dau"), tb = tayNam("bảng", "bc-tay-bang"); d.prepend(tb);
     // chuột: cả dòng tiêu đề; cảm ứng ở bố cục gốc: chỉ ⠿ (chỗ khác để cuộn trang)
     keo(d, (e) => (e.target.closest("button,a,input,select") || !(e.pointerType === "mouse" || noi() || e.target === tb) ? null : keoBang(e)));
@@ -217,6 +239,7 @@
     const b = M().bang;
     for (const x of document.querySelectorAll("[data-bc-goc]")) x.setAttribute("aria-pressed", String(x.dataset.bcGoc === (b ? (b.dx || b.dy ? "" : b.g) : "goc")));
     for (const x of document.querySelectorAll("[data-bc-ray]")) x.setAttribute("aria-pressed", String(x.dataset.bcRay === rayNay()));
+    for (const x of document.querySelectorAll("[data-kx]")) x.setAttribute("aria-pressed", String(x.dataset.kx === "vong" ? rayNay() === "vong" : !noi()));
     const n = $("bc-mac"); if (n) n.disabled = !["rong", "hep"].some((k) => S.ds[k] && Object.keys(S.ds[k]).length) && rongBang() === 400 && S.h.store.get("mapH", "50") === "50";
   }
   function khoiPhuc() {
@@ -228,18 +251,24 @@
     S.map = map; S.h = h; if (!$("panel") || !$("ray")) return;
     const co = document.createElement("div"); co.id = "bc-co"; co.className = "bc-co"; co.hidden = true; co.title = "Kéo để đổi cỡ bảng"; document.body.appendChild(co);
     const goi = document.createElement("div"); goi.id = "bc-goi"; goi.className = "bc-goi"; goi.hidden = true; document.body.appendChild(goi);
-    doc1(); ganTay(); keo(co, keoCo);
+    const lanDau = !localStorage.getItem(KHOA) && h.store.get("vgDaMo", "0") !== "1";
+    doc1(); nangCap(); ganTay(); keo(co, keoCo);
     if (VN.vongMenu) VN.vongMenu.init({ escapeHtml: h.escapeHtml, lay: () => M().vong, md: () => (mq.matches ? [0, 0.3, 1] : [0, 0.5, 1]), luu: (v) => { M().vong = v; luu(); } });
     $("bc-hop").addEventListener("click", (e) => {
       const b = e.target.closest("[data-bc-goc],[data-bc-ray]"); if (!b) return;
       if (b.dataset.bcRay) datRay(b.dataset.bcRay);
       else if (b.dataset.bcGoc === "goc") { delete M().bang; luu(); ap(); coLai(); } else datGoc(b.dataset.bcGoc);
     });
-    $("bc-mac").addEventListener("click", khoiPhuc); $("vg-kieu").addEventListener("click", kieuVong);
+    $("bc-mac").addEventListener("click", khoiPhuc);
+    document.querySelector(".kx-hang").addEventListener("click", (e) => { const b = e.target.closest("[data-kx]"); if (b) kieuXem(b.dataset.kx); });
+    datGon(h.store.get("tdGon", "0") === "1");
+    if ($("td-gon")) $("td-gon").addEventListener("click", () => { const v = !$("td-thanh").classList.contains("gon"); datGon(v, true); if (!v && !mq.matches) $("td-tim").focus(); });
     root.addEventListener("resize", () => { if (!S.keo) ap(); });
     let an = null;                                                       // đóng / mở cột → tính lại phần bản đồ bị che
     new MutationObserver(() => { const a = !!document.querySelector(".layout.an-cot"); if (a !== an) { an = a; if (noi()) ap(); } }).observe(document.querySelector(".layout"), { attributes: true, attributeFilter: ["class"] });
     ap(); if (noi()) coLai();
+    doc.classList.remove("bc-cho");
+    if (rayNay() === "vong") { h.store.set("vgDaMo", "1"); if (lanDau) VN.vongMenu.mo(true); }        // lần đầu: mở sẵn cho biết menu ở đâu
   }
   Object.assign(VN, { boCucInit: init, boCucRong: rong });
 })(typeof window !== "undefined" ? window : globalThis);

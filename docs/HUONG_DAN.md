@@ -5,7 +5,11 @@ không cần cài đặt.
 
 ## 1. Bố cục màn hình
 
-- **Thanh biểu tượng:** cạnh trái màn hình (điện thoại: **dải dưới đáy màn hình**, vuốt ngang để thấy hết) là các
+- **Kiểu xem:** mặc định là **⬡ Vòng lục giác**: một nút lục giác trên bản đồ, chạm để toả ra các mục, màu xám than, bảng hơi
+  trong. Đổi sang **▥ Thanh biểu tượng (kiểu cũ)** bằng nút **🎨** (ở đầu bảng, hoặc dưới lục giác khi menu đang mở) →
+  *Kiểu xem*. Màu, độ trong, chỗ đặt bảng, thanh biểu tượng vẫn chỉnh riêng được; ai đã tự sắp xếp hoặc chọn màu trước đó
+  thì ứng dụng giữ nguyên lựa chọn ấy.
+- **Thanh biểu tượng** (khi chọn kiểu này): cạnh trái màn hình (điện thoại: **dải dưới đáy màn hình**, vuốt ngang để thấy hết) là các
   biểu tượng của từng mục — **🗺️ Bản đồ** (nền, quy hoạch, giá đất, độ đậm, chú giải), **🧭 Chuyển đổi** (kinh tuyến
   trục + nhập toạ độ), **📋 Kết quả** (bảng điểm, diện tích, xuất file; số đỏ = số điểm), **💰 Giá đất**, **🔺 Mốc**,
   **👣 Lộ trình**, **✏️ Vẽ hình**, **📐 Trắc địa** (khối lượng đào đắp từ DEM, bài toán trắc địa — mục 14),
@@ -31,14 +35,16 @@ không cần cài đặt.
     mép hoặc góc thì tự hút vào. Kéo **góc bảng** (dấu góc vuông) để đổi rộng, cao. Phần bản đồ không bị bảng che được tính
     lại nên các thanh, nút và tâm bản đồ không nằm khuất dưới bảng.
   - **Thanh biểu tượng:** kéo ⠿ ở đầu thanh sang cạnh trái, phải, trên hoặc dưới màn hình.
-  - **⬡ Menu vòng lục giác:** bấm **🎨 → Dùng kiểu vòng lục giác** (menu vòng + màu *Đơn sắc* + bảng hơi trong), hoặc chỉ chọn
-    *Thanh biểu tượng → ⬡ Vòng lục giác* để giữ màu đang dùng. Thanh biểu tượng thu lại thành **một nút lục giác** trên bản
+  - **⬡ Menu vòng lục giác:** kiểu xem mặc định. Muốn dùng menu này với màu khác thì chọn màu ở 🎨, hoặc bấm
+    *Thanh biểu tượng → ⬡ Vòng lục giác*. Các mục thu lại thành **một nút lục giác** trên bản
     đồ: chạm để toả ra các mục, chạm một mục để mở, chạm ra ngoài (hoặc Esc) để thu lại.
     - **Phóng to, thu nhỏ:** nút **− / +** dưới lục giác, **hai ngón tay** trên điện thoại, **Ctrl + lăn chuột** trên máy tính
       (60 % – 200 %, tối đa theo bề rộng màn hình). Phóng to quá chiều cao màn hình thì lăn chuột, vuốt hoặc bấm ▲ ▼ để xem tiếp.
     - **Dời chỗ:** kéo lục giác. Đặt ở nửa trái thì các mục toả sang phải, đặt ở nửa phải thì toả sang trái.
   - **Thanh tìm thửa, thanh vẽ hình / Modify element / đặt ghim / chọn mốc, thanh ghi lộ trình, cột nút bản đồ:** kéo ⠿ tới
     chỗ muốn đặt.
+  - **Thu gọn thanh tìm thửa:** bấm **▴** ở cuối thanh, thanh còn một nút **🔎 Tìm thửa**; bấm nút đó để mở lại. Đang lọc thì
+    nút ghi luôn điều kiện (vd *Tờ 7 · Thửa 12*) để biết bản đồ chưa hiện hết thửa. Màu thanh theo giao diện đang chọn.
   - **Bấm đúp ⠿** → riêng phần đó về chỗ cũ. Bấm **🎨** để chọn nhanh góc đặt bảng, cạnh đặt thanh biểu tượng, và
     **↺ Khôi phục bố cục mặc định** để đưa tất cả về như ban đầu (không đổi màu giao diện, không mất dữ liệu).
   - Màn hình lớn và điện thoại (rộng ≤ 820 px) nhớ bố cục riêng.

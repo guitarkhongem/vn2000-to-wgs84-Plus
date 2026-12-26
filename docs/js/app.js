@@ -476,7 +476,7 @@
     giaDat: (lat, lon) => (VN.giaDatDong ? VN.giaDatDong(lat, lon) : []),
     tinhTai: (lon, lat) => { const f = nen.tinh.length && VN.findFeature(lon, lat, nen.tinh); return f ? "Tỉnh/thành phố: " + f.properties.ten : ""; } });
 
-  const base = store.get("base", "osm");
+  const base = store.get("base", document.documentElement.dataset.trong ? "sat" : "osm");
   function setBase(b) {
     store.set("base", b);
     document.querySelectorAll(".basemap button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.base === b)));
