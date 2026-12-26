@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.26k">
+<link rel="stylesheet" href="css/style.css?v=2026.12.26l">
 <script src="js/giaodien.js?v=2026.12.26e"></script>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
@@ -33,7 +33,7 @@
 <script src="js/bangdieuhanh.js?v=2026.12.26h"></script>
 <script src="js/bocuc.js?v=2026.12.26h"></script>
 <script src="js/anhbay.js?v=2026.12.16q"></script>
-<script src="js/maydiem.js?v=2026.12.26k"></script>
+<script src="js/maydiem.js?v=2026.12.26l"></script>
 <script src="js/goianh.js?v=2026.12.12b"></script>
 <script src="js/thuadat-config.js?v=2026.12.12b"></script>
 <script src="js/thuadat.js?v=2026.12.26h"></script>
@@ -703,7 +703,7 @@
 
     <section class="card" id="lf-card" data-nhom="file">
       <h2>Lớp từ file</h2>
-      <p class="muted small">Mở file <b>KML, KMZ</b> (Google Earth), <b>DWG, DXF</b> (AutoCAD), <b>DGN</b> (MicroStation V7, V8) hoặc <b>ảnh bay / ảnh trực giao</b> (<b>GeoTIFF</b> .tif; ảnh .tif/.jpg/.png kèm file world .tfw/.jgw/.pgw, overview .ovr — chọn cùng lúc; hoặc <b>gói ảnh .pmtiles</b> xuất bằng nút 📦 — nhẹ, mở nhanh trên điện thoại), <b>DEM</b> (GeoTIFF độ cao một kênh — Metashape, Pix4D…; tô màu độ cao + bóng đổ, bấm <b>⛰ Xem 3D</b> để thấy ảnh bay phủ lên địa hình như Global Mapper), <b>đám mây điểm LAS, LAZ, COPC</b> (xem 3D như Metashape, file nhiều GB vẫn mở được; bấm <b>📐</b> để tính khối lượng; .ply mở thẳng sang mục Trắc địa) để chồng lên bản đồ — bấm nút hoặc kéo thả file vào bản đồ. Toạ độ VN-2000: chọn kinh tuyến trục khi mở. File chỉ đọc trên máy bạn, không tải lên đâu cả.</p>
+      <p class="muted small">Mở file <b>KML, KMZ</b> (Google Earth), <b>DWG, DXF</b> (AutoCAD), <b>DGN</b> (MicroStation V7, V8) hoặc <b>ảnh bay / ảnh trực giao</b> (<b>GeoTIFF</b> .tif; ảnh .tif/.jpg/.png kèm file world .tfw/.jgw/.pgw, overview .ovr — chọn cùng lúc; hoặc <b>gói ảnh .pmtiles</b> xuất bằng nút 📦 — nhẹ, mở nhanh trên điện thoại), <b>DEM</b> (GeoTIFF độ cao một kênh — Metashape, Pix4D…; tô màu độ cao + bóng đổ, bấm <b>⛰ Xem 3D</b> để thấy ảnh bay phủ lên địa hình như Global Mapper), <b>đám mây điểm LAS, LAZ, COPC</b> (hiện ngay trên bản đồ vệ tinh 3D cùng bản vẽ CAD, ảnh trực giao; file nhiều GB vẫn mở được; bấm <b>📐</b> để tính khối lượng; .ply mở thẳng sang mục Trắc địa) để chồng lên bản đồ — bấm nút hoặc kéo thả file vào bản đồ. Toạ độ VN-2000: chọn kinh tuyến trục khi mở. File chỉ đọc trên máy bạn, không tải lên đâu cả.</p>
       <button type="button" id="lf-add" class="btn">Thêm file KML, DWG, DXF, DGN, ảnh trực giao, DEM, đám mây điểm LAS…</button>
       <div id="lf-tien" class="lf-tien" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến trình thêm file" hidden>
         <div class="lf-tien-dong"><span class="lf-tien-chu"></span><b class="lf-tien-pt"></b><button type="button" class="btn small ghost lf-tien-nut" hidden></button></div>

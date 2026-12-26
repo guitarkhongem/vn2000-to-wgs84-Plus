@@ -385,25 +385,30 @@ Mục **Lớp từ file** trong bảng điều khiển: bấm **Thêm file KML, 
 | **.dwg** (AutoCAD R13 – 2018+) | Như DXF — file DWG được thư viện mở **LibreDWG** đổi sang DXF ngay trong trình duyệt, rồi đọc như DXF | Hỏi hệ toạ độ |
 | **Ảnh bay / ảnh trực giao**: **.tif GeoTIFF** (kể cả BigTIFF), hoặc **.tif / .jpg / .png kèm file world** (.tfw / .jgw / .pgw / .wld), **.ovr**, **.prj** cùng tên | Ảnh RGB / RGBA / xám / bảng màu, 8–16 bit; nén LZW, Deflate, JPEG, PackBits hoặc không nén; dạng ô hoặc dải; overview trong file hoặc file .ovr; vùng trong suốt (kênh alpha, mặt nạ, NoData) | Đọc trong file (EPSG VN-2000 TM-3 9205–9218, TM tự khai báo, .prj), rồi hỏi xác nhận |
 | **DEM / DSM** (mô hình số độ cao): **.tif GeoTIFF một kênh** — Metashape, Pix4D, DJI Terra, Global Mapper, QGIS xuất | Số thực 32/64 bit hoặc số nguyên 8–32 bit có dấu; nén LZW, Deflate, PackBits hoặc không nén; predictor 2 / 3; overview; NoData | Như ảnh trực giao |
-| **Đám mây điểm .las, .laz, .copc.laz** (Metashape, LiDAR, Pix4D, CloudCompare) | **Xem 3D** như khung Model của Metashape, file nhiều GB vẫn mở được — xem *Xem đám mây điểm 3D* bên dưới. Bấm **📐 Tính khối lượng** ở dòng lớp để dựng bề mặt | Đọc trong file; không ghi thì theo kinh tuyến trục đang chọn |
+| **Đám mây điểm .las, .laz, .copc.laz** (Metashape, LiDAR, Pix4D, CloudCompare) | Hiện ngay **trên bản đồ vệ tinh 3D** cùng ảnh trực giao, bản vẽ CAD, ranh thửa; có **khung riêng** như Metashape để đọc toạ độ, đo. File nhiều GB vẫn mở được — xem *Xem đám mây điểm 3D* bên dưới. Bấm **📐 Tính khối lượng** ở dòng lớp để dựng bề mặt | Đọc trong file; không ghi thì theo kinh tuyến trục đang chọn |
 | **Đám mây điểm .ply** (và .las / .laz sau khi bấm 📐) | Mở sang mục **📐 Trắc địa** (khung *Bề mặt từ điểm đo / đám mây điểm*): dựng bề mặt, hiện màu thật / màu độ cao trên bản đồ, tính khối lượng (thẻ ☁ Mây điểm theo thuật toán ApLAS, ⛏, ⇄, ✂) — xem mục 14 | VN-2000, kinh tuyến trục chọn ở mục 📐 Trắc địa |
 
 **☁ Xem đám mây điểm 3D (LAS, LAZ, COPC)**
 
+- **Xem chung trên bản đồ:** mở file có toạ độ VN-2000 là đám mây điểm hiện ngay trên bản đồ vệ tinh 3D, đúng vị trí và độ cao; phóng tới đâu nạp đủ điểm tới đó.
+  Bản vẽ CAD (DWG, DXF, DGN), KML, ranh thửa, quy hoạch, đường giá đất, Vẽ hình **nằm đè lên trên**; ảnh vệ tinh, ảnh trực giao, DEM nằm dưới.
+  - Ở dòng lớp (mục *Lớp file*): ô tích ẩn / hiện, **🗺 Trên bản đồ 3D** bay tới, **Màu** (màu thật, độ cao, lớp phân loại), **Độ rõ**.
+  - Dưới đám mây điểm, địa hình 3D lấy theo **điểm thấp nhất** của chính nó, nên các lớp đè lên nằm ở mặt đất, không nằm trên ngọn cây. Nền thế giới xung quanh tự dịch lên / xuống cho khớp.
+  - Tắt **3D**: đám mây điểm thành ảnh nhìn thẳng từ trên, khớp với bản vẽ. Mở nhiều file cùng lúc được (số điểm vẽ chia đều).
+  - Số điểm vẽ, cỡ điểm, làm nổi khối dùng chung với *☁ Khung riêng → Hiển thị*. Đọc toạ độ đúng từng điểm và đo thì mở **☁ Khung riêng**.
 - **Xuất từ Metashape:** *File → Export → Export Point Cloud…*, chọn hệ **VN-2000** đúng kinh tuyến trục, kiểu **COPC (.copc.laz)** (Metashape
   2.1 trở lên) hoặc **LAS / LAZ**. Ứng dụng **không mở được dự án .psx** (định dạng riêng của Agisoft).
 - **Nên chọn COPC** khi có hàng trăm triệu điểm: file nhỏ hơn LAS nhiều, mở ra xem được ngay vì điểm đã xếp sẵn theo mức chi tiết. LAS / LAZ thì
   ứng dụng đọc cả file một lượt lúc mở (hình hiện dần, có thanh tiến độ), sau đó phóng tới đâu nạp đủ điểm tới đó.
-- **Chuột:** trái xoay, phải (hoặc Shift + trái) dời, con lăn phóng vào chỗ con trỏ, bấm đúp để tới chỗ đó. **Điện thoại:** 1 ngón xoay, 2 ngón dời / phóng.
+- **☁ Khung riêng** — **Chuột:** trái xoay, phải (hoặc Shift + trái) dời, con lăn phóng vào chỗ con trỏ, bấm đúp để tới chỗ đó. **Điện thoại:** 1 ngón xoay, 2 ngón dời / phóng.
 - **Toạ độ điểm:** bấm một điểm để đọc X, Y, H **đúng số trong file** và WGS84; sao chép, lưu thành mốc, xem trên bản đồ. **Đo:** bấm lần lượt các điểm →
   khoảng cách ngang, nghiêng, chênh cao, độ dốc; từ 3 điểm có diện tích mặt bằng.
 - **Lớp Vẽ hình:** các vùng, đường ở mục *Vẽ hình* hiện ngay trên mặt đám mây điểm, đúng màu, độ dày và tên; đoạn bị che khuất vẽ mờ. Ẩn / hiện ở
   *Hiển thị → Lớp Vẽ hình*. Chỉ hiện đường viền, không tô nền. Độ cao của hình lấy theo mặt trên của đám mây điểm (ngọn cây, mái nhà), chỉ để tham chiếu.
 - **Vẽ vùng / Vẽ đường** ngay trong khung 3D: bấm từng đỉnh lên đám mây điểm, đặt tên, **Lưu vào Vẽ hình** — hình có ngay trên bản đồ và xuất KML, DXF, DGN như
   hình vẽ khác (lưu mặt bằng, không lưu độ cao đỉnh).
-- **Bản đồ vệ tinh 3D** (nút trên cùng): chuyển sang bản đồ vệ tinh 3D đúng chỗ, đúng hướng và độ nghiêng đang nhìn. Trên bản đồ bấm **☁** ở cột nút bên phải để
-  về lại đám mây điểm, cũng giữ góc nhìn. Bản đồ nghiêng tối đa 85°, không nhìn từ dưới lên được. Địa hình 3D trên bản đồ là dữ liệu thế giới, thô hơn đám mây điểm
-  nhiều; muốn thấy đúng mỏ / công trình thì mở thêm DEM và ảnh trực giao.
+- **Bản đồ vệ tinh 3D** (nút trên cùng): chuyển sang bản đồ vệ tinh 3D đúng chỗ, đúng hướng và độ nghiêng đang nhìn. đám mây điểm vẫn hiện ở đó. Trên bản đồ bấm **☁** ở cột nút bên phải để
+  về lại khung riêng, cũng giữ góc nhìn. Bản đồ nghiêng tối đa 85°, không nhìn từ dưới lên được.
 - **Hiển thị:** màu thật / theo độ cao / theo lớp phân loại, cỡ điểm, **số điểm vẽ** (máy yếu thì giảm, máy có card màn hình rời có thể tăng), làm nổi khối, nền vệ
   tinh, khung hộp. **Lưu ảnh:** chụp khung nhìn ra PNG.
 - Nền vệ tinh là mặt phẳng đặt ở cao độ thấp nhất của đám mây điểm, chỉ để định hướng. File chỉ đọc trên máy, không tải lên mạng.

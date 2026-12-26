@@ -1186,10 +1186,10 @@
       try {
         if (GOI.test(f.name)) await moGoi(f, td);
         else if (/\.(las|laz)$/i.test(f.name) && root.VN.mayDiemThem) {
-          // đám mây điểm → xem 3D cỡ lớn (maydiem.js); nút 📐 ở dòng lớp mở sang mục Trắc địa
+          // đám mây điểm → hiện ngay trên bản đồ vệ tinh 3D cùng các lớp khác; không có toạ độ VN-2000 → khung riêng (maydiem.js); nút 📐 ở dòng lớp mở sang mục Trắc địa
           td(0.3, "đang đọc phần đầu file…");
           const r = await root.VN.mayDiemThem(f);
-          themMay(r); r.xem();
+          themMay(r); if (r.bb) r.tren(); else r.xem();
         }
         else if (/\.(las|laz|ply)$/i.test(f.name)) {
           // đám mây điểm → mục 📐 Trắc địa (dựng bề mặt, tính khối lượng — tracdia.js)
@@ -1383,7 +1383,6 @@
   }
   function themMay(r) {
     S.files.push({ id: r.id, name: r.ten, loai: r.loai, kind: "anh", anh: r, bb: r.bb, visible: true, op: 100, n: 0, nVung: 0, chu: [], mau: "#ff7a6b" });
-    if (r.bb) S.map.fitBounds([[r.bb[0], r.bb[1]], [r.bb[2], r.bb[3]]], { padding: 30, maxZoom: 19, duration: 600 });
     danhSach();
   }
   function themAnh(r, them) {
@@ -1861,8 +1860,12 @@
         ${f.anh.xuat ? `<button type="button" class="btn small ghost" data-act="goi" title="Xuất gói ảnh .pmtiles (vẽ sẵn, nhẹ) để mở nhanh trên điện thoại — trong hộp thoại chọn thêm ảnh khác để gộp chung 1 file">📦</button>` : ""}
         <button type="button" class="btn small ghost" data-act="zoom" title="Phóng tới ảnh">⤢</button>
         <button type="button" class="btn small ghost" data-act="xoa" title="Gỡ ảnh khỏi bản đồ">×</button></div>
-        ${f.anh.may ? `<div class="lf-may"><button type="button" class="btn small primary" data-act="may3d" title="Mở khung xem 3D: xoay, phóng, đọc toạ độ, đo">Xem 3D</button>
-          <button type="button" class="btn small" data-act="maykl" title="Dựng bề mặt trong mục Trắc địa để tính khối lượng (file ≤ 30 triệu điểm)">📐 Tính khối lượng</button></div></li>` : `${f.anh.dem ? htmlDem(f) : ""}
+        ${f.anh.may ? `<div class="lf-may">${f.bb ? `<button type="button" class="btn small primary" data-act="maybd" title="Bay tới đám mây điểm trên bản đồ vệ tinh 3D, cùng ảnh trực giao, bản vẽ CAD, ranh thửa, Vẽ hình">🗺 Trên bản đồ 3D</button>` : ""}
+          <button type="button" class="btn small${f.bb ? "" : " primary"}" data-act="may3d" title="Mở khung riêng: đọc toạ độ từng điểm, đo, vẽ hình, lưu ảnh">☁ Khung riêng</button>
+          <button type="button" class="btn small" data-act="maykl" title="Dựng bề mặt trong mục Trắc địa để tính khối lượng (file ≤ 30 triệu điểm)">📐 Tính khối lượng</button></div>
+        ${f.bb ? `<div class="lf-to"><label>Màu <select data-act="maymau" title="Màu điểm trên bản đồ">${f.anh.cacMau.map(([v, t]) => `<option value="${v}" ${f.anh.mau() === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+          <label class="lf-op" title="Độ rõ của đám mây điểm trên bản đồ (giảm để thấy lớp bên dưới)">Độ rõ <input type="range" min="10" max="100" step="5" value="${f.op}" data-act="op"> <b>${f.op}%</b></label></div>
+        <small class="muted lf-may-tt" id="md-tt-${f.id}">${e(f.anh.tt())}</small>` : ""}</li>` : `${f.anh.dem ? htmlDem(f) : ""}
         <div class="lf-to"><label class="lf-op" title="Độ rõ của ảnh (giảm để thấy nền bên dưới)">Độ rõ
           <input type="range" min="10" max="100" step="5" value="${f.op}" data-act="op"> <b>${f.op}%</b></label></div></li>`}` : `<li data-id="${f.id}">
         <div class="lf-hang">
@@ -1898,7 +1901,8 @@
       const b = ev.target.closest("[data-act]"); if (!b) return;
       const f = lopCua(b); if (!f) return;
       const act = b.dataset.act;
-      if (act === "may3d") { try { f.anh.xem(); } catch (e) { S.h.toast(e.message, 5000); } }
+      if (act === "maybd") { if (!f.visible) { f.visible = true; danhSach(); } f.anh.tren(); }
+      else if (act === "may3d") { try { f.anh.xem(); } catch (e) { S.h.toast(e.message, 5000); } }
       else if (act === "maykl") root.VN.tdgMoTepDiem(f.anh.may.file).catch((e) => S.h.toast(e.message, 6000));
       else if (act === "zoom" && !f.bb) S.h.toast("File không có toạ độ VN-2000 nên không đặt được lên bản đồ — bấm Xem 3D");
       else if (act === "zoom") S.map.fitBounds([[f.bb[0], f.bb[1]], [f.bb[2], f.bb[3]]], { padding: 40, maxZoom: 18 });
@@ -1943,6 +1947,8 @@
         veChu(); if (f.coHatch) veHatch(f);
       } else if (act === "dche") {
         f.anh.datChe(b.value);
+      } else if (act === "maymau") {
+        f.anh.datMau(b.value);
       } else if (act === "mode") {
         f.mode = b.value;
         b.closest("li[data-id]").querySelector(".lf-op").hidden = f.mode !== "overlay";

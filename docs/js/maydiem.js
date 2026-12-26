@@ -6,7 +6,8 @@
  * LAS / LAZ: lượt quét đầu lấy mẫu thưa rải đều mọi khối (hiện dần), sau đó phóng gần chỗ nào đọc đủ điểm khối chỗ đó.
  * Vẽ WebGL2, toạ độ điểm giữ NGUYÊN số nguyên trong file (Int32 → GPU, trừ gốc bằng số nguyên) nên bấm điểm đọc lại
  * đúng X, Y, H của file; chỉ khi ghi WGS84 mới đổi bằng VN.vn2000ToWgs84. Làm nổi khối: Eye-Dome Lighting
- * (Boucheny, 2009). Giải nén LAZ: laz-perf 0.0.7 (Hobu, Apache-2.0) từ jsDelivr. Nền: Esri World Imagery.
+ * (Boucheny, 2009). Hai nơi xem dùng chung khối điểm và bộ chọn điểm: khung riêng #md3 (đối tượng V) và NGAY TRÊN bản đồ
+ * vệ tinh 3D (đối tượng B, lớp custom "md-may" của MapLibre) — cùng ảnh trực giao, bản vẽ CAD, ranh thửa, Vẽ hình. Giải nén LAZ: laz-perf 0.0.7 (Hobu, Apache-2.0) từ jsDelivr. Nền: Esri World Imagery.
  */
 (function (root) {
   "use strict";
@@ -268,21 +269,22 @@
 
   // ============================================================ khung nhìn 3D
   const V = { gl: null, tam: [0, 0, 0], kc: 100, yaw: 0, pitch: 0.7, ban: false, mau: "rgb", co: 0, edl: 0.6, nen: true, khung: true, hv: true, tenVe: "", nganSach: 0, che: "xem", diem: [], o: [] };
+  const B = { gl: null };                                     // nơi xem thứ hai: bản đồ
   const LOP = { 0: ["Chưa phân loại", [190, 190, 190]], 1: ["Chưa gán", [170, 170, 170]], 2: ["Mặt đất", [166, 110, 60]], 3: ["Cây thấp", [140, 200, 90]], 4: ["Cây vừa", [70, 170, 60]], 5: ["Cây cao", [20, 120, 40]],
     6: ["Nhà", [225, 70, 50]], 7: ["Điểm nhiễu", [255, 0, 255]], 9: ["Nước", [50, 120, 230]], 10: ["Đường sắt", [120, 90, 150]], 11: ["Đường", [90, 90, 100]], 14: ["Dây điện", [250, 210, 40]], 15: ["Cột điện", [250, 150, 40]], 17: ["Cầu", [150, 120, 100]], 18: ["Nhiễu cao", [255, 0, 255]], 19: ["Xe", [0, 190, 200]] };
   const VS = `#version 300 es
   precision highp float; precision highp int;
   layout(location=0) in ivec3 a; layout(location=1) in uvec4 c;
-  uniform ivec3 uQ; uniform vec3 uS, uT; uniform mat4 uM; uniform float uCo, uF, uCach, uZ, uLo, uHi; uniform int uMau; uniform vec3 uLop[20];
+  uniform ivec3 uQ; uniform vec3 uS, uT; uniform mat4 uM; uniform float uCo, uF, uCach, uZ, uLo, uHi; uniform int uMau; uniform vec3 uLop[20], uX, uY;
   out vec3 vC; flat out ivec3 vA;
   vec3 thang(float t){ t=clamp(t,0.,1.); return clamp(vec3(1.5-abs(4.*t-3.),1.5-abs(4.*t-2.),1.5-abs(4.*t-1.)),0.,1.)*.9+.05; }
   void main(){
-    vec3 p=vec3(a-uQ)*uS; gl_Position=uM*vec4(p+uT,1.); vA=a;
+    vec3 p=vec3(a-uQ)*uS; vec3 b=vec3(p.x*p.x,p.x*p.y,p.y*p.y); p.xy+=vec2(dot(uX,b),dot(uY,b)); gl_Position=uM*vec4(p+uT,1.); vA=a;
     gl_PointSize = uCo>0. ? uCo : clamp(uCach*uF/max(gl_Position.w,1e-3),1.5,-uCo);
     vC = uMau==0 ? vec3(c.rgb)/255. : uMau==1 ? thang((p.z+uZ-uLo)/(uHi-uLo)) : uLop[min(int(c.a),19)];
   }`;
   const FS = `#version 300 es
-  precision highp float; in vec3 vC; out vec4 o; void main(){ o=vec4(vC,1.); }`;
+  precision highp float; uniform float uMo; in vec3 vC; out vec4 o; void main(){ o=vec4(vC,uMo); }`;
   const FA = `#version 300 es
   precision highp float; precision highp int; flat in ivec3 vA; in vec3 vC; out ivec4 o; void main(){ o=ivec4(vA,1); }`;
   const VQ = `#version 300 es
@@ -295,6 +297,15 @@
       for(int i=0;i<8;i++){ float g=float(i)*.785398; ivec2 q=clamp(p+ivec2(round(vec2(cos(g),sin(g))*uR)),ivec2(0),k); s+= texelFetch(uD,q,0).r>=1. ? .015 : max(0.,d-l(q)); }
       c.rgb*=mix(1.,exp(-s/8.*300.*uE*.35),.85); }
     o=vec4(c.rgb,1.); }`;
+  // ghép đám mây điểm lên bản đồ: làm nổi khối như FE; so độ sâu với mặt địa hình (đồi phía trước che đám mây điểm), kéo điểm về
+  // phía mắt một ít để mặt địa hình thô không nuốt mất điểm nằm sát mặt đất. uA: z = uA.x + uA.y / w
+  const FM = `#version 300 es
+  precision highp float; uniform sampler2D uC; uniform highp sampler2D uD; uniform vec2 uA,uV; uniform float uE,uR,uB; out vec4 o;
+  float w(float d){ return uA.y/(d*2.-1.-uA.x); }
+  void main(){ ivec2 p=ivec2(gl_FragCoord.xy), k=textureSize(uD,0)-1; float d=texelFetch(uD,p,0).r; if(d>=1.) discard; vec4 c=texelFetch(uC,p,0); float z=w(d), l=log2(z);
+    if(uE>0.){ float s=0.; for(int i=0;i<8;i++){ float g=float(i)*.785398; float q=texelFetch(uD,clamp(p+ivec2(round(vec2(cos(g),sin(g))*uR)),ivec2(0),k),0).r; s+= q>=1. ? 0. : max(0.,l-log2(w(q))); }
+      c.rgb*=mix(1.,exp(-s/8.*300.*uE*.35),.85); }
+    float n=uA.y/(-1.-uA.x), t=max(z*.996-uB,n*1.001); gl_FragDepth=mix(uV.x,uV.y,(uA.x+uA.y/t)*.5+.5); o=vec4(c.rgb*c.a,c.a); }`;
   const VT = `#version 300 es
   precision highp float; layout(location=0) in vec3 a; layout(location=1) in vec2 t; uniform mat4 uM; out vec2 v; void main(){ v=t; gl_Position=uM*vec4(a,1.); }`;
   const FT = `#version 300 es
@@ -313,8 +324,8 @@
   float l(float d){ return uN.x*uN.y/(uN.y-d*(uN.y-uN.x)); }
   void main(){ float d=texelFetch(uD,ivec2(gl_FragCoord.xy),0).r, z=l(gl_FragCoord.z); bool che = d<1. && z > l(d)*1.004+.6; o=vec4(uC.rgb, uC.a*(che?.3:1.)); }`;
 
-  function ct(vs, fs) {
-    const g = V.gl, p = g.createProgram();
+  function ct(g, vs, fs) {
+    const p = g.createProgram();
     for (const [t, s] of [[g.VERTEX_SHADER, vs], [g.FRAGMENT_SHADER, fs]]) { const h = g.createShader(t); g.shaderSource(h, s); g.compileShader(h); if (!g.getShaderParameter(h, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(h)); g.attachShader(p, h); }
     g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p));
     const u = {}; for (let i = 0; i < g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i++) { const n = g.getActiveUniform(p, i).name.replace("[0]", ""); u[n] = g.getUniformLocation(p, n); }
@@ -325,14 +336,13 @@
     const cu = $("md3-cv"), cv = V.matGl ? cu.cloneNode() : cu; if (V.matGl) { cu.replaceWith(cv); V.matGl = false; gan(); }   // card màn hình vừa mất ngữ cảnh → khung vẽ mới
     const g = (V.gl = cv.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" }));
     if (!g) throw new Error("Trình duyệt / máy này không có WebGL2 nên không xem được 3D");
-    V.pD = ct(VS, FS); V.pA = ct(VS, FA); V.pE = ct(VQ, FE); V.pT = ct(VT, FT); V.pL = ct(VL, FL); V.hinh = null; V.rong = g.createVertexArray();
+    V.pD = ct(g, VS, FS); V.pA = ct(g, VS, FA); V.pE = ct(g, VQ, FE); V.pT = ct(g, VT, FT); V.pL = ct(g, VL, FL); V.hinh = null; V.rong = g.createVertexArray();
     cv.addEventListener("webglcontextlost", () => {
-      V.gl = V.f = V.fa = V.hop = V.hinh = null; V.matGl = true; V.o = []; V.M = null; dong();
-      for (const M of S.may) { M.daQuet = false; M.quet = 0; M.diemCt = 0; for (const k of M.khoi.concat(M.cay ? [...M.cay.values()] : [])) { k.nS = k.nF = 0; k.vS = k.vF = null; } }
+      V.gl = V.f = V.fa = V.hop = V.hinh = null; V.matGl = true; V.o = []; V.M = null; if (S.chu === V) nhanChu(null); dong();
       S.h.toast("Card màn hình hết bộ nhớ — giảm Số điểm vẽ (mục Hiển thị) rồi bấm Xem 3D lại", 7000);
     });
   }
-  function dungFbo(W, H) {
+  function dungFbo(V, W, H) {                                // V: nơi xem (khung riêng / bản đồ)
     const g = V.gl; if (V.f && V.f.W === W && V.f.H === H) return;
     if (V.f) { g.deleteTexture(V.f.c); g.deleteTexture(V.f.d); g.deleteFramebuffer(V.f.b); }
     const tex = (i, f, t) => { const x = g.createTexture(); g.bindTexture(g.TEXTURE_2D, x); g.texImage2D(g.TEXTURE_2D, 0, i, W, H, 0, f, t, null); for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, g.NEAREST); for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, k, g.CLAMP_TO_EDGE); return x; };
@@ -340,12 +350,21 @@
     g.bindFramebuffer(g.FRAMEBUFFER, b); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, c, 0); g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, d, 0);
     g.bindTexture(g.TEXTURE_2D, null); V.f = { W, H, c, d, b };
   }
-  function napVbo(I) {
-    const g = V.gl, v = g.createVertexArray(), b = g.createBuffer(); g.bindVertexArray(v); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, I, g.STATIC_DRAW);
+  function napVbo(g, I) {
+    const v = g.createVertexArray(), b = g.createBuffer(); g.bindVertexArray(v); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, I, g.STATIC_DRAW);
     g.enableVertexAttribArray(0); g.vertexAttribIPointer(0, 3, g.INT, 16, 0); g.enableVertexAttribArray(1); g.vertexAttribIPointer(1, 4, g.UNSIGNED_BYTE, 16, 12); g.bindVertexArray(null);
-    return { v, b };
+    return { v, b, g };
   }
-  const boVbo = (x) => { if (x && V.gl) { V.gl.deleteVertexArray(x.v); V.gl.deleteBuffer(x.b); } };
+  const boVbo = (x) => { if (x) { x.g.deleteVertexArray(x.v); x.g.deleteBuffer(x.b); } };
+
+  const moiKhoi = (M) => M.khoi.concat(M.cay ? [...M.cay.values()] : []);
+  const thaKhoi = (M) => { for (const k of moiKhoi(M)) { boVbo(k.vS); boVbo(k.vF); k.vS = k.vF = null; k.nS = k.nF = 0; } M.diemCt = 0; };
+  // mỗi lúc chỉ một nơi xem (khung riêng hoặc bản đồ) giữ điểm trên card màn hình; đổi nơi thì đưa lại từ mẫu đã đọc (k.I), không đọc lại file
+  function nhanChu(v) { if (S.chu === v) return; S.may.forEach(thaKhoi); S.chu = v; }
+  function dayLen(M) {                                       // mẫu thưa → card màn hình, mỗi khung hình ≤ 4 triệu điểm cho khỏi khựng; true = còn nữa
+    let n = 0; for (const k of M.khoi) if (k.I && !k.vS) { if (n > 4e6) return true; k.vS = napVbo(S.chu.gl, k.I); k.nS = k.I.length / 4; n += k.nS; } return false;
+  }
+  const veLai = () => { if (S.chu === V) lai(); else if (S.map) S.map.triggerRepaint(); };
 
   const FOV = 45 * Math.PI / 180;
   function mayAnh() {                                        // máy ảnh quay quanh V.tam (E, N, H)
@@ -354,29 +373,29 @@
     return { f, r, u, mat };
   }
   const cham = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  function maTran(W, H) {
+  function maTran(W, H, dpr = 1) {
     const m = mayAnh(), d = V.M.d; let xa = 0;
     for (let i = 0; i < 8; i++) xa = Math.max(xa, Math.hypot((i & 1 ? d.max[0] : d.min[0]) - m.mat[0], (i & 2 ? d.max[1] : d.min[1]) - m.mat[1], (i & 4 ? d.max[2] : d.min[2]) - m.mat[2]));
     xa = Math.max(xa * 1.05, V.kc * 2); const gan = Math.max(0.05, Math.min(V.kc * 0.05, xa * 0.01)), t = 1 / Math.tan(FOV / 2), as = W / H, a = (xa + gan) / (gan - xa), b = (2 * xa * gan) / (gan - xa);
     const [r, u, f] = [m.r, m.u, m.f];                       // cột chính trước; vị trí đã trừ mắt máy ảnh
     const P = new Float32Array([r[0] * t / as, u[0] * t, -f[0] * a, f[0], r[1] * t / as, u[1] * t, -f[1] * a, f[1], r[2] * t / as, u[2] * t, -f[2] * a, f[2], 0, 0, b, 0]);
-    return { ...m, P, gan, xa, W, H, fx: (t * H) / 2 };
+    const mp = []; for (const [v, k] of [[r, as / t], [u, 1 / t]]) for (const dau of [1, -1]) mp.push([0, 1, 2].map((i) => f[i] * k + dau * v[i]));   // 4 mặt bên của tầm nhìn, đều qua mắt
+    return { ...m, P, gan, xa, W, H, dpr, fx: (t * H) / 2, mp };
   }
   function chieu(c, p) {                                     // (E, N, H) → điểm ảnh CSS
     const v = [p[0] - c.mat[0], p[1] - c.mat[1], p[2] - c.mat[2]], z = cham(v, c.f); if (z < c.gan) return null;
     return [c.W / 2 + (cham(v, c.r) / z) * c.fx, c.H / 2 - (cham(v, c.u) / z) * c.fx, z];
   }
   function trongTam(c, w) {                                  // hộp w = [E0, N0, H0, E1, N1, H1] có trong tầm nhìn? → khoảng cách gần nhất, −1 = ngoài
-    const g = [0, 1, 2].map((i) => (w[i] + w[i + 3]) / 2 - c.mat[i]), n = [0, 1, 2].map((i) => (w[i + 3] - w[i]) / 2);
+    const ph = c.ph == null ? 1 : c.ph, z0 = c.z0 || 0;        // bản đồ: H phóng đại / ép phẳng
+    const g = [(w[0] + w[3]) / 2 - c.mat[0], (w[1] + w[4]) / 2 - c.mat[1], ((w[2] + w[5]) / 2) * ph + z0 - c.mat[2]], n = [(w[3] - w[0]) / 2, (w[4] - w[1]) / 2, ((w[5] - w[2]) / 2) * ph];
     const xet = (v) => cham(v, g) + Math.abs(v[0]) * n[0] + Math.abs(v[1]) * n[1] + Math.abs(v[2]) * n[2];
-    if (xet(c.f) < 0) return -1;
-    const kx = c.W / 2 / c.fx, ky = c.H / 2 / c.fx;
-    for (const [v, k] of [[c.r, kx], [c.u, ky]]) for (const dau of [1, -1]) if (xet([0, 1, 2].map((i) => c.f[i] * k + dau * v[i])) < 0) return -1;
+    if (xet(c.f) < 0) return -1; for (const v of c.mp) if (xet(v) < 0) return -1;
     return Math.hypot(...[0, 1, 2].map((i) => Math.max(0, Math.abs(g[i]) - n[i])));
   }
   // chọn điểm cần vẽ: mỗi khối đủ dày để hai điểm cạnh nhau cách ≈ s điểm ảnh; tổng không quá ngân sách
-  function chonKhoi(c, ngan) {
-    const M = V.M, ds = [], can = []; let s = 1.1;
+  function chonKhoi(M, c, ngan) {
+    const ds = [], can = []; let s = 1.1;
     if (M.cay) {
       for (let lan = 0; lan < 24; lan++, s *= 1.18) {
         ds.length = can.length = 0; let tong = 0;
@@ -403,13 +422,15 @@
     can.sort((a, b) => b.u - a.u);
     return { ds, can };
   }
-  function veDiem(pr, c, ds, coPx) {
-    const g = V.gl, u = pr.u, d = V.M.d; g.useProgram(pr.p);
-    g.uniformMatrix4fv(u.uM, false, c.P); g.uniform3fv(u.uS, d.s); g.uniform1f(u.uCo, coPx > 0 ? coPx : -9 * c.H / Math.max(1, $("md3-cv").clientHeight)); g.uniform1f(u.uF, c.fx);
-    g.uniform1f(u.uLo, V.M.zLo); g.uniform1f(u.uHi, Math.max(V.M.zLo + 0.01, V.M.zHi)); g.uniform1i(u.uMau, V.mau === "rgb" ? 0 : V.mau === "cao" ? 1 : 2);
+  function veDiem(g, M, pr, c, ds, coPx, mau) {
+    const u = pr.u, d = M.d; g.useProgram(pr.p);
+    g.uniform3fv(u.uS, d.s); g.uniform1f(u.uCo, coPx > 0 ? coPx : -9 * c.dpr); g.uniform1f(u.uF, c.fx * (c.tl || 1) * (c.tl2 || 1)); if (u.uMo) g.uniform1f(u.uMo, c.mo || 1);
+    if (!c.maKhoi) { g.uniformMatrix4fv(u.uM, false, c.P); g.uniform3f(u.uX, 0, 0, 0); g.uniform3f(u.uY, 0, 0, 0); } else { g.uniform3fv(u.uX, c.qx); g.uniform3fv(u.uY, c.qy); g.uniform3f(u.uT, 0, 0, 0); }
+    g.uniform1f(u.uLo, M.zLo); g.uniform1f(u.uHi, Math.max(M.zLo + 0.01, M.zHi)); g.uniform1i(u.uMau, mau === "rgb" ? 0 : mau === "cao" ? 1 : 2);
     if (u.uLop) { const l = new Float32Array(60); for (let i = 0; i < 20; i++) l.set((LOP[i] || LOP[0])[1].map((x) => x / 255), 3 * i); g.uniform3fv(u.uLop, l); }
     for (const x of ds) {
-      const q = x.k.q; g.uniform3iv(u.uQ, q); g.uniform3f(u.uT, ...[0, 1, 2].map((i) => q[i] * d.s[i] + d.o[i] - c.mat[i])); g.uniform1f(u.uZ, q[2] * d.s[2] + d.o[2]); g.uniform1f(u.uCach, x.cach);
+      const q = x.k.q, t = [0, 1, 2].map((i) => q[i] * d.s[i] + d.o[i]); g.uniform3iv(u.uQ, q); g.uniform1f(u.uZ, t[2]); g.uniform1f(u.uCach, x.cach);
+      if (c.maKhoi) g.uniformMatrix4fv(u.uM, false, c.maKhoi(t)); else g.uniform3f(u.uT, t[0] - c.mat[0], t[1] - c.mat[1], t[2] - c.mat[2]);
       g.bindVertexArray(x.v.v); g.drawArrays(g.POINTS, 0, x.n);
     }
     g.bindVertexArray(null);
@@ -420,7 +441,7 @@
     g.uniformMatrix4fv(pr.u.uM, false, m); g.uniform4fv(pr.u.uK, mau || [0, 0, 0, 0]); if (tex) { g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, tex); g.uniform1i(pr.u.uC, 0); }
     g.bindVertexArray(buf.v); g.drawArrays(che, 0, n); g.bindVertexArray(null);
   }
-  function mangTam(a) { const g = V.gl, v = g.createVertexArray(), b = g.createBuffer(); g.bindVertexArray(v); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array(a), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 3, g.FLOAT, false, 20, 0); g.enableVertexAttribArray(1); g.vertexAttribPointer(1, 2, g.FLOAT, false, 20, 12); g.bindVertexArray(null); return { v, b }; }
+  function mangTam(a) { const g = V.gl, v = g.createVertexArray(), b = g.createBuffer(); g.bindVertexArray(v); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array(a), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 3, g.FLOAT, false, 20, 0); g.enableVertexAttribArray(1); g.vertexAttribPointer(1, 2, g.FLOAT, false, 20, 12); g.bindVertexArray(null); return { v, b, g }; }
 
   // nền ảnh vệ tinh dưới đám mây điểm: 2 lớp ô Esri (xa: thô, gần: nét), góc ô đổi WGS84 → VN-2000 bằng thuật toán của ứng dụng
   function napNen() {
@@ -440,27 +461,27 @@
   }
   function lai() { if (V.ban || !V.M || $("md3").hidden) return; V.ban = true; requestAnimationFrame(khung1); }
   function khung1() {
-    V.ban = false; if (!V.M || !V.gl) return;
+    V.ban = false; if (!V.M || !V.gl || $("md3").hidden) return; nhanChu(V); if (dayLen(V.M)) lai();
     const g = V.gl, cv = $("md3-cv"), dpr = Math.min(devicePixelRatio || 1, diDong() ? 1.5 : 2), W = Math.max(1, Math.round(cv.clientWidth * dpr)), H = Math.max(1, Math.round(cv.clientHeight * dpr));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    dungFbo(W, H); const c = maTran(W, H), nhanh = performance.now() - V.dong < 160, { ds, can } = chonKhoi(c, nhanh ? V.nganSach * 0.4 : V.nganSach); V.ds = ds;   // đang xoay: vẽ ít hơn cho mượt
+    dungFbo(V, W, H); const c = maTran(W, H, dpr), nhanh = performance.now() - V.dong < 160, { ds, can } = chonKhoi(V.M, c, nhanh ? V.nganSach * 0.4 : V.nganSach); V.ds = ds;   // đang xoay: vẽ ít hơn cho mượt
     if (nhanh) { clearTimeout(V.hen); V.hen = setTimeout(lai, 200); }
     g.bindFramebuffer(g.FRAMEBUFFER, V.f.b); g.viewport(0, 0, W, H); g.clearColor(0.07, 0.09, 0.1, 1); g.disable(g.BLEND); g.depthMask(true); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
     g.disable(g.DEPTH_TEST); if (V.nen) for (const o of V.o) if (o.t) veTam(c, o.m, o.n, g.TRIANGLES, null, o.t);
-    g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL); veDiem(V.pD, c, ds, V.co * dpr);
+    g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL); veDiem(g, V.M, V.pD, c, ds, V.co * dpr, V.mau);
     if (V.khung && V.hop) { g.depthMask(false); veTam(c, V.hop, 24, g.LINES, [0.95, 0.45, 0.4, 1]); g.depthMask(true); }
     g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, W, H); g.disable(g.DEPTH_TEST); const e = V.pE; g.useProgram(e.p);
     g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, V.f.c); g.uniform1i(e.u.uC, 0); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, V.f.d); g.uniform1i(e.u.uD, 1);
     g.uniform2f(e.u.uN, c.gan, c.xa); g.uniform1f(e.u.uE, V.edl); g.uniform1f(e.u.uR, Math.max(1, Math.round(1.4 * dpr))); g.bindVertexArray(V.rong); g.drawArrays(g.TRIANGLES, 0, 3); g.bindVertexArray(null);
     veHinh(c, dpr);
     g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, null); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, null);   // không để ảnh đích còn gắn khi vẽ khung sau
-    V.c = maTran(cv.clientWidth, cv.clientHeight); veDo(); veTt(ds, can); if (!nhanh) napThem(can);
+    V.c = maTran(cv.clientWidth, cv.clientHeight); veDo(); veTt(ds, can); if (!nhanh) napThem(V.M, ds, can, V.nganSach);
   }
   // ---- mặt trên của đám mây điểm: lưới ô ghi độ cao lớn nhất (từ các điểm đã nạp) → đặt hình vẽ lên mặt, đổi góc nhìn từ bản đồ về
   function ghiLuoi(M, I) {
-    const d = M.d, L = M.luoi || (M.luoi = (() => { const g = Math.max((d.max[0] - d.min[0]) / 700, (d.max[1] - d.min[1]) / 700, 0.05), W = Math.ceil((d.max[0] - d.min[0]) / g) + 1, H = Math.ceil((d.max[1] - d.min[1]) / g) + 1; return { g, W, H, z: new Float32Array(W * H).fill(NaN), phien: 0 }; })());
+    const d = M.d, L = M.luoi || (M.luoi = (() => { const g = Math.max((d.max[0] - d.min[0]) / 700, (d.max[1] - d.min[1]) / 700, 0.05), W = Math.ceil((d.max[0] - d.min[0]) / g) + 1, H = Math.ceil((d.max[1] - d.min[1]) / g) + 1; return { g, W, H, z: new Float32Array(W * H).fill(NaN), t: new Float32Array(W * H).fill(NaN), co: 0, phien: 0 }; })());
     const kx = d.s[0] / L.g, ky = d.s[1] / L.g, bx = (d.o[0] - d.min[0]) / L.g, by = (d.o[1] - d.min[1]) / L.g;
-    for (let i = 0; i < I.length; i += 4) { const x = (I[i] * kx + bx) | 0, y = (I[i + 1] * ky + by) | 0; if (x < 0 || y < 0 || x >= L.W || y >= L.H) continue; const k = y * L.W + x, z = I[i + 2] * d.s[2] + d.o[2]; if (!(L.z[k] >= z)) L.z[k] = z; }
+    for (let i = 0; i < I.length; i += 4) { const x = (I[i] * kx + bx) | 0, y = (I[i + 1] * ky + by) | 0; if (x < 0 || y < 0 || x >= L.W || y >= L.H) continue; const k = y * L.W + x, z = I[i + 2] * d.s[2] + d.o[2]; if (!(L.z[k] >= z)) L.z[k] = z; if (!(L.t[k] <= z)) { if (L.t[k] !== L.t[k]) L.co++; L.t[k] = z; } }
     L.phien++;
   }
   function caoTai(M, e, n) {                                 // độ cao mặt trên tại (E, N); ô trống lấy ô có điểm gần nhất, ngoài đám mây điểm → null
@@ -485,7 +506,7 @@
       for (const i of [0, 1]) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, 3, g.FLOAT, false, 24, 12 * i); g.vertexAttribDivisor(i, 1); } g.bindVertexArray(null);
       const c = /^#?([0-9a-f]{6})/i.exec(h.mau || ""), so6 = c ? parseInt(c[1], 16) : 0xffd400;
       const t = kin ? en.reduce((s, q) => [s[0] + q[0] / en.length, s[1] + q[1] / en.length], [0, 0]) : p[p.length >> 1], zt = caoTai(M, t[0], t[1]);
-      V.hinh.ds.push({ m: { v, b }, n: p.length - 1, mau: [(so6 >> 16) / 255, ((so6 >> 8) & 255) / 255, (so6 & 255) / 255, 1], day: Math.max(2, Number(h.day) || 2), ten: h.ten || "", nhan: [t[0], t[1], zt == null ? M.zLo : zt] });
+      V.hinh.ds.push({ m: { v, b, g }, n: p.length - 1, mau: [(so6 >> 16) / 255, ((so6 >> 8) & 255) / 255, (so6 & 255) / 255, 1], day: Math.max(2, Number(h.day) || 2), ten: h.ten || "", nhan: [t[0], t[1], zt == null ? M.zLo : zt] });
     }
   }
   function veHinh(c, dpr) {
@@ -505,11 +526,11 @@
   function sangBanDo() {
     const M = V.M, m = S.map, c = V.c; if (!M || M.lon0 == null || !c) return;
     const q = layDiem(c.W / 2, c.H / 2, 24), t = q || V.tam, kc = q ? Math.max(1, cham([0, 1, 2].map((i) => q[i] - c.mat[i]), c.f)) : V.kc, w = VN.vn2000ToWgs84(t[1], t[0], 0, M.lon0);
-    dong(); const b = document.querySelector('.basemap button[data-base="sat"]'); if (b && b.getAttribute("aria-pressed") !== "true" && !document.querySelector('.basemap button[data-base="gsat"][aria-pressed="true"]')) b.click();
+    batBd(M, true); dong(); const b = document.querySelector('.basemap button[data-base="sat"]'); if (b && b.getAttribute("aria-pressed") !== "true" && !document.querySelector('.basemap button[data-base="gsat"][aria-pressed="true"]')) b.click();
     if (VN.dh3dBat && !VN.dh3dDangBat()) VN.dh3dBat(true, false);
     m.stop(); try { m.setMaxPitch(85); } catch (_) { /* bỏ qua */ }
     m.jumpTo({ center: [w[1], w[0]], ...gocBanDo({ lat: w[0], cao: m.getContainer().clientHeight, kc, pitch: V.pitch, yaw: V.yaw }) });
-    S.h.toast("Bản đồ vệ tinh 3D — bấm ☁ ở cột nút bên phải để về đám mây điểm", 4500);
+    S.h.toast("Đám mây điểm đang hiện trên bản đồ vệ tinh 3D — bấm ☁ ở cột nút bên phải để về khung riêng", 4500);
   }
   function veDamMay() {
     const M = S.may.includes(V.M) ? V.M : S.may[S.may.length - 1], m = S.map; if (!M) return;
@@ -521,42 +542,42 @@
   const nutMay = { onAdd() { const d = document.createElement("div"); d.className = "maplibregl-ctrl maplibregl-ctrl-group md3-ctl"; d.hidden = true; d.innerHTML = '<button type="button" class="md3-ctl-nut" title="Về khung đám mây điểm 3D, giữ chỗ và hướng đang nhìn" aria-label="Về đám mây điểm 3D">☁</button>'; d.firstChild.addEventListener("click", veDamMay); return (this.d = d); }, onRemove() { this.d.remove(); } };
   const veNutMay = () => { if (nutMay.d) nutMay.d.hidden = !S.may.length; };
   // nạp thêm chi tiết chỗ đang nhìn, bỏ khối lâu không dùng khi quá nhiều
-  function napThem(can) {
-    const M = V.M; V.luot = (V.luot || 0) + 1; for (const x of V.ds) x.k.dung = V.luot;
+  function napThem(M, dsVe, can, ngan) {
+    const chu = S.chu; M.luot = (M.luot || 0) + 1; for (const x of dsVe) x.k.dung = M.luot;
     for (const { k } of can) {
       if (M.nhom.dangLam() >= M.nhom.so * 2) break; if (k.dangNap || k.hong) continue; k.dangNap = true;
-      if (k.n < 0) { docTrang(M, k.o, k.byte).then(lai, () => { k.hong = true; }).finally(() => { k.dangNap = false; }); continue; }
-      const gl = V.gl;
+      if (k.n < 0) { docTrang(M, k.o, k.byte).then(veLai, () => { k.hong = true; }).finally(() => { k.dangNap = false; }); continue; }
+      const gl = chu.gl;
       M.nhom.lam({ t: "khoi", k: { o: k.o, byte: k.byte, n: k.n, con: k.con } }).then((r) => {
-        if (!S.may.includes(M) || V.gl !== gl) return;
-        if (M.cay && !k.daGhi) { ghiLuoi(M, r.I); k.daGhi = true; } k.vF = napVbo(r.I); k.nF = k.n; k.dung = V.luot; M.diemCt = (M.diemCt || 0) + k.n; if (!k.q) k.q = [r.bb[0], r.bb[1], r.bb[2]];
-        const tran = V.nganSach * 2.5;
-        if (M.diemCt > tran) { const cu = (M.cay ? [...M.cay.values()] : M.khoi).filter((x) => x.nF && x !== k && x.dung < V.luot && x.L !== 0).sort((a, b) => a.dung - b.dung); for (const x of cu) { if (M.diemCt <= tran) break; M.diemCt -= x.nF; boVbo(x.vF); x.vF = null; x.nF = 0; } }
-      }, (e) => { if (S.may.includes(M)) { k.hong = true; V.loi = e.message; } }).finally(() => { k.dangNap = false; lai(); });
+        if (!S.may.includes(M)) return; if (M.cay && !k.daGhi) { ghiLuoi(M, r.I); k.daGhi = true; } if (S.chu !== chu || chu.gl !== gl) return;
+        k.vF = napVbo(gl, r.I); k.nF = k.n; k.dung = M.luot; M.diemCt = (M.diemCt || 0) + k.n; if (!k.q) k.q = [r.bb[0], r.bb[1], r.bb[2]];
+        const tran = ngan * 2.5;
+        if (M.diemCt > tran) { const cu = (M.cay ? [...M.cay.values()] : M.khoi).filter((x) => x.nF && x !== k && x.dung < M.luot && x.L !== 0).sort((a, b) => a.dung - b.dung); for (const x of cu) { if (M.diemCt <= tran) break; M.diemCt -= x.nF; boVbo(x.vF); x.vF = null; x.nF = 0; } }
+      }, (e) => { if (S.may.includes(M)) { k.hong = true; V.loi = e.message; } }).finally(() => { k.dangNap = false; veLai(); });
     }
   }
   // lượt quét đầu: mẫu thưa mọi khối
   async function quet(M) {
     if (M.cay || M.daQuet) return; M.daQuet = true;
-    const tong = Math.min(M.d.n, diDong() ? 2e6 : (navigator.deviceMemory || 8) >= 8 ? 10e6 : 5e6), ti = tong / M.d.n, gl = V.gl; let i = 0, xong = 0;
+    const tong = Math.min(M.d.n, diDong() ? 2e6 : (navigator.deviceMemory || 8) >= 8 ? 10e6 : 5e6), ti = tong / M.d.n; let i = 0, xong = 0;
     // xen kẽ thứ tự để toàn cảnh hiện dần đều khắp
     const buoc = Math.max(1, Math.round(Math.sqrt(M.khoi.length))), tt = [], zs = []; for (let a = 0; a < buoc; a++) for (let b = a; b < M.khoi.length; b += buoc) tt.push(b);
     const chay = async () => {
-      while (i < tt.length && S.may.includes(M) && V.gl === gl) {
+      while (i < tt.length && S.may.includes(M)) {
         const k = M.khoi[tt[i++]];
         try {
           const r = await M.nhom.lam({ t: "khoi", k: { o: k.o, byte: k.byte, n: k.n, con: k.con }, lay: Math.max(64, Math.round(k.n * ti)) });
-          if (V.gl !== gl || !S.may.includes(M)) return;
+          if (!S.may.includes(M)) return;
           k.q = [r.bb[0], r.bb[1], r.bb[2]]; k.A = r.A; const d = M.d; k.w = [0, 1, 2, 3, 4, 5].map((j) => r.bb[j] * d.s[j % 3] + d.o[j % 3]);
-          ghiLuoi(M, r.I); k.vS = napVbo(r.I); k.nS = r.I.length / 4; for (let j = 0; j < Math.min(40, k.nS); j++) zs.push(r.I[4 * j + 2]);
+          ghiLuoi(M, r.I); k.I = r.I; for (let j = 0; j < Math.min(40, r.I.length / 4); j++) zs.push(r.I[4 * j + 2]);
         } catch (e) { if (!S.may.includes(M)) return; k.hong = true; V.loi = e.message; }
-        M.quet = ++xong / tt.length; if (performance.now() - (M.veLuc || 0) > 400) { M.veLuc = performance.now(); lai(); }   // đang đọc: vẽ lại vừa phải
+        M.quet = ++xong / tt.length; if (performance.now() - (M.veLuc || 0) > 400) { M.veLuc = performance.now(); veLai(); ttBd(M); }   // đang đọc: vẽ lại vừa phải
       }
     };
     await Promise.all(Array.from({ length: M.nhom.so * 2 }, chay));
-    if (V.gl !== gl || !S.may.includes(M)) return;
+    if (!S.may.includes(M)) return;
     if (zs.length) { zs.sort((a, b) => a - b); const z = (p) => zs[Math.min(zs.length - 1, Math.floor(p * zs.length))] * M.d.s[2] + M.d.o[2]; M.zLo = z(0.005); M.zHi = z(0.995); }
-    M.quet = 1; if (V.M === M) { napNen(); lai(); }
+    M.quet = 1; if (V.M === M) napNen(); veLai(); capDay(M); ttBd(M);
   }
 
   // ============================================================ bấm điểm, đo
@@ -567,7 +588,7 @@
     // phóng ma trận chiếu vào ô k×k quanh con trỏ
     const sx = W / k, sy = H / k, tx = (1 - (2 * (x + 0.5)) / W) * sx, ty = ((2 * (y + 0.5)) / H - 1) * sy, P = c.P.slice();
     for (let j = 0; j < 4; j++) { P[4 * j] = c.P[4 * j] * sx + c.P[4 * j + 3] * tx; P[4 * j + 1] = c.P[4 * j + 1] * sy + c.P[4 * j + 3] * ty; }
-    veDiem(V.pA, { ...c, P }, V.ds, V.co || 3); const o = new Int32Array(k * k * 4); g.readPixels(0, 0, k, k, g.RGBA_INTEGER, g.INT, o); g.bindFramebuffer(g.FRAMEBUFFER, null);
+    veDiem(g, V.M, V.pA, { ...c, P }, V.ds, V.co || 3, V.mau); const o = new Int32Array(k * k * 4); g.readPixels(0, 0, k, k, g.RGBA_INTEGER, g.INT, o); g.bindFramebuffer(g.FRAMEBUFFER, null);
     let tot = null, m = 1e9; for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) { const p = 4 * (j * k + i), q = (i - r) ** 2 + (j - r) ** 2; if (o[p + 3] && q < m) { m = q; tot = [o[p], o[p + 1], o[p + 2]]; } }
     return tot && tot.map((v, i) => v * V.M.d.s[i] + V.M.d.o[i]);
   }
@@ -678,17 +699,115 @@
     o.querySelector("[data-md3=bando3d]").hidden = M.lon0 == null; if (V.hinh) V.hinh.M = null;
     datChe("xem"); chuGiai(); quet(M).then(chuGiai); lai();
   }
-  function dong() { $("md3").hidden = true; document.documentElement.classList.remove("md3-mo"); }
-  function go(M) {
-    S.may = S.may.filter((x) => x !== M); veNutMay(); M.nhom.dong(); for (const k of M.khoi.concat(M.cay ? [...M.cay.values()] : [])) { boVbo(k.vS); boVbo(k.vF); k.vS = k.vF = null; k.nS = k.nF = 0; }
-    if (V.M === M) { V.M = null; dong(); } const m = S.map; if (m && m.getLayer(M.id)) { m.removeLayer(M.id); m.removeSource(M.id); }
+  function dong() { $("md3").hidden = true; document.documentElement.classList.remove("md3-mo"); if (S.map) S.map.triggerRepaint(); }
+  // ============================================================ đám mây điểm NGAY TRÊN bản đồ (lớp custom "md-may" của MapLibre)
+  // Lớp nằm sau mọi lớp ảnh, trước mọi lớp nét: MapLibre vẽ địa hình + ảnh → đám mây điểm → rồi phủ các lớp nét (CAD, ranh thửa,
+  // quy hoạch, Vẽ hình) lên mặt địa hình lần nữa; điểm không ghi độ sâu nên các lớp nét luôn hiện đè lên đám mây điểm.
+  // VN-2000 → Web Mercator: khai triển bậc hai quanh tâm file từ các điểm đổi bằng VN.vn2000ToWgs84 (sai cỡ 1 mm trong phạm vi 2,5 km quanh tâm)
+  function heBanDo(M) {
+    if (M.hb) return M.hb; const d = M.d, E0 = (d.min[0] + d.max[0]) / 2, N0 = (d.min[1] + d.max[1]) / 2, h = Math.max(200, Math.min(3000, Math.max(d.max[0] - d.min[0], d.max[1] - d.min[1]) / 2));
+    const F = (e, n) => { const w = VN.vn2000ToWgs84(N0 + n, E0 + e, 0, M.lon0), s = Math.sin((w[0] * Math.PI) / 180); return [(w[1] + 180) / 360, 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)]; };
+    const o = F(0, 0), a = F(h, 0), b = F(-h, 0), c = F(0, h), e = F(0, -h), p = F(h, h), q = F(-h, -h), u = F(h, -h), v = F(-h, h);
+    const J = [0, 1].map((i) => [(a[i] - b[i]) / (2 * h), (c[i] - e[i]) / (2 * h)]);
+    const Q = [0, 1].map((i) => [(a[i] + b[i] - 2 * o[i]) / (2 * h * h), (p[i] + q[i] - u[i] - v[i]) / (4 * h * h), (c[i] + e[i] - 2 * o[i]) / (2 * h * h)]);
+    const D = J[0][0] * J[1][1] - J[0][1] * J[1][0], ng = (k) => [(J[1][1] * Q[0][k] - J[0][1] * Q[1][k]) / D, (J[0][0] * Q[1][k] - J[1][0] * Q[0][k]) / D], g = [0, 1, 2].map(ng);
+    return (M.hb = { E0, N0, o, J, Q, qx: g.map((x) => x[0]), qy: g.map((x) => x[1]), w: (E, N) => { const x = E - E0, y = N - N0; return [0, 1].map((i) => o[i] + J[i][0] * x + J[i][1] * y + Q[i][0] * x * x + Q[i][1] * x * y + Q[i][2] * y * y); } });
   }
-  // đối tượng cho danh sách "Lớp từ file" (lopfile.js): khung phạm vi trên bản đồ 2D + nút Xem 3D
+  // máy ảnh của bản đồ viết theo mét VN-2000: mvp (điểm ảnh thế giới, mét độ cao → khung cắt), ws = cỡ thế giới; cao độ vẽ = H · ph + z0
+  function mayBanDo(M, mvp, ws, W, H, ph, z0) {
+    const h = heBanDo(M), khung = (E, N, z, s) => {
+      const x = E - h.E0, y = N - h.N0, w = h.w(E, N), cot = [[h.J[0][0] + 2 * h.Q[0][0] * x + h.Q[0][1] * y, h.J[1][0] + 2 * h.Q[1][0] * x + h.Q[1][1] * y, 0], [h.J[0][1] + h.Q[0][1] * x + 2 * h.Q[0][2] * y, h.J[1][1] + h.Q[1][1] * x + 2 * h.Q[1][2] * y, 0]], K = new Float64Array(16);
+      for (let i = 0; i < 4; i++) { for (let c = 0; c < 2; c++) K[4 * c + i] = ws * (mvp[i] * cot[c][0] + mvp[4 + i] * cot[c][1]); K[8 + i] = mvp[8 + i] * s; K[12 + i] = mvp[i] * w[0] * ws + mvp[4 + i] * w[1] * ws + mvp[8 + i] * z + mvp[12 + i]; }
+      return K;
+    };
+    const K = khung(h.E0, h.N0, 0, 1), hg = (i) => [K[i], K[4 + i], K[8 + i]], r = hg(0), u = hg(1), g = hg(3), tl = Math.hypot(...g), f = g.map((v) => v / tl);
+    const x3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], D = cham(r, x3(u, g)), t = [x3(u, g), x3(g, r), x3(r, u)], k = [K[12], K[13], K[15]];
+    const mat = [0, 1, 2].map((i) => -(t[0][i] * k[0] + t[1][i] * k[1] + t[2][i] * k[2]) / D); mat[0] += h.E0; mat[1] += h.N0;
+    const uf = cham(u, f), fx = (H / 2) * Math.hypot(...u.map((v, i) => v - uf * f[i])) / tl, A = hg(2).reduce((s, v, i) => s + v * f[i], 0) / tl;
+    return { f, mat, ph, z0, tl, fx, W, H, mp: [r, u].flatMap((v) => [1, -1].map((dau) => g.map((q, i) => q + dau * v[i]))), qx: h.qx, qy: h.qy, A: [A, K[14] - A * K[15]], maKhoi: (p) => new Float32Array(khung(p[0], p[1], p[2] * ph + z0, ph)) };
+  }
+  const lopMay = {
+    id: "md-may", type: "custom", renderingMode: "3d", onAdd() { /* dựng khi vẽ lần đầu */ },
+    render(g, _m, o) {
+      const may = S.may.filter((M) => M.bat && M.lon0 != null); if (!may.length || !$("md3").hidden || g.isContextLost()) return;
+      try { veBanDo(g, o, may); } catch (e) { for (const M of may) M.bat = false; console.error(e); S.h.toast(`Không vẽ được đám mây điểm trên bản đồ: ${e.message}`, 6000); }
+    },
+  };
+  function veBanDo(g, o, may) {
+    if (B.gl !== g) { if (!g.texStorage2D) throw new Error("máy này không có WebGL2"); if (S.chu === B) nhanChu(null); B.gl = g; B.f = null; B.pD = ct(g, VS, FS); B.pM = ct(g, VQ, FM); B.rong = g.createVertexArray(); }
+    nhanChu(B);
+    const m = S.map, tr = m.transform, W = g.drawingBufferWidth, H = g.drawingBufferHeight, dpr = W / Math.max(1, m.getContainer().clientWidth), ph = VN.dh3dPhong ? VN.dh3dPhong() : 0, vung = g.getParameter(g.DEPTH_RANGE), khungCu = g.getParameter(g.FRAMEBUFFER_BINDING);
+    const nhanh = m.isMoving(), nhin = m.getBounds(), thay = may.filter((M) => M.bb[0] < nhin.getEast() && M.bb[2] > nhin.getWest() && M.bb[1] < nhin.getNorth() && M.bb[3] > nhin.getSouth()), ngan = V.nganSach / Math.max(1, thay.length); let con = false, c = null;
+    for (const M of may) quet(M);
+    if (!thay.length) return;
+    g.bindVertexArray(null); dungFbo(B, W, H); g.bindFramebuffer(g.FRAMEBUFFER, B.f.b); g.viewport(0, 0, W, H); g.depthRange(0, 1); g.disable(g.SCISSOR_TEST); g.disable(g.STENCIL_TEST); g.disable(g.CULL_FACE); g.disable(g.BLEND); g.colorMask(true, true, true, true);
+    g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL); g.depthMask(true); g.clearColor(0, 0, 0, 0); g.clearDepth(1); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
+    for (const M of thay) {
+      if (dayLen(M)) con = true;
+      // bản đồ phẳng (tắt 3D): ép điểm xuống mặt bản đồ cho đúng vị trí, chừa 1/1000 độ cao để điểm trên vẫn che điểm dưới
+      c = mayBanDo(M, o.modelViewProjectionMatrix, tr.worldSize, W, H, ph || 0.001, ph ? 0 : -M.zLo * 0.001); c.gan = o.nearZ / c.tl; c.dpr = dpr; c.mo = M.mo; c.tl2 = 1.25;   // điểm to hơn chút để nền vệ tinh không lọt qua khe
+      const { ds, can } = chonKhoi(M, c, nhanh ? ngan * 0.4 : ngan); M.dsBd = ds; veDiem(g, M, B.pD, c, ds, V.co * dpr, M.mauBd); if (!nhanh) napThem(M, ds, can, ngan); if (M.cay) capDay(M);
+      const dang = can.length > 0; if (dang !== M.dangCt || !(performance.now() - M.ttLuc < 500)) { M.dangCt = dang; ttBd(M); }
+    }
+    g.bindFramebuffer(g.FRAMEBUFFER, khungCu); g.viewport(0, 0, W, H); g.depthRange(vung[0], vung[1]); g.depthMask(false); g.enable(g.BLEND); g.blendEquation(g.FUNC_ADD); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
+    const p = B.pM; g.useProgram(p.p); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, B.f.d); g.uniform1i(p.u.uD, 1); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, B.f.c); g.uniform1i(p.u.uC, 0);
+    g.uniform2f(p.u.uA, c.A[0], c.A[1]); g.uniform2f(p.u.uV, vung[0], vung[1]); g.uniform1f(p.u.uE, ph ? V.edl : 0); g.uniform1f(p.u.uR, Math.max(1, Math.round(1.4 * dpr))); g.uniform1f(p.u.uB, 3 * c.tl);
+    g.bindVertexArray(B.rong); g.drawArrays(g.TRIANGLES, 0, 3); g.bindVertexArray(null);
+    g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, null); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, null); g.depthMask(true);
+    if (con) m.triggerRepaint();
+  }
+  function xepLop() {                                        // giữ lớp đám mây điểm ngay sau lớp ảnh cuối cùng (ảnh, DEM mở sau vẫn nằm dưới)
+    const m = S.map; if (!m.getLayer("md-may")) return; const ids = m.getLayersOrder().filter((x) => x !== "md-may"); let i = -1;
+    ids.forEach((x, k) => { if (["raster", "background", "hillshade"].includes(m.getLayer(x).type)) i = k; }); const sau = ids[i + 1], tt = m.getLayersOrder();
+    if (tt[tt.indexOf("md-may") + 1] !== sau) m.moveLayer("md-may", sau);
+  }
+  // mặt dưới của đám mây điểm (điểm thấp nhất từng ô, lọc trung vị 3×3, lấp lỗ ≤ 8 ô) làm địa hình 3D bên dưới nó
+  function matDay(M) {
+    const L = M.luoi, { W, H } = L; let a = new Float32Array(W * H).fill(NaN); const b = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (L.t[y * W + x] !== L.t[y * W + x]) continue; b.length = 0; for (let j = Math.max(0, y - 1); j <= Math.min(H - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(W - 1, x + 1); i++) { const v = L.t[j * W + i]; if (v === v) b.push(v); } b.sort((p, q) => p - q); a[y * W + x] = b[b.length >> 1]; }
+    for (let lan = 0; lan < 8; lan++) { const n = a.slice(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = y * W + x; if (a[k] === a[k]) continue; let s = 0, d = 0; for (const q of [x ? k - 1 : -1, x < W - 1 ? k + 1 : -1, y ? k - W : -1, y < H - 1 ? k + W : -1]) if (q >= 0 && a[q] === a[q]) { s += a[q]; d++; } if (d) n[k] = s / d; } a = n; }
+    return a;
+  }
+  function dayTai(M, E, N) {
+    const L = M.luoi, a = M.day; if (!a) return NaN; const x = (E - M.d.min[0]) / L.g - 0.5, y = (N - M.d.min[1]) / L.g - 0.5, i = Math.floor(x), j = Math.floor(y); let s = 0, w = 0;
+    for (const [p, q, t] of [[i, j, (1 - x + i) * (1 - y + j)], [i + 1, j, (x - i) * (1 - y + j)], [i, j + 1, (1 - x + i) * (y - j)], [i + 1, j + 1, (x - i) * (y - j)]]) if (p >= 0 && q >= 0 && p < L.W && q < L.H) { const v = a[q * L.W + p]; if (v === v) { s += v * t; w += t; } }
+    return w > 0.25 ? s / w : NaN;
+  }
+  const vnCua = (M, lon, lat) => { const v = VN.wgs84ToVn2000(lat, lon, 0, M.lon0); return [v[1], v[0]]; };
+  function luoiDay(M, z, x, y) {                             // độ cao 256 × 256 của một ô địa hình (đổi 9 × 9 nút bằng thuật toán của ứng dụng, giữa nội suy)
+    const nut = []; for (let j = 0; j <= 8; j++) for (let i = 0; i <= 8; i++) { const k = VN.dhKhungO(z + 3, 8 * x + i, 8 * y + j); nut.push(vnCua(M, k[0], k[3])); }
+    const ra = new Float32Array(65536);
+    for (let r = 0; r < 256; r++) for (let c = 0; c < 256; c++) { const u = (c + 0.5) / 32, v = (r + 0.5) / 32, i = u | 0, j = v | 0, a = u - i, b = v - j, n = nut[9 * j + i], e = nut[9 * j + i + 1], s = nut[9 * j + i + 9], t = nut[9 * j + i + 10], f = (q) => (n[q] * (1 - a) + e[q] * a) * (1 - b) + (s[q] * (1 - a) + t[q] * a) * b; ra[256 * r + c] = dayTai(M, f(0), f(1)); }
+    return ra;
+  }
+  function capDay(M) {                                       // có thêm chỗ đủ điểm → cập nhật địa hình (COPC: khi phần phủ tăng ≥ 5 %)
+    if (!VN.dh3dThem || M.lon0 == null || !M.luoi || (M.cay && (M.nhom.dangLam() > 0 || M.luoi.co < (M.coDay || 0) * 1.05 + 50))) return;
+    M.coDay = M.luoi.co; M.day = matDay(M); const cao = async (lo, la) => dayTai(M, ...vnCua(M, lo, la));
+    if (M.dem) { VN.dh3dCapNhat(); return; }
+    M.dem = { id: M.id, ten: `mặt dưới đám mây điểm ${M.ten}`, may: true, bb: M.bb, zMax: 17, dangHien: M.bat, luoi: async (z, x, y) => luoiDay(M, z, x, y), doCao: cao, doCaoTho: cao }; VN.dh3dThem(M.dem);
+  }
+  function batBd(M, v) { M.bat = v; const m = S.map; if (M.dem && M.dem.dangHien !== v) { M.dem.dangHien = v; VN.dh3dCapNhat(); } if (v && !m.getLayer("md-may")) m.addLayer(lopMay); xepLop(); m.triggerRepaint(); }
+  function tenTt(M) {
+    if (V.loi) return "⚠ " + V.loi; if (!M.cay && M.quet < 1) return `Đang đọc file ${Math.round(M.quet * 100)} % — đám mây điểm hiện dần trên bản đồ`;
+    return M.dsBd ? `Đang vẽ ${so(M.dsBd.reduce((s, x) => s + x.n, 0), 0)} điểm${M.dangCt ? " · đang nạp chi tiết…" : ""}` : "";
+  }
+  function ttBd(M) { M.ttLuc = performance.now(); const e = $("md-tt-" + M.id), t = tenTt(M); if (e && e.textContent !== t) e.textContent = t; }
+  function tren(M) {                                         // bay tới đám mây điểm trên bản đồ 3D
+    const m = S.map; batBd(M, true); if (!$("md3").hidden) dong(); if (VN.dh3dBat && !VN.dh3dDangBat()) VN.dh3dBat(true, false); m.stop(); try { m.setMaxPitch(85); } catch (_) { /* bỏ qua */ }
+    const c = m.cameraForBounds([[M.bb[0], M.bb[1]], [M.bb[2], M.bb[3]]], { padding: 40, maxZoom: 20 }); if (c) m.easeTo({ center: c.center, zoom: c.zoom - 0.2, pitch: 60, duration: 1200 });
+  }
+  function go(M) {
+    S.may = S.may.filter((x) => x !== M); veNutMay(); M.nhom.dong(); thaKhoi(M); for (const k of M.khoi) k.I = null;
+    if (V.M === M) { V.M = null; dong(); } if (M.dem) VN.dh3dBo(M.id); const m = S.map; if (m && m.getLayer(M.id)) { m.removeLayer(M.id); m.removeSource(M.id); } if (m && !S.may.length && m.getLayer("md-may")) m.removeLayer("md-may");
+  }
+  // đối tượng cho danh sách "Lớp từ file" (lopfile.js): hiện trên bản đồ, khung phạm vi, nút mở khung riêng
   async function them(file) {
-    const M = await moFile(file), m = S.map;
+    const M = await moFile(file), m = S.map; M.mo = 1; M.mauBd = M.d.rgb ? "rgb" : "cao";
     if (M.bb) { m.addSource(M.id, { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [...M.goc, M.goc[0]] } }, attribution: "Đám mây điểm: file của người dùng" }); m.addLayer({ id: M.id, type: "line", source: M.id, paint: { "line-color": "#ff7a6b", "line-width": 2, "line-dasharray": [3, 2] } }); }
-    return { id: M.id, ten: M.ten, bb: M.bb, may: M, loai: `Đám mây điểm ${M.cay ? "COPC" : M.d.nen ? "LAZ" : "LAS"} · ${so(M.d.n, 0)} điểm${M.lon0 == null ? "" : " · KTT " + ktt(M.lon0)}`, xem: () => xem(M), go: () => go(M), datDoRo() {},
-      hien: (v) => { if (m.getLayer(M.id)) m.setLayoutProperty(M.id, "visibility", v ? "visible" : "none"); } };
+    return { id: M.id, ten: M.ten, bb: M.bb, may: M, loai: `Đám mây điểm ${M.cay ? "COPC" : M.d.nen ? "LAZ" : "LAS"} · ${so(M.d.n, 0)} điểm${M.lon0 == null ? "" : " · KTT " + ktt(M.lon0)}`, xem: () => xem(M), tren: () => tren(M), go: () => go(M),
+      cacMau: [["rgb", "Màu thật"], ["cao", "Theo độ cao"], ["lop", "Theo lớp phân loại"]].filter(([k]) => M.d.rgb || k !== "rgb"), mau: () => M.mauBd, datMau(v) { M.mauBd = v; m.triggerRepaint(); }, tt: () => tenTt(M),
+      datDoRo(v) { M.mo = v; m.triggerRepaint(); },
+      hien: (v) => { if (m.getLayer(M.id)) m.setLayoutProperty(M.id, "visibility", v ? "visible" : "none"); if (M.lon0 != null) batBd(M, v); } };
   }
   function init(map, h) {
     S.map = map; S.h = h; const o = $("md3"); if (!o) return; document.body.append(o);
@@ -696,7 +815,7 @@
     V.co = Number(c.co) || 0; V.edl = c.edl == null ? 0.6 : Number(c.edl); V.nen = c.nen !== false; V.khung = c.khung !== false; V.hv = c.hv !== false; V.nganSach = Number(c.ns) || (diDong() ? 1e6 : 5e6); V.dong = 0;
     $("md3-co").value = V.co; $("md3-edl").value = V.edl; $("md3-nen").checked = V.nen; $("md3-khung").checked = V.khung; $("md3-hv").checked = V.hv; $("md3-ns").value = V.nganSach / 1e6;
     const chu = () => { $("md3-co-so").textContent = V.co ? `${V.co} px` : "tự động"; $("md3-ns-so").textContent = `${so(V.nganSach / 1e6, 1)} triệu`; }; chu();
-    $("md3-caidat").addEventListener("input", () => { V.mau = $("md3-mau").value; V.co = +$("md3-co").value; V.edl = +$("md3-edl").value; V.nen = $("md3-nen").checked; V.khung = $("md3-khung").checked; V.hv = $("md3-hv").checked; V.nganSach = $("md3-ns").value * 1e6; chu(); chuGiai(); luu(); lai(); });
+    $("md3-caidat").addEventListener("input", () => { V.mau = $("md3-mau").value; V.co = +$("md3-co").value; V.edl = +$("md3-edl").value; V.nen = $("md3-nen").checked; V.khung = $("md3-khung").checked; V.hv = $("md3-hv").checked; V.nganSach = $("md3-ns").value * 1e6; chu(); chuGiai(); luu(); lai(); map.triggerRepaint(); });
     o.addEventListener("click", (ev) => {
       const b = ev.target.closest("button"); if (!b) return; const a = b.dataset.md3, q = V.diem[0], M = V.M;
       if (b.dataset.che) datChe(b.dataset.che); else if (b.dataset.nhin) (b.dataset.nhin === "tron" ? nhinTron() : nhinTu(b.dataset.nhin));
@@ -713,9 +832,10 @@
       else if (a === "anh") { V.dong = 0; khung1(); const x = document.createElement("canvas"), s = $("md3-cv"); x.width = s.width; x.height = s.height; const y = x.getContext("2d"); y.drawImage(s, 0, 0); y.drawImage($("md3-2d"), 0, 0, x.width, x.height); x.toBlob((bl) => { const l = document.createElement("a"); l.href = URL.createObjectURL(bl); l.download = M.ten.replace(/(\.copc)?\.\w+$/, "") + "_3D.png"; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 5000); }); }
     });
     document.addEventListener("vn-hinhve", () => { if (V.hinh) V.hinh.M = null; if (V.M && V.gl) lai(); });
-    map.addControl(nutMay, "top-right");
+    map.addControl(nutMay, "top-right"); map.on("styledata", () => { clearTimeout(S.henXep); S.henXep = setTimeout(xepLop, 60); });
+    map.getCanvas().addEventListener("webglcontextlost", () => { B.gl = null; if (S.chu === B) nhanChu(null); });
     addEventListener("keydown", (e) => { if (o.hidden || e.key !== "Escape") return; e.stopPropagation(); if (V.che !== "xem") datChe("xem"); else dong(); }, true);
     gan();
   }
-  Object.assign(VN, { mayDiemInit: init, mayDiemThem: them, mdDocBangKhuc: docBangKhuc, mdHeTuVlr: heTuVlr, mdDongGoi: dongGoi, mdTinhDo: tinhDo, mdGocBanDo: gocBanDo, mdGocMay: gocMay, _md3: { S, V, layDiem, chieu, lai, caoTai } });
+  Object.assign(VN, { mayDiemInit: init, mayDiemThem: them, mdDocBangKhuc: docBangKhuc, mdHeTuVlr: heTuVlr, mdDongGoi: dongGoi, mdTinhDo: tinhDo, mdGocBanDo: gocBanDo, mdGocMay: gocMay, _md3: { S, V, layDiem, chieu, lai, caoTai, B, heBanDo, mayBanDo, matDay } });
 })(typeof window !== "undefined" ? window : globalThis);

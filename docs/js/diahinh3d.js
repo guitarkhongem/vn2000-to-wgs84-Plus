@@ -8,6 +8,8 @@
  *    https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png, tới mức 15 (SRTM, GMTED2010, ETOPO1… —
  *    độ phân giải ~30 m ở Việt Nam). Tự dịch nền lên / xuống cho khớp DEM (trung vị chênh lệch ở ~150 điểm) để mép DEM
  *    không thành vách. Không tải trước, không lưu.
+ *  · Đám mây điểm đang hiện trên bản đồ (maydiem.js) cũng đăng ký mặt dưới của nó (cờ may) để lớp vẽ, ranh thửa phủ đúng độ cao;
+ *    không tính là DEM ở mục Trắc địa (dh3dDs bỏ qua).
  *  · Bật 3D: map.setTerrain (MapLibre), nghiêng 60°, cho nghiêng tới 85°, bầu trời; phóng đại độ cao ×1 – ×5.
  *    Ảnh trực giao, màu DEM, mọi lớp khác tự phủ lên mặt địa hình.
  *  · Chữ góc dưới trái: độ cao dưới con trỏ (máy tính) / ở tâm bản đồ (điện thoại) theo DEM, ngoài DEM theo nền thế giới.
@@ -216,9 +218,9 @@
   }
   function veTt() {
     const t = $("dh-tt"); if (!t) return;
-    const dem = S.ds.filter((d) => d.dangHien);
-    const lech = S.nen && S.lechTu && S.lechTu !== "dang" && S.lech ? ` · nền thế giới dịch ${S.lech > 0 ? "+" : ""}${String(S.lech).replace(".", ",")} m cho khớp DEM` : "";
-    t.textContent = (dem.length ? `Địa hình theo ${dem.length} DEM${S.nen ? " + nền thế giới ngoài DEM" : ""}` : S.nen ? "Địa hình theo nền thế giới (~30 m) — mở DEM ở mục Lớp file để xem chi tiết" : "Chưa có DEM — mở file DEM (.tif) ở mục Lớp file") +
+    const dem = S.ds.filter((d) => d.dangHien && !d.may), may = S.ds.filter((d) => d.dangHien && d.may);
+    const lech = S.nen && S.lechTu && S.lechTu !== "dang" && S.lech ? ` · nền thế giới dịch ${S.lech > 0 ? "+" : ""}${String(S.lech).replace(".", ",")} m cho khớp ${dem.length ? "DEM" : "đám mây điểm"}` : "";
+    t.textContent = (may.length && !dem.length ? `Địa hình theo mặt dưới của đám mây điểm${S.nen ? " + nền thế giới bên ngoài" : ""}` : dem.length ? `Địa hình theo ${dem.length} DEM${S.nen ? " + nền thế giới ngoài DEM" : ""}` : S.nen ? "Địa hình theo nền thế giới (~30 m) — mở DEM ở mục Lớp file để xem chi tiết" : "Chưa có DEM — mở file DEM (.tif) ở mục Lớp file") +
       (S.lechTu === "dang" ? " · đang so DEM với nền…" : lech);
   }
   class Nut3d {
@@ -268,7 +270,7 @@
 
   // ---------------------------------------------------------------- đăng ký DEM (anhbay.js gọi)
   function them(d) {
-    S.ds = S.ds.filter((x) => x.id !== d.id).concat(d);
+    S.ds = S.ds.filter((x) => x.id !== d.id).concat(d).sort((a, b) => (b.may ? 1 : 0) - (a.may ? 1 : 0));   // mặt đáy đám mây điểm nằm dưới DEM thật
     S.lechTu = "";
     if (S.map && S.map.getSource("vn-dh")) lamMoi();
     if (S.bat && S.nen) canhLech();
@@ -310,6 +312,6 @@
   }
 
   Object.assign(VN, { diaHinh3dInit: init, dh3dThem: them, dh3dBo: bo, dh3dCapNhat: () => { lamMoi(); veTt(); capNhatDoc(); },
-    dh3dBat: (on, bay) => bat3d(on !== false, bay !== false), dh3dDangBat: () => S.bat, dh3dDs: () => S.ds.slice(),
+    dh3dBat: (on, bay) => bat3d(on !== false, bay !== false), dh3dDangBat: () => S.bat, dh3dDs: () => S.ds.filter((d) => !d.may), dh3dPhong: () => (S.map && S.map.getTerrain() ? S.phong : 0),
     dhMaTerrarium: maTerrarium, dhGiaiTerrarium: giaiTerrarium, dhTrungVi: trungVi, dhKhungO: khungO });
 })(typeof window !== "undefined" ? window : globalThis);
