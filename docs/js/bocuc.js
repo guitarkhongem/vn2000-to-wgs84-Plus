@@ -94,7 +94,7 @@
   const rayMd = () => "bdh", goc = () => (mq.matches ? "duoi" : "trai"), rayNay = () => M().ray || rayMd();
   const noi = () => !!(M().bang || rayNay() !== goc());
   // bảng điều hành: chiều cao thanh trên, phần dưới (dải thông tin thửa khi đang bấm một thửa + thanh mục trên điện thoại)
-  const caoBdh = () => { const h = mq.matches, day = VN.bdh && VN.bdh.coThua() ? (h ? 206 : 210) : 0; return { tren: h ? 42 : 52, day, ray: h ? 62 : 0, duoi: day + (h ? 62 : 0) }; };
+  const caoBdh = () => { const h = mq.matches, day = VN.bdh && VN.bdh.kqMo() ? 258 : VN.bdh && VN.bdh.coThua() ? (h ? 206 : 210) : 0; return { tren: h ? 42 : 52, day, ray: h ? 62 : 0, duoi: day + (h ? 62 : 0) }; };
   // vùng màn hình ngoài thanh biểu tượng (toạ độ màn hình)
   function vung() {
     const W = root.innerWidth, H = root.innerHeight, r = rayNay();

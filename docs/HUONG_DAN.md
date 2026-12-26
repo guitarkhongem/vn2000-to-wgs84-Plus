@@ -19,6 +19,10 @@ không cần cài đặt.
     - Nút **Đầy đủ** mở mọi thông tin ở bảng bên cạnh; **Chỉ đường**, **Chia sẻ**; **✕** hoặc bấm chỗ trống trên bản đồ để đóng.
       Điện thoại: vuốt ngang để xem các ô tiếp theo.
     - Bấm vào **thửa vừa chuyển đổi** (vùng xanh) thì dải hiện diện tích, chiều dài cạnh, giá đất gần và tâm của thửa đó.
+  - **Mục Kết quả** cũng nằm ở dải dưới, bảng bên phải tự đóng cho bản đồ rộng ra. Các ô gồm: bảng toạ độ; **Nối điểm**, *Chiều dài
+    cạnh*, *Khoảng cách theo tuyến*, *Theo view*, *Fence*, *Modify element*; diện tích và khoảng cách; điểm nằm trong thửa, xã, tỉnh nào;
+    giá đất quanh thửa. Nút Sao chép, CSV, KML, DXF, DGN, My Maps ở đầu dải. Bấm lại **Kết quả** hoặc **✕** để đóng dải. Đang xem
+    Kết quả mà bấm vào một thửa thì dải hiện thông tin thửa đó, đóng thửa thì trở lại Kết quả.
   - Bấm **🎨** ở đầu bảng → *Kiểu xem* để đổi sang **⬡ Vòng lục giác** (một nút lục giác trên bản đồ, chạm để toả ra các mục) hoặc
     **▥ Thanh biểu tượng (kiểu cũ)**. Mỗi kiểu nhớ riêng màu, độ trong và cách sắp xếp; bấm lại kiểu đang dùng thì kiểu đó về
     mặc định.

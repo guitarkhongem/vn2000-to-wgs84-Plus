@@ -93,6 +93,8 @@
   function capNhatVung() {
     const v = $("tt-vung"); if (!v) return;
     v.hidden = $("tt-the").hidden && $("geo-info").hidden;
+    // mục Kết quả đang ở dải dưới: bảng chỉ mở để xem thông tin, đóng thông tin thì bảng thu lại
+    if (v.hidden && kqMo()) setTimeout(() => { if (v.hidden && kqMo() && !cotAn()) datCot(false, false); }, 0);
   }
 
   // =================================================================== ẩn / hiện cột trái
@@ -119,15 +121,27 @@
   }
 
   // =================================================================== thanh biểu tượng: các mục của bảng điều khiển
+  // Bảng điều hành (bangdieuhanh.js): mục Kết quả nằm ở dải dưới bản đồ, bảng bên cạnh thu lại. moi: vừa có kết quả mới
+  const kqMo = () => !!(VN.bdh && VN.bdh.kqMo());
+  function dongBoKq(moi) {
+    if (!VN.bdh || !$("results-card")) return;
+    const v = VN.bdh.dangBat() && K.nhom === "ketqua" && !$("results-card").hidden && !K.kqDong;
+    if (v === kqMo()) return;
+    if (!v && !K.kqDong) datCot(K.h.store.get("anCot", "0") !== "1", false);       // rời mục / đổi kiểu xem / hết kết quả → bảng về như đã nhớ
+    VN.bdh.moKq(v, moi);
+    if (v && $("tt-vung").hidden) datCot(false, false);
+    veRay();
+  }
   const nutRay = (n) => document.querySelector(`#ray .ray-nut[data-nhom="${n}"]`);
   const dsNutRay = () => [...document.querySelectorAll("#ray .ray-nut[data-nhom]")];
   function veRay() {
     const an = cotAn();
-    for (const b of dsNutRay()) b.setAttribute("aria-pressed", String(!an && b.dataset.nhom === K.nhom));
+    for (const b of dsNutRay()) b.setAttribute("aria-pressed", String(b.dataset.nhom === K.nhom && (!an || (K.nhom === "ketqua" && kqMo()))));
   }
   function chonNhom(n, luu) {
     const b = nutRay(n);
     if (!b || b.hidden) n = "nhap";
+    if (n !== "ketqua") K.kqDong = false;
     K.nhom = n;
     for (const el of document.querySelectorAll("#panel [data-nhom]")) el.classList.toggle("nhom-an", el.dataset.nhom !== n);
     const nb = nutRay(n);
@@ -137,7 +151,7 @@
     }
     if (luu !== false && K.h) K.h.store.set("nhom", n);
     const p = $("panel"); if (p) p.scrollTop = 0;
-    veRay(); trong();
+    veRay(); trong(); dongBoKq(false);
   }
   // mục chưa có gì để hiện (vd Kết quả khi chưa chuyển đổi) → dòng nhắc
   const NHAC = { ketqua: "Chưa có kết quả — mở mục 🧭 Chuyển đổi, dán toạ độ rồi bấm Chuyển đổi." };
@@ -148,6 +162,10 @@
   }
   // bấm nút trên thanh: mở mục đó; bấm lại mục đang mở → đóng cột
   function bamNhom(n) {
+    if (n === "ketqua" && VN.bdh && VN.bdh.dangBat() && !$("results-card").hidden) {
+      if (kqMo() && VN.bdh.coThua()) VN.bdh.boThua(); else { K.kqDong = kqMo(); if (K.nhom !== n) chonNhom(n); else dongBoKq(false); }
+      return;
+    }
     if (n === K.nhom && !cotAn()) { datCot(false); return; }
     chonNhom(n);
     if (cotAn()) datCot(true);
@@ -162,7 +180,7 @@
       else b.hidden = !co;
     }
     if (K.nhom && nutRay(K.nhom) && nutRay(K.nhom).hidden) chonNhom("nhap", false);
-    trong();
+    trong(); dongBoKq(true);
   }
   function dem(b, so) {
     const e = b && b.querySelector(".ray-so"); if (!e) return;
@@ -189,7 +207,7 @@
     if ($("count")) new MutationObserver(() => {
       dem(nutRay("ketqua"), nKq());
       // vừa bấm Chuyển đổi khi đang ở mục Chuyển đổi → mở mục Kết quả
-      if (vuaChuyen && K.nhom === "nhap" && $("results-card") && !$("results-card").hidden) { vuaChuyen = false; chonNhom("ketqua"); }
+      if (vuaChuyen && K.nhom === "nhap" && $("results-card") && !$("results-card").hidden) { vuaChuyen = false; K.kqDong = false; chonNhom("ketqua"); if (kqMo()) { VN.bdh.phong(); } }
     }).observe($("count"), { childList: true, characterData: true, subtree: true });
     dem(nutRay("ketqua"), nKq());
     // kéo thả file vào bản đồ → mở mục Lớp file (danh sách lớp, màu, level)
@@ -240,5 +258,6 @@
 
   Object.assign(VN, { khungTraiInit: init, cotTraiHien: (v) => datCot(v !== false), cotTraiAn: () => cotAn(),
     ttMoDu: () => { if (!K.hien) return; K.hien.vnLang = false; moThe(K.hien, K.map); },
-    moMuc: (n) => { chonNhom(n); if (cotAn()) datCot(true); } });
+    ttKq: (v) => { K.kqDong = !v; dongBoKq(false); }, ttDongBoKq: () => dongBoKq(false),
+    moMuc: (n) => { K.kqDong = false; chonNhom(n); if (kqMo()) { if (VN.bdh.coThua()) VN.bdh.boThua(); } else if (cotAn()) datCot(true); } });
 })(typeof window !== "undefined" ? window : globalThis);

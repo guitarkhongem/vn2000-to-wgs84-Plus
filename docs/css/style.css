@@ -1613,3 +1613,26 @@ html[data-ray="bdh"] .ray-so { position: static; box-shadow: none; background: v
 [data-theme="luc"] .map-wrap::after { content:""; position:absolute; inset:0; z-index:1; pointer-events:none; box-shadow:inset 0 0 0 1px rgba(47,224,141,.28), inset 0 0 70px rgba(0,20,12,.55); }
 /* ô thông tin nền trắng: hàng đang rê chuột phải sáng, không lấy màu nhấn tối của giao diện (chữ tối trên nền tối) */
 .tt-noi tbody tr:hover { background: #eaf1f7; }
+
+/* ===== Mục Kết quả ở dải dưới của Bảng điều hành (bangdieuhanh.js moKq): khung Kết quả chia thành các ô xếp ngang ===== */
+.bdh-kq, .bdh-kq-dau { display: none; }
+.bdh-day.kq > :is(.bdh-tieu, #bdh-ds) { display: none; }
+.bdh-day.kq > .bdh-kq { display: flex; }
+.bdh-co-kq #results-card { display: none; }
+.bdh-day.kq > .bdh-kq-dau { flex: none; height: 40px; display: flex; align-items: center; gap: 14px; padding: 0 8px 0 12px; overflow: auto hidden; scrollbar-width: none; }
+.bdh-kq-dau > .row { order: 0; flex: 1 0 auto; display: flex; align-items: center; justify-content: flex-start; gap: 16px; margin: 0; flex-wrap: nowrap; } .bdh-kq-dau h2 { margin: 0; font-size: 16px; white-space: nowrap; } .bdh-kq-dau h2 span { font-weight: 400; font-size: 13px; }
+.bdh-kq-dau .row.tight { display: flex; flex-wrap: nowrap; gap: 6px; margin: 0; } .bdh-kq-dau .xuat-khung { flex: none; margin: 0; white-space: nowrap; } .bdh-kq-dau .xuat-khung b { color: var(--text); } .bdh-kq-dau .btn { flex: none; }
+.bdh-kq .bdh-the { flex: 1 0 238px; } .bdh-kq .bdh-kq-bang { flex: 1.6 0 290px; } .bdh-kq .bdh-kq-noi { flex: .5 0 396px; } .bdh-kq-gia h3 { display: none; }
+.bdh-kq .bdh-noi { container-type: normal; font-size: 13px; }
+.bdh-kq .bdh-kq-bang .bdh-noi { overflow: hidden; } .bdh-kq .table-wrap { height: 100%; max-height: none; box-sizing: border-box; border-radius: 4px; } .bdh-kq .table-wrap :is(th, td) { padding-top: 4px; padding-bottom: 4px; }
+.bdh-kq .nd-hop { margin: 5px 0 0; } .bdh-kq .toggle { font-size: 12.5px; gap: 5px; } .bdh-kq .toggle input { width: 14px; height: 14px; margin: 0; } .bdh-kq select { padding: 3px 6px; font-size: 12.5px; height: 27px; width: auto; } .bdh-kq .bdh-kq-noi .row { gap: 4px 12px; margin: 0; } .bdh-kq .nd-che { grid-template-columns: repeat(4, auto); } .bdh-kq .nd-che button { padding: 5px 6px; font-size: 12.5px; white-space: nowrap; }
+.bdh-kq .nd-hang { margin: 5px 0 0; gap: 4px 12px; } .bdh-kq #nd-tt { margin-top: 4px; }
+.bdh-kq-dau > *, .bdh-kq-dau .btn { margin-top: 0; margin-bottom: 0; align-self: center; } .bdh-kq-dau h2 { line-height: 1.2; }
+.bdh-kq :is(.area, .tuyen-hop, .gd-gan, .qh-info, .circles, .tinh-moi) { margin: 0 0 8px; padding: 0; border: 0; background: none; font-size: 13px; }
+.bdh-kq .bdh-kq-do :is(.area:not(.tuyen-hop)) strong { color: var(--accent); font-size: 15px; }
+.bdh-kq .bdh-the:not(.bdh-kq-do):not(:has(.bdh-noi > :not([hidden]))) { display: none; }
+.bdh-kq .bdh-kq-do:has(.bdh-noi > :not([hidden]):not(.bdh-nhac)) .bdh-nhac { display: none; }
+.bdh-kq :is(.muted, small) { color: var(--muted); }
+/* dòng nhắc trên nền tối: cam sáng thay cam sẫm */
+:is(.bdh-kq, [data-theme="luc"] :is(#gd-gan, #td-gan, #gd-card)) .gd-canh { color: var(--warn-ink); }
+@media (max-width: 820px) { .bdh-kq .bdh-the { flex: 0 0 280px; } .bdh-kq .bdh-kq-bang { flex-basis: 330px; } .bdh-kq .bdh-kq-noi { flex-basis: 346px; } }

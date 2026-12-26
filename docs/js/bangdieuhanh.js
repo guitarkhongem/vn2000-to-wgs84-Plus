@@ -5,6 +5,8 @@
  *  · Các mục vẫn là nút của #ray (khungtrai.js), ở đây chỉ thêm biểu tượng nét của vong.js và xếp ngang.
  *  · Dải thông tin (#bdh-day) chỉ có khi đang bấm một thửa: thửa trong hình thửa (hinhthua.js gọi moThua) hoặc thửa vừa chuyển đổi
  *    (vùng xanh). Chỉ hiện số có thật: VBDLIS, bảng Excel người dùng nhập, Trợ lý hồ sơ, giá đất NQ 41/2026, quy hoạch tại điểm bấm.
+ *  · Mục Kết quả: cả khung Kết quả (#results-card) dời xuống dải này, chia thành các ô xếp ngang (toạ độ, nối điểm, diện tích, thuộc thửa,
+ *    giá đất); chính các phần tử cũ được chuyển chỗ nên nút, ô chọn chạy như trước. Rời mục hoặc đổi kiểu xem → trả về khung cũ.
  * Diện tích, chiều dài: VN.shoelaceArea, VN.geodesicDistance như khung Kết quả; đổi hệ: VN.wgs84ToVn2000.
  */
 (function (root) {
@@ -25,7 +27,7 @@
   Object.assign(VN, { bdhSoLieu: soLieu, bdhConNgay: conNgay });
   if (typeof document === "undefined") return;
 
-  const $ = (id) => document.getElementById(id), S = { map: null, h: null, bat: false, hen: 0, thua: null, pop: null };
+  const $ = (id) => document.getElementById(id), S = { map: null, h: null, bat: false, hen: 0, thua: null, pop: null, kq: false, goc: [] };
   const e = (s) => S.h.escapeHtml(String(s)), f = (v, n) => S.h.fmt(v, n), tr = (v) => (v ? f(v / 1e6, 2) : "–");
   // một thẻ: tên + nội dung; dòng "nhãn: giá trị", bỏ dòng trống
   const the = (ten, phu, noi, lop) => `<section class="bdh-the ${lop || ""}"><h3>${e(ten)}${phu ? `<small>${e(phu)}</small>` : ""}</h3><div class="bdh-noi">${noi}</div></section>`;
@@ -96,9 +98,35 @@
   function bamBanDo(ev) {
     if (!S.bat || VN.dangGhim || VN.dangVe) return;
     const co = S.map.getLayer("parcel-fill") && S.map.queryRenderedFeatures(ev.point, { layers: ["parcel-fill"] }).length;
-    if (co && !(VN.hinhThuaTaiDiem && VN.hinhThuaTaiDiem(ev.point))) { if (!S.thua || S.thua.d) moThua(null, [ev.lngLat.lng, ev.lngLat.lat], {}); }
+    if (co && !S.kq && !(VN.hinhThuaTaiDiem && VN.hinhThuaTaiDiem(ev.point))) { if (!S.thua || S.thua.d) moThua(null, [ev.lngLat.lng, ev.lngLat.lat], {}); }
     else if (S.thua && !S.thua.d) dongThua();
   }
+  // ---- mục Kết quả ở dải dưới
+  const oKq = (ten, lop, nhac) => `<section class="bdh-the ${lop}"><h3>${ten}</h3><div class="bdh-noi">${nhac ? `<p class="bdh-trong bdh-nhac">${nhac}</p>` : ""}</div></section>`;
+  // moi: vừa có kết quả mới → sau khi dải mở, phóng lại vừa các điểm (đổi khung bản đồ làm mất lần phóng của app.js)
+  function moKq(v, moi) {
+    const the = $("results-card"), o = $("bdh-kq"); if (v === S.kq || !the || !o) return;
+    S.kq = v;
+    if (v) {
+      if (S.thua) boThua();
+      S.goc = [...the.children];
+      const dau = $("bdh-kq-dau"), dat = (lop, ds) => { const n = o.querySelector(lop + " .bdh-noi"); for (const x of ds) if (x) n.append(x); }, cha = (id) => S.goc.find((x) => x.contains($(id)));
+      dau.prepend(cha("count"), cha("xuat-khung"));
+      dat(".bdh-kq-bang", [cha("table")]); dat(".bdh-kq-noi", [cha("join"), the.querySelector(".nd-hop")]);
+      dat(".bdh-kq-do", [$("area"), $("tuyen-hop"), $("circles")]); dat(".bdh-kq-thua", [$("td-gan"), $("qh-info"), $("tinh-moi")]); dat(".bdh-kq-gia", [$("gd-gan")]);
+    } else for (const x of S.goc) the.append(x);
+    document.documentElement.classList.toggle("bdh-co-kq", v);
+    S.h.xep();
+    if (v && moi) phong();
+  }
+  function phong() {
+    clearTimeout(S.henPhong); S.henPhong = setTimeout(() => {
+      const k = S.h.lay().tat; if (!S.kq || !k.length) return;
+      const b = new root.maplibregl.LngLatBounds(); k.forEach((r) => b.extend([r.lon, r.lat]));
+      S.map.fitBounds(b, { padding: 50, maxZoom: 19, duration: 500 });
+    }, 380);
+  }
+  function boThua() { const t = S.thua; if (!t) return; if (t.lam.dong) t.lam.dong(); clearTimeout(S.dongSau); S.thua = null; S.pop = null; S.h.xep(); }
   const henVe = () => { clearTimeout(S.hen); S.hen = setTimeout(ve, 60); };
   // đồng hồ, báo ngày áp dụng giá đất mới
   function gio() {
@@ -111,7 +139,10 @@
   function bat(v) {
     if (!S.h) return;
     if (!v && S.thua) { const l = S.thua.lam; S.thua = null; if (l.dong) l.dong(); }
-    S.bat = v; $("bdh-dau").hidden = !v; $("bdh-day").hidden = !v || !S.thua;
+    const doi = S.bat !== v; S.bat = v;
+    if (doi && VN.ttDongBoKq) setTimeout(VN.ttDongBoKq, 0);
+    $("bdh-dau").hidden = !v; $("bdh-day").hidden = !v || !(S.thua || S.kq);
+    $("bdh-day").classList.toggle("kq", S.kq && !S.thua);
     if (v) { gio(); ve(); }
   }
   function init(map, h) {
@@ -120,7 +151,9 @@
     dau.innerHTML = `<a href="./" class="bdh-hieu" title="VN2000 ⇄ WGS84 — Bất động sản huyện Hướng Hóa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8.700 5v10L12 22l-8.700-5V7zM12 7.500v9M7.800 9.800l8.400 4.400M16.200 9.800l-8.400 4.400"/></svg><span><b>VN2000 ⇄ WGS84</b><small>BĐS huyện Hướng Hóa</small></span></a>
       <button type="button" id="bdh-bao" class="bdh-bao" title="Mở mục Giá đất"><i></i><span></span></button><div class="bdh-gio"><small id="bdh-ngay"></small><b id="bdh-gio"></b></div>`;
     const day = document.createElement("section"); day.id = "bdh-day"; day.className = "bdh-day"; day.hidden = true; day.setAttribute("aria-label", "Thông tin thửa đất");
-    day.innerHTML = `<div class="bdh-tieu"><div id="bdh-dau-thua" class="bdh-dau-thua" aria-live="polite"></div><div id="bdh-lam" class="bdh-lam"></div></div><div id="bdh-ds" class="bdh-ds"></div>`;
+    day.innerHTML = `<div class="bdh-tieu"><div id="bdh-dau-thua" class="bdh-dau-thua" aria-live="polite"></div><div id="bdh-lam" class="bdh-lam"></div></div><div id="bdh-ds" class="bdh-ds"></div>
+      <div id="bdh-kq-dau" class="bdh-kq-dau"><button type="button" id="bdh-kq-dong" class="btn small" title="Đóng dải kết quả (bấm lại mục Kết quả để mở)" aria-label="Đóng dải kết quả">✕</button></div>
+      <div id="bdh-kq" class="bdh-ds bdh-kq">${oKq("Toạ độ", "bdh-kq-bang")}${oKq("Nối điểm, đo cạnh", "bdh-kq-noi")}${oKq("Diện tích, khoảng cách", "bdh-kq-do", "Bật <b>Nối điểm</b> để tính diện tích, <b>Khoảng cách theo tuyến</b> để đo từ điểm này đến điểm kia.")}${oKq("Thuộc thửa, xã, tỉnh", "bdh-kq-thua")}${oKq("Giá đất quanh thửa", "bdh-kq-gia")}</div>`;
     document.body.append(dau, day);
     for (const b of document.querySelectorAll("#ray .ray-nut")) b.querySelector(".ray-ico").insertAdjacentHTML("afterend", `<span class="ray-net" aria-hidden="true">${VN.vongIco(b.dataset.nhom || "hd")}</span>`);
     $("bdh-bao").addEventListener("click", () => VN.moMuc("giadat"));
@@ -129,11 +162,12 @@
       if (b.dataset.bdhThua) l.mo(Number(b.dataset.bdhThua));
       else ({ dong: () => (l.dong ? l.dong() : dongThua()), chia: () => l.chiaSe(), du: () => VN.ttMoDu(), kq: () => VN.moMuc("ketqua"), gia: () => VN.moMuc("giadat") })[b.dataset.bdh]();
     });
+    $("bdh-kq-dong").addEventListener("click", () => VN.ttKq(false));
     map.on("click", bamBanDo);
     if (map.on) for (const [k, c] of [["mouseenter", "pointer"], ["mouseleave", ""]]) map.on(k, "parcel-fill", () => { if (S.bat && !VN.dangVe) map.getCanvas().style.cursor = c; });
     // lăn chuột trên thanh mục, dải thẻ → cuộn ngang
-    for (const el of [$("ray"), $("bdh-ds")]) el.addEventListener("wheel", (ev) => { if (S.bat && !ev.ctrlKey && !ev.target.closest(".bdh-noi") && Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && el.scrollWidth > el.clientWidth) { el.scrollLeft += ev.deltaY; ev.preventDefault(); } }, { passive: false });
+    for (const el of [$("ray"), $("bdh-ds"), $("bdh-kq")]) el.addEventListener("wheel", (ev) => { if (S.bat && !ev.ctrlKey && !ev.target.closest(".bdh-noi") && Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && el.scrollWidth > el.clientWidth) { el.scrollLeft += ev.deltaY; ev.preventDefault(); } }, { passive: false });
     setInterval(gio, 1000);
   }
-  VN.bdh = { init, bat, ve: henVe, moThua, dongThua, gan: (p) => { S.pop = p; }, coThua: () => !!S.thua, dangBat: () => S.bat };
+  VN.bdh = { init, bat, ve: henVe, moThua, dongThua, gan: (p) => { S.pop = p; }, coThua: () => !!S.thua, boThua, moKq, phong, kqMo: () => S.kq, dangBat: () => S.bat };
 })(typeof window !== "undefined" ? window : globalThis);
