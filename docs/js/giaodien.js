@@ -11,7 +11,7 @@
 (function (root) {
   "use strict";
   root.VN = root.VN || {};
-  const VN = root.VN, KIEU = ["", "light", "dark", "hud"];
+  const VN = root.VN, KIEU = ["", "light", "dark", "hud", "mono"];
   const kep = (v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
   // độ trong 0–100 → độ đặc (%) của: bảng, thẻ, ô nhập / nút, phần dính (tiêu đề bảng số, ô thông tin)
   const doDac = (t) => { const d = 100 - kep(t); return { bang: d, the: Math.round(d * 0.75), nhap: Math.max(45, d), dinh: Math.max(82, d) }; };
@@ -81,7 +81,7 @@
   }
   function datKieu(k) {
     G.kieu = k; luu("giaoDien", k);
-    if (k === "hud" && lay("doTrong", null) === null) datTrong(35);      // lần đầu chọn HUD: thấy ảnh vệ tinh phía sau
+    if ((k === "hud" || k === "mono") && lay("doTrong", null) === null) datTrong(35);      // lần đầu chọn HUD: thấy ảnh vệ tinh phía sau
     apMau(); ve();
   }
   function init(map) {
@@ -96,5 +96,7 @@
     root.addEventListener("scroll", apCuon, { passive: true });
     if (root.ResizeObserver) { const ro = new ResizeObserver(apLe); ro.observe(document.querySelector(".map-wrap")); ro.observe($("map")); }
   }
-  Object.assign(VN, { giaoDienInit: init, khungNhin, gdnApLe: apLe });
+  Object.assign(VN, { giaoDienInit: init, khungNhin, gdnApLe: apLe,
+    // đặt giao diện từ nơi khác; trongMd: độ trong nếu bảng đang đặc
+    gdnDat: (k, trongMd) => { datKieu(k); if (!G.trong && trongMd) datTrong(trongMd); } });
 })(typeof window !== "undefined" ? window : globalThis);

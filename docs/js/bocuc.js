@@ -52,7 +52,8 @@
     for (const k of ["rong", "hep"]) {
       const o = S.ds[k]; if (!o || typeof o !== "object") { delete S.ds[k]; continue; }
       const b = o.bang; if (b && !(/^[tb][lr]$/.test(b.g) && [b.dx, b.dy, b.w, b.h].every(Number.isFinite))) delete o.bang;
-      if (!["trai", "phai", "tren", "duoi"].includes(o.ray)) delete o.ray;
+      if (!["trai", "phai", "tren", "duoi", "vong"].includes(o.ray)) delete o.ray;
+      if (o.vong && !(o.vong.length === 3 && o.vong.every(Number.isFinite))) delete o.vong;       // menu vòng lục giác (vong.js): [fx, fy, cỡ]
       for (const t of ["tim", "thaotac", "lotrinh", "nut"]) if (o[t] && !(o[t].length === 2 && o[t].every(Number.isFinite))) delete o[t];
     }
   }
@@ -70,7 +71,7 @@
   // mới dời thanh biểu tượng, bảng chưa đụng tới → bảng nằm sát thanh đó như bố cục gốc
   function bangMd() {
     if (mq.matches) return { g: rayNay() === "tren" ? "tl" : "bl", dx: 0, dy: 0, w: 9999, h: Math.round(vung().h * 0.5) };
-    return { g: rayNay() === "phai" ? "tr" : "tl", dx: 0, dy: 0, w: rongBang(), h: 9999 };
+    return { g: rayNay() === "phai" || rayNay() === "vong" ? "tr" : "tl", dx: 0, dy: 0, w: rongBang(), h: 9999 };
   }
   const datBien = (o) => { for (const k of Object.keys(o)) doc.style.setProperty(k, o[k]); };
   function veKhung(r, A) { datBien({ "--bx": A.x + r.x + "px", "--by": A.y + r.y + "px", "--bw": r.w + "px", "--bh": r.h + "px" }); }
@@ -87,6 +88,7 @@
       $("bc-co").dataset.g = (b.g[0] === "t" ? "b" : "t") + (b.g[1] === "l" ? "r" : "l");
     } else { delete doc.dataset.noi; delete doc.dataset.ray; }
     $("bc-co").hidden = !bat || anCot;
+    if (VN.vongMenu) VN.vongMenu.bat(rayNay() === "vong");
     datThanh(); ve();
     if (VN.gdnApLe) VN.gdnApLe();
   }
@@ -159,6 +161,8 @@
     if (c === rayMd()) delete M().ray; else M().ray = c;
     luu(); ap(); coLai();
   }
+  // một chạm: menu vòng + màu đơn sắc, bảng hơi trong
+  function kieuVong() { if (VN.gdnDat) VN.gdnDat("mono", 35); datRay("vong"); if (!$("gdn-hop").hidden) $("gdn-nut").click(); VN.vongMenu.mo(true); }
   function datGoc(g) {
     const v = vung(), b = M().bang;
     M().bang = { g, dx: 0, dy: 0, w: b && b.w < 9999 ? b.w : mq.matches ? Math.round(v.w * 0.82) : rongBang(), h: b && b.h < 9999 ? b.h : Math.round(v.h * (mq.matches ? 0.5 : 0.68)) };
@@ -225,12 +229,13 @@
     const co = document.createElement("div"); co.id = "bc-co"; co.className = "bc-co"; co.hidden = true; co.title = "Kéo để đổi cỡ bảng"; document.body.appendChild(co);
     const goi = document.createElement("div"); goi.id = "bc-goi"; goi.className = "bc-goi"; goi.hidden = true; document.body.appendChild(goi);
     doc1(); ganTay(); keo(co, keoCo);
+    if (VN.vongMenu) VN.vongMenu.init({ escapeHtml: h.escapeHtml, lay: () => M().vong, md: () => (mq.matches ? [0, 0.3, 1] : [0, 0.5, 1]), luu: (v) => { M().vong = v; luu(); } });
     $("bc-hop").addEventListener("click", (e) => {
       const b = e.target.closest("[data-bc-goc],[data-bc-ray]"); if (!b) return;
       if (b.dataset.bcRay) datRay(b.dataset.bcRay);
       else if (b.dataset.bcGoc === "goc") { delete M().bang; luu(); ap(); coLai(); } else datGoc(b.dataset.bcGoc);
     });
-    $("bc-mac").addEventListener("click", khoiPhuc);
+    $("bc-mac").addEventListener("click", khoiPhuc); $("vg-kieu").addEventListener("click", kieuVong);
     root.addEventListener("resize", () => { if (!S.keo) ap(); });
     let an = null;                                                       // đóng / mở cột → tính lại phần bản đồ bị che
     new MutationObserver(() => { const a = !!document.querySelector(".layout.an-cot"); if (a !== an) { an = a; if (noi()) ap(); } }).observe(document.querySelector(".layout"), { attributes: true, attributeFilter: ["class"] });

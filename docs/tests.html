@@ -11,7 +11,7 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.0.0/geographiclib-geodesic.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/delaunator@5.1.0/delaunator.min.js"></script>
-<script src="js/giaodien.js?v=2026.12.24i"></script>
+<script src="js/giaodien.js?v=2026.12.26a"></script>
 <script src="js/converter.js?v=2026.12.12b"></script>
 <script src="js/parse.js?v=2026.12.12b"></script>
 <script src="js/geo.js?v=2026.12.23c"></script>
@@ -41,7 +41,8 @@
 <script src="js/binhdo.js?v=2026.12.17e"></script>
 <script src="js/tracdia.js?v=2026.12.17f"></script>
 <script src="js/kinhlup.js?v=2026.12.24i"></script>
-<script src="js/bocuc.js?v=2026.12.24i"></script>
+<script src="js/vong.js?v=2026.12.26a"></script>
+<script src="js/bocuc.js?v=2026.12.26a"></script>
 <script src="js/noidiem.js?v=2026.12.24h"></script>
 <script src="js/gopdiem.js?v=2026.12.21a"></script>
 </head>
@@ -397,6 +398,18 @@ test("Bố cục tuỳ chỉnh: neo góc, hút mép, phần bản đồ không b
   eq(VN.bcCat(A, { x: 0, y: 0, w: 1000, h: 800 }), { t: 0, r: 0, b: 0, l: 0 }, "bảng kín màn hình → không cắt");
   eq([VN.bcCanh(10, 400, 1000, 800), VN.bcCanh(990, 400, 1000, 800), VN.bcCanh(500, 9, 1000, 800), VN.bcCanh(500, 790, 1000, 800)], ["trai", "phai", "tren", "duoi"], "4 cạnh");
   eq([VN.bcTiLe(-5, 100), VN.bcTiLe(52, 100), VN.bcTiLe(97, 100), VN.bcTiLe(30, 100), VN.bcTiLe(5, 0)], [0, 0.5, 1, 0.3, 0], "vị trí thanh");
+});
+test("Menu vòng lục giác: mọi thẻ nằm trong màn hình ở mọi cỡ, đổi bên theo chỗ đặt, dư thì cuộn", () => {
+  for (const [W, H] of [[1300, 850], [390, 844], [360, 640], [844, 390], [320, 480]]) for (const s of [0.6, 1, 1.5, 2]) for (const fx of [0, 0.3, 0.7, 1]) for (const fy of [0, 0.5, 1]) {
+    const g = VN.vongBo({ W, H, n: 12, fx, fy, s, f: 99 }), ten = [W, H, s, fx, fy].join();
+    for (const m of g.muc) {
+      const a = g.cx + g.s * (m.x - g.d * 25), b = g.cx + g.s * (m.x + g.d * g.w), y = g.cy + g.s * m.y;
+      if (Math.min(a, b) < 0 || Math.max(a, b) > W || y - 25 * g.s < 0 || y + 25 * g.s > H) throw new Error("thẻ ra ngoài: " + ten);
+    }
+    if (g.w < 119.9 || g.muc.at(-1).i !== 11) throw new Error("thẻ hẹp / không cuộn tới mục cuối: " + ten);
+  }
+  const a = VN.vongBo({ W: 1300, H: 850, n: 12, fx: 0, fy: 0.5, s: 1 }), b = VN.vongBo({ W: 1300, H: 850, n: 12, fx: 1, fy: 0.5, s: 1 }), c = VN.vongBo({ W: 1300, H: 850, n: 12, fx: 0, fy: 0.5, s: 2 });
+  eq([a.d, b.d, a.k, c.k < 12], [1, -1, 12, true], "bên trái toả phải, bên phải toả trái; phóng to 200 % thì cuộn");
 });
 test("Giao diện: độ trong của bảng → độ đặc từng phần, ô nhập và tiêu đề luôn đủ đậm để đọc", () => {
   eq([VN.gdnKep(-5), VN.gdnKep("140"), VN.gdnKep("abc"), VN.gdnKep(35.4)], [0, 100, 0, 35], "kẹp 0–100");

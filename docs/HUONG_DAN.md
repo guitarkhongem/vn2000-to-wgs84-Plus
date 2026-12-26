@@ -21,8 +21,8 @@ không cần cài đặt.
 - **Cỡ chữ:** nút **A−** / **A+** ở đầu bảng điều khiển (90 % – 175 %) phóng to chữ trong bảng điều khiển, ô thông
   tin, chú giải và nhãn trên bản đồ. Lựa chọn được nhớ cho lần sau.
 - **Giao diện và độ trong của bảng (🎨 ở đầu bảng điều khiển):**
-  - Chọn **Tự động** (theo cài đặt sáng / tối của máy), **☀️ Sáng** (dễ đọc ngoài nắng), **🌙 Tối** hoặc **🛰️ HUD** (nền đen
-    xanh, nét cyan kiểu bảng điều khiển).
+  - Chọn **Tự động** (theo cài đặt sáng / tối của máy), **☀️ Sáng** (dễ đọc ngoài nắng), **🌙 Tối** **🛰️ HUD** (nền đen
+    xanh, nét cyan kiểu bảng điều khiển) hoặc **⬡ Đơn sắc** (xám than, nét trắng).
   - **Độ trong của bảng** 0 – 100 %: kéo sang phải thì bản đồ hiện ra phía sau bảng, 0 % là nền đặc như cũ. Dùng được với
     mọi giao diện. Nếu nền đang là bản đồ đường, ứng dụng tự chuyển sang **Vệ tinh** (đổi lại ở mục 🗺️ Bản đồ).
   - *Chỉ xuất điểm trong khung bản đồ* và *Nối điểm theo view* chỉ tính phần bản đồ **không bị bảng che**.
@@ -31,6 +31,12 @@ không cần cài đặt.
     mép hoặc góc thì tự hút vào. Kéo **góc bảng** (dấu góc vuông) để đổi rộng, cao. Phần bản đồ không bị bảng che được tính
     lại nên các thanh, nút và tâm bản đồ không nằm khuất dưới bảng.
   - **Thanh biểu tượng:** kéo ⠿ ở đầu thanh sang cạnh trái, phải, trên hoặc dưới màn hình.
+  - **⬡ Menu vòng lục giác:** bấm **🎨 → Dùng kiểu vòng lục giác** (menu vòng + màu *Đơn sắc* + bảng hơi trong), hoặc chỉ chọn
+    *Thanh biểu tượng → ⬡ Vòng lục giác* để giữ màu đang dùng. Thanh biểu tượng thu lại thành **một nút lục giác** trên bản
+    đồ: chạm để toả ra các mục, chạm một mục để mở, chạm ra ngoài (hoặc Esc) để thu lại.
+    - **Phóng to, thu nhỏ:** nút **− / +** dưới lục giác, **hai ngón tay** trên điện thoại, **Ctrl + lăn chuột** trên máy tính
+      (60 % – 200 %, tối đa theo bề rộng màn hình). Phóng to quá chiều cao màn hình thì lăn chuột, vuốt hoặc bấm ▲ ▼ để xem tiếp.
+    - **Dời chỗ:** kéo lục giác. Đặt ở nửa trái thì các mục toả sang phải, đặt ở nửa phải thì toả sang trái.
   - **Thanh tìm thửa, thanh vẽ hình / Modify element / đặt ghim / chọn mốc, thanh ghi lộ trình, cột nút bản đồ:** kéo ⠿ tới
     chỗ muốn đặt.
   - **Bấm đúp ⠿** → riêng phần đó về chỗ cũ. Bấm **🎨** để chọn nhanh góc đặt bảng, cạnh đặt thanh biểu tượng, và
