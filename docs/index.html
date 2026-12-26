@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.26l">
+<link rel="stylesheet" href="css/style.css?v=2026.12.27a">
 <script src="js/giaodien.js?v=2026.12.26e"></script>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
@@ -38,8 +38,9 @@
 <script src="js/thuadat-config.js?v=2026.12.12b"></script>
 <script src="js/thuadat.js?v=2026.12.26h"></script>
 <script src="js/bangtinh.js?v=2026.12.24b"></script>
-<script src="js/hinhthua.js?v=2026.12.26h"></script>
+<script src="js/hinhthua.js?v=2026.12.27a"></script>
 <script src="js/trolyhoso.js?v=2026.12.12b"></script>
+<script src="js/microstation.js?v=2026.12.27a"></script>
 <script src="js/chupanh.js?v=2026.12.12b"></script>
 <script src="js/ocrtoado.js?v=2026.12.16a"></script>
 <script src="js/thongke-config.js?v=2026.12.12b"></script>
@@ -224,6 +225,18 @@
         <ul></ul>
       </details>
     </div>
+    </section>
+
+    <!-- Liên kết MicroStation V8i (docs/js/microstation.js, docs/tai/LienKetMicroStation.cmd); điện thoại không hiện -->
+    <section id="ms-card" class="card ms-card" data-nhom="bando" hidden>
+      <button type="button" id="ms-bat" class="overlay-toggle" aria-pressed="false" title="Bấm chuột vào bản vẽ MicroStation → hiện toạ độ và thửa đất ở đây"><span class="swatch" aria-hidden="true"></span>Liên kết MicroStation</button>
+      <div id="ms-than" hidden>
+        <p id="ms-tt" class="small ms-tt" aria-live="polite"></p>
+        <p id="ms-tai" class="small"><a href="tai/LienKetMicroStation.cmd" download>⬇ Tải chương trình liên kết</a> (Windows) — để ở máy có MicroStation, bấm đúp để chạy, để cửa sổ nhỏ của nó mở khi làm việc.</p>
+        <div class="ms-hang"><label class="small">Kinh tuyến trục bản vẽ <select id="ms-lon0"><option value="">Theo ứng dụng</option></select></label>
+          <button type="button" id="ms-noi" class="btn small" title="Cửa sổ nhỏ luôn nằm trên MicroStation, hiện toạ độ và thông tin thửa">⧉ Cửa sổ nổi</button></div>
+        <div id="ms-kq" class="ms-kq" aria-live="polite" hidden></div>
+      </div>
     </section>
 
     <section class="card" data-nhom="nhap">
@@ -1167,6 +1180,6 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
-<script src="js/app.js?v=2026.12.26j"></script>
+<script src="js/app.js?v=2026.12.27a"></script>
 </body>
 </html>

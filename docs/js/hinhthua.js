@@ -1192,6 +1192,15 @@
     hinhThuaGan: ganHtml,
     hinhThuaTim: tim,
     hinhThuaMo: (i) => moThua(i, true),
+    // liên kết MicroStation (microstation.js): thửa chứa điểm (nhỏ nhất trước), số liệu chính, mở thông tin tại điểm
+    hinhThuaChua: (lon, lat) => {
+      if (!H.dl) return { coDl: false, ds: [], xa: "" };
+      const dt = (k) => Number(gt(H.dl.thua[k], "dienTich")) || Infinity, ma = maXaTai(lat, lon), x = ma && H.dl.dsXa.find((y) => String(y.ma) === ma);
+      return { coDl: true, ds: chuaDiemTatCa(H.dl.thua, lon, lat).filter((i) => xaHien(H.dl.thua[i])).sort((p, q) => dt(p) - dt(q)), xa: x && x.ten ? "xã " + x.ten : "" };
+    },
+    hinhThuaTomTat: (i, khac) => tomTat(i, "", khac),
+    hinhThuaMoTai: (ds, ll) => moThua(ds[0], false, ll, quyHoachTai(H.map.project(ll)), ds.slice(1)),
+    hinhThuaDong: () => { if (H.popup) { H.popup.remove(); H.popup = null; } },
     hinhThuaDsXa: () => (H.dl ? H.dl.dsXa : []),
     hinhThuaMaXaTai: maXaTai,
     // góc của các thửa ĐANG HIỆN trong khung [tây, nam, đông, bắc] → [{lon, lat, ten}] (noidiem.js bắt điểm); mỗi vị trí một lần

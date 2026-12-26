@@ -1069,6 +1069,8 @@
     if (VN.hinhThuaInit) VN.hinhThuaInit(map, { escapeHtml, fmt, toast, getLon0 });
     // Trợ lý hồ sơ (TROLY_HOSO): tên chủ sử dụng theo mã xã + tờ + thửa, ưu tiên hơn nguồn khác — cùng chế độ ẩn (docs/js/trolyhoso.js)
     if (VN.troLyInit) VN.troLyInit(map, { escapeHtml, fmt, toast });
+    // Liên kết MicroStation V8i: bấm trong bản vẽ → toạ độ, thửa đất (docs/js/microstation.js)
+    if (VN.msLinkInit) VN.msLinkInit(map, { store, toast, escapeHtml, fmt, getLon0 });
     // Gộp điểm đo: mọi file .dat / .txt trong một thư mục, điểm trùng toạ độ giữ 1, nút ⟳ Cập nhật (docs/js/gopdiem.js)
     if (VN.gopDiemInit) VN.gopDiemInit(map, { escapeHtml, toast, getLon0, store,
       napToaDo: (txt) => {

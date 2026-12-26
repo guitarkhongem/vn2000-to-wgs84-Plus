@@ -30,6 +30,7 @@ Repo này phát triển tiếp từ
 - **Ảnh bay / ảnh trực giao** (mục Lớp từ file): GeoTIFF hoặc TIF/JPG + .tfw/.jgw (kèm .ovr, .prj), file 0,5–2 GB đọc dần
   trên máy, không tải lên mạng; toạ độ VN-2000 đổi bằng thuật toán của ứng dụng;
 - **Lớp từ file**: mở KML / KMZ, DWG / DXF (AutoCAD; DWG qua LibreDWG — GPL, tải từ CDN khi cần), DGN MicroStation V7 và V8 chồng lên bản đồ; file CAD VN-2000 hỏi kinh tuyến trục mỗi lần mở, chữ TCVN3 tự đổi Unicode; bản vẽ DWG / DXF / DGN hiện **màu, kiểu nét, lực nét, mặt tô như trong AutoCAD / MicroStation**, danh sách lớp bật / tắt, đổi màu, chỉ hiện một lớp;
+- **Liên kết MicroStation V8i**: bấm chuột trong bản vẽ DGN → ứng dụng hiện toạ độ, thửa đất chứa điểm (chương trình nhỏ `docs/tai/LienKetMicroStation.cmd` chạy trên máy, chỉ đọc);
 - **Xem đám mây điểm 3D** (LAS, LAZ, COPC — hàng trăm triệu điểm, đọc từng phần trên máy) ngay trên bản đồ vệ tinh 3D cùng ảnh trực giao, bản vẽ CAD, ranh thửa; khung riêng: xoay / phóng như Metashape, đọc toạ độ, đo, nền vệ tinh;
 - **Thống kê truy cập** (chỉ chủ ứng dụng, mở bằng `?thongke`): lượt xem theo ngày, quốc gia, thành phố —
   máy chủ Cloudflare Workers + D1 miễn phí, ẩn danh, không lưu IP (cách dựng: [cloudflare/HUONG_DAN.md](cloudflare/HUONG_DAN.md));
