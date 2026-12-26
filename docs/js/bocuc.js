@@ -38,7 +38,14 @@
   const canh = (x, y, W, H) => [["trai", x], ["phai", W - x], ["tren", y], ["duoi", H - y]].sort((a, b) => a[1] - b[1])[0][0];
   // vị trí thanh trong bản đồ: tỉ lệ 0–1 của khoảng trống, hút vào mép và chính giữa
   const tiLe = (v, trong) => { const f = trong > 1 ? kep(v / trong, 0, 1) : 0; return f < 0.06 ? 0 : f > 0.94 ? 1 : Math.abs(f - 0.5) < 0.04 ? 0.5 : Math.round(f * 1000) / 1000; };
-  Object.assign(VN, { bcDat: dat, bcNeo: neo, bcCat: cat, bcCanh: canh, bcTiLe: tiLe });
+  /* Thanh tìm thửa theo độ rộng W (px) của phần bản đồ còn trống; fs: hệ số A− / A+. Liên tục và tăng dần theo W → kéo bảng tới đâu
+   * thanh giãn tới đó; chừa 52 px cho cột nút bên phải. → {w: rộng, x: cách trái, z: tỉ lệ chữ, kieu: "rong" | "nho" (một hàng gọn) | "hai" (hai hàng)} */
+  function thanhTim(W, fs = 1) {
+    const w = Math.max(150, Math.min(W - 58, 540 + Math.max(0, W - 598) / 2, 900)), x = Math.max(6, Math.min((W - w) / 2, W - w - 52)), n = w / (fs || 1);
+    const kieu = n >= 540 ? "rong" : n >= 280 ? "nho" : "hai", z = kieu === "rong" ? kep(n / 600, 1, 1.35) : kep(n / 390, 0.85, 1.15);
+    return { w: Math.round(w), x: Math.round(x), z: Math.round(z * 100) / 100, kieu };
+  }
+  Object.assign(VN, { bcThanhTim: thanhTim, bcDat: dat, bcNeo: neo, bcCat: cat, bcCanh: canh, bcTiLe: tiLe });
   if (typeof document === "undefined") return;
 
   const $ = (id) => document.getElementById(id), doc = document.documentElement, KHOA = "vn2000:boCuc", DAY = 64;
@@ -154,7 +161,7 @@
         const dx = v.clientX - x0, dy = v.clientY - y0;
         if (g[1] === "r") r.w = kep(r0.w + dx, NHO.w, A.w - r0.x); else { r.w = kep(r0.w - dx, NHO.w, r0.x + r0.w); r.x = r0.x + r0.w - r.w; }
         if (g[0] === "b") r.h = kep(r0.h + dy, NHO.h, A.h - r0.y); else { r.h = kep(r0.h - dy, NHO.h, r0.y + r0.h); r.y = r0.y + r0.h - r.h; }
-        veKhung(r, A);
+        veKhung(r, A); const c = cat(A, r); datBien({ "--ct": c.t + "px", "--cl": c.l + "px", "--cb": c.b + "px", "--cr": c.r + "px" });   // phần bản đồ, thanh tìm giãn theo ngay khi kéo
       },
       tha() { M().bang = { ...neo(A, r), g: b.g }; const n = M().bang;       // giữ góc neo cũ
         n.dx = Math.round(b.g[1] === "l" ? r.x : A.w - r.x - r.w); n.dy = Math.round(b.g[0] === "t" ? r.y : A.h - r.y - r.h); luu(); ap(); coLai(); },
@@ -192,6 +199,12 @@
   }
 
   // ---- thanh, cột nút trên bản đồ
+  function coThanhTim() {
+    const w = document.querySelector(".map-wrap"), t = $("td-thanh"); if (!w || !t) return;
+    const k = thanhTim(w.clientWidth, parseFloat(getComputedStyle(doc).getPropertyValue("--fs")) || 1);
+    t.style.setProperty("--tdw", k.w + "px"); t.style.setProperty("--tdx", k.x + "px"); t.style.setProperty("--tdz", k.z);
+    t.classList.toggle("nho", k.kieu !== "rong"); t.classList.toggle("hai", k.kieu === "hai");
+  }
   const nutBd = () => S.map && S.map.getContainer().querySelector(".maplibregl-ctrl-top-right");
   const elCua = (k) => (k === "nut" ? [nutBd()] : THANH[k].map($)).filter(Boolean);
   function datThanh() {
@@ -261,6 +274,8 @@
     });
     $("bc-mac").addEventListener("click", khoiPhuc);
     document.querySelector(".kx-hang").addEventListener("click", (e) => { const b = e.target.closest("[data-kx]"); if (b) kieuXem(b.dataset.kx); });
+    coThanhTim(); if (root.ResizeObserver) new ResizeObserver(coThanhTim).observe(document.querySelector(".map-wrap"));
+    for (const id of ["fs-down", "fs-up"]) if ($(id)) $(id).addEventListener("click", () => setTimeout(coThanhTim, 0));
     datGon(h.store.get("tdGon", "0") === "1");
     if ($("td-gon")) $("td-gon").addEventListener("click", () => { const v = !$("td-thanh").classList.contains("gon"); datGon(v, true); if (!v && !mq.matches) $("td-tim").focus(); });
     root.addEventListener("resize", () => { if (!S.keo) ap(); });

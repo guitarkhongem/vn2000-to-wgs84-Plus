@@ -44,7 +44,8 @@ không cần cài đặt.
   - **Thanh tìm thửa, thanh vẽ hình / Modify element / đặt ghim / chọn mốc, thanh ghi lộ trình, cột nút bản đồ:** kéo ⠿ tới
     chỗ muốn đặt.
   - **Thu gọn thanh tìm thửa:** bấm **▴** ở cuối thanh, thanh còn một nút **🔎 Tìm thửa**; bấm nút đó để mở lại. Đang lọc thì
-    nút ghi luôn điều kiện (vd *Tờ 7 · Thửa 12*) để biết bản đồ chưa hiện hết thửa. Màu thanh theo giao diện đang chọn.
+    nút ghi luôn điều kiện (vd *Tờ 7 · Thửa 12*) để biết bản đồ chưa hiện hết thửa. Màu thanh theo giao diện đang chọn. Kéo bảng rộng
+    hay hẹp thì thanh tìm và cỡ chữ trong thanh **giãn, co theo phần bản đồ còn lại**; quá hẹp thì tự xếp thành hai hàng.
   - **Bấm đúp ⠿** → riêng phần đó về chỗ cũ. Bấm **🎨** để chọn nhanh góc đặt bảng, cạnh đặt thanh biểu tượng, và
     **↺ Khôi phục bố cục mặc định** để đưa tất cả về như ban đầu (không đổi màu giao diện, không mất dữ liệu).
   - Màn hình lớn và điện thoại (rộng ≤ 820 px) nhớ bố cục riêng.

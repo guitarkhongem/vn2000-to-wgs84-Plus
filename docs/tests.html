@@ -42,7 +42,7 @@
 <script src="js/tracdia.js?v=2026.12.17f"></script>
 <script src="js/kinhlup.js?v=2026.12.24i"></script>
 <script src="js/vong.js?v=2026.12.26b"></script>
-<script src="js/bocuc.js?v=2026.12.26b"></script>
+<script src="js/bocuc.js?v=2026.12.26c"></script>
 <script src="js/noidiem.js?v=2026.12.24h"></script>
 <script src="js/gopdiem.js?v=2026.12.21a"></script>
 </head>
@@ -398,6 +398,16 @@ test("Bố cục tuỳ chỉnh: neo góc, hút mép, phần bản đồ không b
   eq(VN.bcCat(A, { x: 0, y: 0, w: 1000, h: 800 }), { t: 0, r: 0, b: 0, l: 0 }, "bảng kín màn hình → không cắt");
   eq([VN.bcCanh(10, 400, 1000, 800), VN.bcCanh(990, 400, 1000, 800), VN.bcCanh(500, 9, 1000, 800), VN.bcCanh(500, 790, 1000, 800)], ["trai", "phai", "tren", "duoi"], "4 cạnh");
   eq([VN.bcTiLe(-5, 100), VN.bcTiLe(52, 100), VN.bcTiLe(97, 100), VN.bcTiLe(30, 100), VN.bcTiLe(5, 0)], [0, 0.5, 1, 0.3, 0], "vị trí thanh");
+});
+test("Thanh tìm thửa giãn theo phần bản đồ: tăng dần, không nhảy, không đè cột nút, không ra ngoài", () => {
+  let tr = VN.bcThanhTim(300);
+  for (let W = 301; W <= 2000; W++) {
+    const k = VN.bcThanhTim(W);
+    if (k.w < tr.w || k.w - tr.w > 2 || k.x < 6 || k.x + k.w > W - 50) throw new Error("W = " + W + ": " + JSON.stringify(k));
+    tr = k;
+  }
+  eq([332, 448, 824, 1900].map((W) => VN.bcThanhTim(W).kieu), ["hai", "nho", "rong", "rong"], "kiểu theo độ rộng");
+  eq([VN.bcThanhTim(390).kieu, VN.bcThanhTim(390, 1.5).kieu], ["nho", "hai"], "chữ phóng to thì xuống hai hàng");
 });
 test("Menu vòng lục giác: mọi thẻ nằm trong màn hình ở mọi cỡ, đổi bên theo chỗ đặt, dư thì cuộn", () => {
   for (const [W, H] of [[1300, 850], [390, 844], [360, 640], [844, 390], [320, 480]]) for (const s of [0.6, 1, 1.5, 2]) for (const fx of [0, 0.3, 0.7, 1]) for (const fy of [0, 0.5, 1]) {
