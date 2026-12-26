@@ -111,7 +111,7 @@
     }
     return s;
   }
-  const XUAT = ['/api/taodon', '/api/giaymoi', '/api/baocao/xuat'];
+  const XUAT = ['/api/taodon', '/api/giaymoi', '/api/baocao/xuat', '/api/doi_soat/xuat'];
   window.fetch = async (u, opt = {}) => {
     const s = String(u && u.url || u);
     if (s.startsWith('/static/')) return new Response(await tinh(s), { headers: { 'Content-Type': loaiTep(s.split('?')[0]) } });
