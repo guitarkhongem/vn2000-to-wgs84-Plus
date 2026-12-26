@@ -211,7 +211,7 @@
       if (li && !e.target.closest("button")) bayToi(G.doan[Number(li.dataset.i)]);
     });
     G.ready = true;
-    if (root.VN.bdh) root.VN.bdh.ve();
+    if (root.VN.bdh) root.VN.bdh.ve();                                   // dải thông tin thửa đang mở → điền giá
     khoiTaoChi();
     khoiTaoNhan();
     if (root.VN.giaDatFormInit) root.VN.giaDatFormInit(G, { tieuDe, tien, bayToi, bayChung, chiHien, mauGia, doanGanNhat, NGUON: nguonHtml });
@@ -417,6 +417,7 @@
   root.VN.giadatOpacity = setOpacity;
   root.VN.giadatRows = (rows) => { if (G.ready) chiHien(null); capNhatGan(rows); };
   root.VN.giaDatGan = giaGan;
+  root.VN.giaDatSo = (d) => G.doan.indexOf(d);                          // số thứ tự đoạn cho nút data-gt-mo
   root.VN.giaDatDong = (lat, lon, r) => dongGiaDat(giaGan(lat, lon, r));
   // HTML cho ô "Vị trí của tôi": 1 dòng tóm tắt (đường, cách, giá VT1), bấm mở xem đoạn, VT2–VT4, lưu ý; dòng nguồn luôn hiện.
   // mo = giữ trạng thái đang mở (ô được vẽ lại mỗi lần định vị cập nhật).

@@ -72,6 +72,8 @@
   function boMoc() { if (K.moc) { K.moc.remove(); K.moc = null; } }
   function moThe(p, map) {
     const the = $("tt-the");
+    // ô "lặng" (thông tin đã hiện ở dải dưới bản đồ — bangdieuhanh.js): không kéo bảng ra, chỉ đánh dấu vị trí; VN.ttMoDu() mới hiện đầy đủ
+    if (p.vnLang) { the.hidden = true; capNhatVung(); datMoc(map, lngLatCua(p)); return; }
     the.hidden = false; capNhatVung();
     const ll = lngLatCua(p);
     datMoc(map, ll);
@@ -237,5 +239,6 @@
   }
 
   Object.assign(VN, { khungTraiInit: init, cotTraiHien: (v) => datCot(v !== false), cotTraiAn: () => cotAn(),
+    ttMoDu: () => { if (!K.hien) return; K.hien.vnLang = false; moThe(K.hien, K.map); },
     moMuc: (n) => { chonNhom(n); if (cotAn()) datCot(true); } });
 })(typeof window !== "undefined" ? window : globalThis);

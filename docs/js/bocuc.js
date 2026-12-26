@@ -60,7 +60,7 @@
       const o = S.ds[k]; if (!o || typeof o !== "object") { delete S.ds[k]; continue; }
       const b = o.bang; if (b && !(/^[tb][lr]$/.test(b.g) && [b.dx, b.dy, b.w, b.h].every(Number.isFinite))) delete o.bang;
       if (!["trai", "phai", "tren", "duoi", "vong", "bdh"].includes(o.ray)) delete o.ray;
-      if (o.the !== 0 && o.the !== 1) delete o.the;                      // dải số liệu của bảng điều hành: 1 mở, 0 thu gọn
+      delete o.the;                                                      // bản 2026.12.26e: dải số liệu mở / thu, nay chỉ hiện khi bấm thửa
       if (o.vong && !(o.vong.length === 3 && o.vong.every(Number.isFinite))) delete o.vong;       // menu vòng lục giác (vong.js): [fx, fy, cỡ]
       for (const t of ["tim", "thaotac", "lotrinh", "nut"]) if (o[t] && !(o[t].length === 2 && o[t].every(Number.isFinite))) delete o[t];
     }
@@ -93,9 +93,8 @@
   // ---- bảng + thanh biểu tượng
   const rayMd = () => "bdh", goc = () => (mq.matches ? "duoi" : "trai"), rayNay = () => M().ray || rayMd();
   const noi = () => !!(M().bang || rayNay() !== goc());
-  // bảng điều hành: chiều cao thanh trên, phần dưới (dải số liệu + thanh mục trên điện thoại). Màn hình thấp thì dải thu gọn sẵn
-  const moThe = () => (M().the === undefined ? !mq.matches && root.innerHeight >= 700 : !!M().the);
-  const caoBdh = () => { const h = mq.matches, day = moThe() ? (h ? 156 : 176) : 28; return { tren: h ? 42 : 52, day, ray: h ? 62 : 0, duoi: day + (h ? 62 : 0) }; };
+  // bảng điều hành: chiều cao thanh trên, phần dưới (dải thông tin thửa khi đang bấm một thửa + thanh mục trên điện thoại)
+  const caoBdh = () => { const h = mq.matches, day = VN.bdh && VN.bdh.coThua() ? (h ? 206 : 210) : 0; return { tren: h ? 42 : 52, day, ray: h ? 62 : 0, duoi: day + (h ? 62 : 0) }; };
   // vùng màn hình ngoài thanh biểu tượng (toạ độ màn hình)
   function vung() {
     const W = root.innerWidth, H = root.innerHeight, r = rayNay();
@@ -124,7 +123,7 @@
     } else { delete doc.dataset.noi; delete doc.dataset.ray; }
     $("bc-co").hidden = !bat || anCot;
     if (VN.vongMenu) VN.vongMenu.bat(rayNay() === "vong");
-    if (VN.bdh) { const d = caoBdh(); datBien({ "--bdh-tren": d.tren + "px", "--bdh-day": d.day + "px", "--bdh-ray": d.ray + "px" }); VN.bdh.bat(rayNay() === "bdh", moThe()); }
+    if (VN.bdh) { const d = caoBdh(); datBien({ "--bdh-tren": d.tren + "px", "--bdh-day": d.day + "px", "--bdh-ray": d.ray + "px" }); VN.bdh.bat(rayNay() === "bdh"); }
     datThanh(); ve();
     if (VN.gdnApLe) VN.gdnApLe();
   }
@@ -291,7 +290,7 @@
     const lanDau = !localStorage.getItem(KHOA) && h.store.get("vgDaMo", "0") !== "1";
     doc1(); nangCap(); ganTay(); keo(co, keoCo);
     if (VN.vongMenu) VN.vongMenu.init({ escapeHtml: h.escapeHtml, lay: () => M().vong, md: () => (mq.matches ? [0, 0.3, 1] : [0, 0.5, 1]), luu: (v) => { M().vong = v; luu(); } });
-    if (VN.bdh) VN.bdh.init(map, { escapeHtml: h.escapeHtml, fmt: h.fmt, getLon0: h.getLon0, lay: h.soLieu, doiMo: (v) => { M().the = v ? 1 : 0; luu(); ap(); coLai(); } });
+    if (VN.bdh) VN.bdh.init(map, { escapeHtml: h.escapeHtml, fmt: h.fmt, getLon0: h.getLon0, lay: h.soLieu, xep: ap });
     $("bc-hop").addEventListener("click", (e) => {
       const b = e.target.closest("[data-bc-goc],[data-bc-ray]"); if (!b) return;
       if (b.dataset.bcRay) datRay(b.dataset.bcRay);

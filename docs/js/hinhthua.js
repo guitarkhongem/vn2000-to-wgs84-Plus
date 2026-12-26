@@ -554,7 +554,6 @@
     hop.hidden = false;
   }
   function veNhom() {
-    if (VN.bdh) VN.bdh.ve();
     const hop = $("ht-nhom"); if (!hop) return;
     const tm = H.dl && H.tm;
     if (!tm || !H.hien) { hop.hidden = true; hop.innerHTML = ""; return; }
@@ -699,14 +698,35 @@
     xa();
     return html;
   }
+  // số liệu chính của thửa cho dải thông tin dưới bản đồ (bangdieuhanh.js); chuỗi chưa escape
+  function tomTat(i, qh, khac) {
+    const t = H.dl.thua[i], n1 = (re) => giaTriBang("n1", i, re), cv = (v) => v.reduce((s, p, j) => { const q = v[(j + 1) % v.length]; return s + VN.geodesicDistance(p[1], p[0], q[1], q[0]); }, 0);
+    const jDc = H.dl.nhan.findIndex((n) => /^dia chi/.test(chuan(n))), tl = t.tl && t.tl[0];
+    return { i, to: gt(t, "soHieuToBanDo"), so: gt(t, "soThuTuThua"), xa: tenXaCua(t), nhom: nhomCua(t), dt: Number(gt(t, "dienTich")) || null, mucDich: gt(t, "mucDichSuDung"),
+      chuVi: t.g.reduce((s, pg) => s + cv(pg[0]), 0),
+      chu: (tl && tl.chu) || gt(t, "tenChu") || chuBang("n1", i) || chuBang("tong", i) || chuBang("kh", i), loaiChu: n1(/^loai chu/),
+      diaChi: String((jDc >= 0 && t.a[jDc]) || n1(/^dia chi thua/) || ""), tl: tl ? { n: t.tl.length, sbn: tl.sbn || "", thuTuc: tl.thu_tuc || "", tienDo: tl.tien_do || "" } : null,
+      thieu: giaTriBang("tong", i, /^thong tin thieu/) || giaTriBang("kh", i, /^thong tin thieu/),
+      gcn: n1(/^so phat hanh/) || giaTriBang("tong", i, /^thong tin giay chung nhan/), vaoSo: n1(/^so vao so/), ngayVaoSo: n1(/^ngay vao so/), dangKy: n1(/^thoi diem dang ky/),
+      toGcn: n1(/^to .*gcn/), thuaGcn: n1(/^thua .*gcn/), dtGcn: n1(/^dien tich/), mucDichGcn: n1(/^muc dich/), nguonGoc: n1(/^nguon goc/), coN1: !!H.bang.n1,
+      x: t.x, lat: t.t[0], lon: t.t[1], kt: H.dl.kt || "", qh: qh || "", khac: (khac || []).map((k) => ({ i: k, ten: tieuDe(H.dl.thua[k]) })), link: chiDuong(t) };
+  }
+  const chiaSe = (t) => VN.chiaSeViTri && VN.chiaSeViTri(`Thửa đất: ${tieuDe(t)}`, t.t[0], t.t[1],
+    [gt(t, "mucDichSuDung"), gt(t, "dienTich") !== "" ? H.h.fmt(gt(t, "dienTich"), 2) + " m²" : ""].filter(Boolean).join(" · "));
   function moThua(i, bay, lngLat, qh, khac) {
     const t = H.dl && H.dl.thua[i]; if (!t || !H.map) return;
+    if (H.popup) H.popup.remove();
+    const ll = lngLat || [t.t[1], t.t[0]], dai = !!(VN.bdh && VN.bdh.dangBat());       // Bảng điều hành: thông tin nằm ở dải dưới bản đồ, ô đầy đủ chỉ mở khi bấm nút
+    const pop = H.popup = new root.maplibregl.Popup({ offset: 6, maxWidth: "360px" }).setLngLat(ll).setHTML(popupHtml(i, qh, khac));
+    pop.vnLang = dai; pop.addTo(H.map);
+    if (dai) {
+      VN.bdh.moThua(tomTat(i, qh, khac), ll, { dong: () => pop.remove(), chiaSe: () => chiaSe(t), mo: (k) => moThua(k, false, lngLat, qh, [i, ...(khac || [])].filter((x) => x !== k)) });
+      pop.on("close", () => VN.bdh.dongThua(pop)); VN.bdh.gan(pop);
+    }
     if (bay) {
       const b = t.bb;
       H.map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 80, maxZoom: 19, duration: 700 });
     }
-    if (H.popup) H.popup.remove();
-    H.popup = new root.maplibregl.Popup({ offset: 6, maxWidth: "360px" }).setLngLat(lngLat || [t.t[1], t.t[0]]).setHTML(popupHtml(i, qh, khac)).addTo(H.map);
     const el = H.popup.getElement && H.popup.getElement();
     if (el) el.addEventListener("toggle", (ev) => {        // nhớ mục đang mở cho thửa sau
       const d = ev.target.closest && ev.target.closest("[data-muc]"); if (!d) return;
@@ -717,8 +737,7 @@
       const m = ev.target.closest("[data-ht-mo]");
       if (m) { const k = Number(m.dataset.htMo); moThua(k, false, lngLat, qh, [i, ...(khac || [])].filter((x) => x !== k)); return; }
       const c = ev.target.closest("[data-ht-share]");
-      if (c && VN.chiaSeViTri) VN.chiaSeViTri(`Thửa đất: ${tieuDe(t)}`, t.t[0], t.t[1],
-        [gt(t, "mucDichSuDung"), gt(t, "dienTich") !== "" ? H.h.fmt(gt(t, "dienTich"), 2) + " m²" : ""].filter(Boolean).join(" · "));
+      if (c) chiaSe(t);
     });
   }
   // điểm bấm có trúng thửa không (app.js dùng để không mở thêm ô quy hoạch chồng lên ô thửa)
@@ -1168,15 +1187,6 @@
     hinhThuaMo: (i) => moThua(i, true),
     hinhThuaDsXa: () => (H.dl ? H.dl.dsXa : []),
     hinhThuaMaXaTai: maXaTai,
-    // số thửa đang hiện theo từng nhóm tô màu (bangdieuhanh.js) → {ten, tong, ds: [{ten, mau, n}]} hoặc null
-    hinhThuaNhom: () => {
-      const tm = H.dl && H.hien && H.tm; if (!tm) return null;
-      const dem = new Map(); let tong = 0;
-      for (const t of H.dl.thua) if (hienLoc(t) && !H.an.has(t.nhH || 0)) { tong++; dem.set(t.nhH || 0, (dem.get(t.nhH || 0) || 0) + 1); }
-      const ds = tm.nhom.map((n, k) => ({ ten: n.gt, mau: n.mau, n: dem.get(k + 1) || 0 }));
-      if (dem.get(0)) ds.push({ ten: (tm.khac && tm.khac.ten) || "Khác", mau: tm.khac.mau, n: dem.get(0) });
-      return { ten: "Thửa theo nhóm", tong, ds };
-    },
     // góc của các thửa ĐANG HIỆN trong khung [tây, nam, đông, bắc] → [{lon, lat, ten}] (noidiem.js bắt điểm); mỗi vị trí một lần
     hinhThuaGoc: (w, s, e, n) => {
       const co = new Map(); if (!H.dl || !H.hien || !H.map || H.map.getZoom() < 12) return [];

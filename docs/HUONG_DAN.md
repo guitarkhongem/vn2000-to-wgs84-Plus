@@ -9,9 +9,16 @@ không cần cài đặt.
   - **Thanh trên:** tên ứng dụng, các mục (Bản đồ, Chuyển đổi, Kết quả, Giá đất…), ngày giờ; màn hình rộng có thêm ô báo ngày áp
     dụng giá đất NQ 41/2026. Không đủ chỗ thì vuốt ngang hoặc lăn chuột trên thanh. Trên điện thoại các mục nằm ở **đáy màn hình**.
   - **Bên phải:** bảng của mục đang mở (điện thoại: nửa dưới màn hình). Bấm **✕** để đóng cho bản đồ rộng hết.
-  - **Dải số liệu ở dưới:** *Thửa đang xem* (diện tích, hecta, chu vi), *Chiều dài cạnh*, *Giá đất ở gần nhất* (đoạn đường gần tâm
-    thửa nhất trong 500 m, triệu đồng/m²; tra kỹ ở mục Giá đất), *Thửa theo nhóm* (khi đã nạp hình thửa có phân nhóm), *Tâm bản đồ*.
-    Chạm một thẻ để mở mục tương ứng. Bấm **▾ Số liệu** để thu còn một dòng, **▴** để mở lại; điện thoại và màn hình thấp thu sẵn.
+  - **Bấm vào một thửa đất** thì dải thông tin của thửa hiện ở **dưới bản đồ**; chưa bấm thửa nào thì không có dải này. Dải chia thành:
+    - *Thửa đất:* diện tích, loại đất, chu vi, quy hoạch tại chỗ bấm.
+    - *Chủ sử dụng:* tên chủ, địa chỉ, hồ sơ trong Trợ lý, thông tin còn thiếu.
+    - *Giấy chứng nhận:* số phát hành, số vào sổ, tờ / thửa, diện tích, mục đích theo GCN (lấy từ Excel nhóm 1 đã nhập).
+    - *Giá đất ở gần nhất:* đoạn đường gần tâm thửa nhất trong 500 m, giá VT1 – VT4; bấm *Xem đoạn đường* hoặc *Tính giá thửa*.
+      Đường gần nhất chưa chắc là đường thửa tiếp giáp; vị trí do cơ quan có thẩm quyền xác định.
+    - *Tâm thửa:* toạ độ VN-2000 và WGS84.
+    - Nút **Đầy đủ** mở mọi thông tin ở bảng bên cạnh; **Chỉ đường**, **Chia sẻ**; **✕** hoặc bấm chỗ trống trên bản đồ để đóng.
+      Điện thoại: vuốt ngang để xem các ô tiếp theo.
+    - Bấm vào **thửa vừa chuyển đổi** (vùng xanh) thì dải hiện diện tích, chiều dài cạnh, giá đất gần và tâm của thửa đó.
   - Bấm **🎨** ở đầu bảng → *Kiểu xem* để đổi sang **⬡ Vòng lục giác** (một nút lục giác trên bản đồ, chạm để toả ra các mục) hoặc
     **▥ Thanh biểu tượng (kiểu cũ)**. Mỗi kiểu nhớ riêng màu, độ trong và cách sắp xếp; bấm lại kiểu đang dùng thì kiểu đó về
     mặc định.
