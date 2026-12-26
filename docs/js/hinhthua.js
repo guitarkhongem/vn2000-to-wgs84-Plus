@@ -286,16 +286,22 @@
   }
   // các điểm (rows: [{lat, lon}]) thuộc xã nào: điểm nằm trong thửa → mã xã của thửa (theo VBDLIS);
   // không nằm trong thửa nào → theo ranh xã (dựng gần đúng); → { dem: Map(mã xã → số điểm), ngoai, theoRanh, tong }
-  function xaTaiDiem(dl, rows) {
+  // nho: WeakMap dòng → { ma, r } để khỏi dò lại điểm đã xét (ô này tính lại mỗi lần kéo bản đồ)
+  function xaTaiDiem(dl, rows, nho) {
     const dem = new Map();
     let ngoai = 0, theoRanh = 0;
     for (const r of rows || []) {
-      const ds = chuaDiemTatCa(dl.thua, r.lon, r.lat);
-      let ma = ds.length ? dl.thua[ds[0]].mx : null;
-      if (ma == null) {
-        const x = dl.dsXa.find((y) => y.ranh.some((v) => trongVong(r.lon, r.lat, v)));
-        if (x) { ma = x.ma; theoRanh++; }
+      let k = nho && nho.get(r);
+      if (!k) {
+        const ds = chuaDiemTatCa(dl.thua, r.lon, r.lat);
+        k = { ma: ds.length ? dl.thua[ds[0]].mx : null, r: false };
+        if (k.ma == null) {
+          const x = dl.dsXa.find((y) => y.ranh.some((v) => trongVong(r.lon, r.lat, v)));
+          if (x) k = { ma: x.ma, r: true };
+        }
+        if (nho) nho.set(r, k);
       }
+      const ma = k.ma; if (k.r) theoRanh++;
       if (ma == null) { ngoai++; continue; }
       dem.set(ma, (dem.get(ma) || 0) + 1);
     }
@@ -760,7 +766,8 @@
   // dòng "Thuộc xã: …" dưới "Thuộc tỉnh/thành phố" của kết quả chuyển đổi (chỉ khi đã nạp hình thửa)
   function xaDiemHtml(rows) {
     if (!H.dl || !rows || !rows.length) return "";
-    const k = xaTaiDiem(H.dl, rows), e = H.h.escapeHtml;
+    if (H.nhoXaDl !== H.dl) { H.nhoXaDl = H.dl; H.nhoXa = new WeakMap(); }
+    const k = xaTaiDiem(H.dl, rows, H.nhoXa), e = H.h.escapeHtml;
     const ten = (ma) => { const x = H.xaTheoMa.get(ma) || H.dl.dsXa.find((y) => y.ma === ma); return x && x.ten ? "xã " + x.ten : "mã xã " + ma; };
     const ds = [...k.dem].sort((a, b) => b[1] - a[1]), nhieu = ds.length > 1 || k.ngoai > 0;
     const daNap = H.dl.dsXa.map((x) => x.ten || x.ma).join(", ");

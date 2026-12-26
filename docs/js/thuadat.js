@@ -370,12 +370,13 @@
   function capNhatGan(rows) {
     S.rows = rows || [];
     const box = $("td-gan"); if (!box) return;
-    const ht = laQuanTri() && VN.hinhThuaGan ? VN.hinhThuaGan(S.rows) : "";   // điểm nằm trong thửa nào (hình thửa VBDLIS)
+    const xem = VN.diemTrongKhung ? VN.diemTrongKhung() : S.rows;   // chỉ các điểm trong khung bản đồ đang xem
+    const ht = laQuanTri() && VN.hinhThuaGan ? VN.hinhThuaGan(xem) : "";   // điểm nằm trong thửa nào (hình thửa VBDLIS)
     const gs = S.diem.length > 0 && !S.an;                 // dữ liệu Google Sheets đang ẩn → chỉ còn phần hình thửa
-    if (!laQuanTri() || (!gs && !ht) || !S.rows.length) { box.hidden = true; return; }
+    if (!laQuanTri() || (!gs && !ht) || !S.rows.length || !xem.length) { box.hidden = true; return; }
     if (!gs) { box.innerHTML = ht; box.hidden = false; return; }
-    const pts = S.rows.map((r) => [r.lat, r.lon]);
-    if (pts.length >= 3) pts.push([pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length]);
+    const pts = xem.map((r) => [r.lat, r.lon]);
+    if (pts.length >= 3 && xem.length === S.rows.length) pts.push([pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length]);
     const k = Math.cos((pts[0][0] * Math.PI) / 180) * 111320, R = S.bk, gan = [];
     S.diem.forEach((d, i) => {
       let m = Infinity;

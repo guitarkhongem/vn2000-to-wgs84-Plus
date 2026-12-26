@@ -239,6 +239,7 @@ tbody tr:hover { background: var(--accent-soft); }
 .xuat-khung { display: flex; align-items: center; gap: 6px; margin: 4px 0 2px; font-size: 13px; color: var(--muted, #666); cursor: pointer; }
 .xuat-khung b { color: var(--fg, #16181d); font-weight: 600; }
 .tinh-moi small { color: var(--muted, #666); }
+.tinh-khung { margin-bottom: 4px; color: var(--accent, inherit); }
 .credits .sources summary { cursor: pointer; font-weight: 600; }
 .credits .sources ul { margin: 4px 0; padding-left: 18px; }
 .credits .sources li { margin: 2px 0; }

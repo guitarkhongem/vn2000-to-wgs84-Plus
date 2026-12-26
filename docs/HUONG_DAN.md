@@ -20,7 +20,8 @@ không cần cài đặt.
       Điện thoại: vuốt ngang để xem các ô tiếp theo.
     - Bấm vào **thửa vừa chuyển đổi** (vùng xanh) thì dải hiện diện tích, chiều dài cạnh, giá đất gần và tâm của thửa đó.
   - **Mục Kết quả** cũng nằm ở dải dưới, bảng bên phải tự đóng cho bản đồ rộng ra. Các ô gồm: bảng toạ độ; **Nối điểm**, *Chiều dài
-    cạnh*, *Khoảng cách theo tuyến*, *Theo view*, *Fence*, *Modify element*; diện tích và khoảng cách; điểm nằm trong thửa, xã, tỉnh nào;
+    cạnh*, *Khoảng cách theo tuyến*, *Theo view*, *Fence*, *Modify element*; diện tích và khoảng cách; điểm nằm trong thửa, xã, tỉnh nào
+    (**chỉ tính các điểm trong khung bản đồ đang xem**, kéo / phóng bản đồ là đổi theo);
     giá đất quanh thửa. Nút Sao chép, CSV, KML, DXF, DGN, My Maps ở đầu dải. Bấm lại **Kết quả** hoặc **✕** để đóng dải. Đang xem
     Kết quả mà bấm vào một thửa thì dải hiện thông tin thửa đó, đóng thửa thì trở lại Kết quả.
   - Bấm **🎨** ở đầu bảng → *Kiểu xem* để đổi sang **⬡ Vòng lục giác** (một nút lục giác trên bản đồ, chạm để toả ra các mục) hoặc

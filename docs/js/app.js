@@ -190,6 +190,8 @@
     try { b = VN.khungNhin ? VN.khungNhin(map) : map.getBounds(); } catch (_) { return state.rows; }      // bản đồ chưa dựng xong
     return state.rows.filter((r) => b.contains([r.lon, r.lat]));
   }
+  VN.diemTrongKhung = trongKhung;                          // thuadat.js, hinhthua.js: chỉ các điểm trong khung đang xem
+  const khoaTrongKhung = () => { const t = new Set(trongKhung()); return state.rows.map((r, i) => (t.has(r) ? i : "")).filter((x) => x !== "").join(); };
   function rowsXuat() {
     const rs = khungBox.checked ? trongKhung() : state.rows;
     if (!rs.length) toast("Không có điểm nào trong khung bản đồ — phóng / kéo bản đồ tới vùng cần xuất");
@@ -393,6 +395,13 @@
   VN.map = map;   // để gỡ lỗi từ console
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
+  let khoaKhung = "", henKhung;
+  // ô "Thuộc thửa, xã, tỉnh" theo khung đang xem: chỉ tính lại khi tập điểm trong khung thay đổi
+  map.on("moveend", () => { clearTimeout(henKhung); henKhung = setTimeout(() => {
+    if (!state.rows.length) return;
+    const k = khoaTrongKhung(); if (k === khoaKhung) return;
+    khoaKhung = k; renderProvinces(); if (VN.thuaDatRows) VN.thuaDatRows(state.rows); schedulePlanningHits();
+  }, 200); });
   map.on("moveend", capNhatKhung);                         // số điểm trong khung (Xuất: chỉ điểm trong khung bản đồ)
   // Ảnh vệ tinh Google chính thức (Map Tiles API) — docs/js/google.js; lỗi / hết hạn mức thì về ảnh Esri
   if (VN.googleInit) VN.googleInit(map, { toast, veEsri: () => setBase("sat") });
@@ -653,6 +662,7 @@
   }
 
   function render(fit) {
+    khoaKhung = null;                                      // kết quả mới: lần dời bản đồ tới phải tính lại ô theo khung
     renderTable();
     renderProvinces();
     if (VN.giadatRows) VN.giadatRows(state.rows);
@@ -792,15 +802,16 @@
 
     const plots = new Map();   // id → { area, names }
     const outside = [];
-    const probes = sortedRows();
+    const xem = new Set(trongKhung()), tatCa = sortedRows(), probes = tatCa.filter((r) => xem.has(r));   // liệt kê theo khung đang xem
     // Điểm nhập thường là góc thửa (nằm trên ranh) → thêm tâm thửa để biết thửa nào chứa phần lớn diện tích
-    if (probes.length >= 3) {
+    if (tatCa.length >= 3 && probes.length) {
       probes.unshift({
         name: "tâm thửa",
-        lon: probes.reduce((s, r) => s + r.lon, 0) / probes.length,
-        lat: probes.reduce((s, r) => s + r.lat, 0) / probes.length,
+        lon: tatCa.reduce((s, r) => s + r.lon, 0) / tatCa.length,
+        lat: tatCa.reduce((s, r) => s + r.lat, 0) / tatCa.length,
       });
     }
+    if (!probes.length) { box.hidden = true; return; }       // không điểm nào trong khung đang xem
     for (const r of probes) {
       let found = false;
       for (const f of feats) {
@@ -892,29 +903,35 @@
   map.on("zoom", updateLabels);
 
   // Điểm thuộc tỉnh nào (34 tỉnh mới) — tô hồng tỉnh đó trên nền hành chính
+  // Chữ ghi theo các điểm trong khung bản đồ đang xem; tô hồng tỉnh trên nền hành chính vẫn theo mọi điểm
+  const nhoTinh = new WeakMap();                           // dòng kết quả → tỉnh (khỏi dò lại mỗi lần kéo bản đồ)
+  function tinhCua(r) { if (!nhoTinh.has(r)) nhoTinh.set(r, VN.findFeature(r.lon, r.lat, nen.tinh) || null); return nhoTinh.get(r); }
   function renderProvinces() {
-    const box = $("tinh-moi");
+    const box = $("tinh-moi"), xem = trongKhung(), it = xem.length < state.rows.length;
+    const dau = it ? `<div class="tinh-khung">Khung đang xem: <strong>${fmt(xem.length, 0)}</strong>/${fmt(state.rows.length, 0)} điểm</div>` : "";
     // chế độ ẩn có hình thửa: thêm dòng "Thuộc: xã …" (xã của thửa chứa điểm, hoặc theo ranh xã) — hinhthua.js
-    const xaHtml = state.rows.length && VN.hinhThuaXaDiem ? VN.hinhThuaXaDiem(state.rows) : "";
+    const xaHtml = xem.length && VN.hinhThuaXaDiem ? VN.hinhThuaXaDiem(xem) : "";
     if (!nen.tinh.length || !state.rows.length) {
-      box.hidden = !xaHtml; box.innerHTML = xaHtml;
+      box.hidden = !xaHtml; box.innerHTML = xaHtml && dau + xaHtml;
       if (map.getLayer("nen-tinh-chon")) map.setFilter("nen-tinh-chon", ["all", ["==", ["get", "lop"], "tinh"], ["in", ["get", "ma"], ["literal", []]]]);
       return;
     }
     const found = new Map();   // mã tỉnh → { ten, so điểm }
     let outside = 0;
-    for (const r of state.rows) {
-      const f = VN.findFeature(r.lon, r.lat, nen.tinh);
+    const moiTinh = new Set(state.rows.map((r) => tinhCua(r)).filter(Boolean).map((f) => f.properties.ma));
+    for (const r of xem) {
+      const f = tinhCua(r);
       if (!f) { outside++; continue; }
       const p = f.properties;
       if (!found.has(p.ma)) found.set(p.ma, { ten: p.ten, n: 0 });
       found.get(p.ma).n++;
     }
-    map.setFilter("nen-tinh-chon", ["all", ["==", ["get", "lop"], "tinh"], ["in", ["get", "ma"], ["literal", [...found.keys()]]]]);
+    map.setFilter("nen-tinh-chon", ["all", ["==", ["get", "lop"], "tinh"], ["in", ["get", "ma"], ["literal", [...moiTinh]]]]);
     const list = [...found.values()].map((t) => `<strong>${escapeHtml(t.ten)}</strong>` +
       (found.size > 1 ? ` (${t.n} điểm)` : "")).join(", ");
     box.hidden = false;
-    box.innerHTML = (found.size ? `Thuộc tỉnh/thành phố (34 tỉnh mới): ${list}` : "Không điểm nào nằm trong ranh 34 tỉnh") +
+    if (!xem.length) { box.innerHTML = dau + `<small>Kéo hoặc phóng bản đồ tới chỗ có điểm để xem điểm thuộc thửa, xã, tỉnh nào.</small>`; return; }
+    box.innerHTML = dau + (found.size ? `Thuộc tỉnh/thành phố (34 tỉnh mới): ${list}` : "Không điểm nào nằm trong ranh 34 tỉnh") +
       (outside && found.size ? ` · ${outside} điểm ngoài ranh` : "") +
       `<br><small>Theo ranh giới hành chính tỷ lệ 1:1.000.000 — điểm sát ranh tỉnh có thể sai. ` +
       `Kinh tuyến trục vẫn chọn theo tỉnh cũ.</small>` + xaHtml;
