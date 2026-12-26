@@ -1307,13 +1307,15 @@
     box.innerHTML = `<b>${e(name)}</b> ${msg}`;
   }
 
-  // san: {he: {crs, lon0}} — biết sẵn hệ toạ độ (vd mục 🗺 Bình đồ của Trắc địa) → không hỏi
+  // san: {he: {crs, lon0}} — biết sẵn hệ toạ độ (vd mục 🗺 Bình đồ của Trắc địa) → không hỏi;
+  //      {lon0, thay, phong, duoi} — bản vẽ do MicroStation đang mở (microstation.js): tự nhận hệ, thay lớp cũ, không báo
   async function moFile(file, td = () => {}, san = null) {
     const ext = (file.name.split(".").pop() || "").toLowerCase();
     td(0, "đang đọc file…");
     const buf = await docFile(file, (p) => td(p * 0.5, "đang đọc file…"));
     const u8 = new Uint8Array(buf);
-    document.getElementById("lf-loi").hidden = true;
+    const lk = !!(san && san.lon0);
+    if (!lk) document.getElementById("lf-loi").hidden = true;
     td(0.5, "đang phân tích nội dung…");
     await nhuong();
     let features, loai, cad = null;
@@ -1333,14 +1335,15 @@
         ents = await parseDgnV8(buf); loai = "DGN V8";
         const bq = Object.values(ents.v8.boQua).reduce((x, y) => x + y, 0);
         if (bq) loai += ` · bỏ qua ${bq} phần tử chưa hỗ trợ`;
-        if (ents.v8.models > 1) S.h.toast(`File có ${ents.v8.models} model — đang mở model đầu tiên (Default)`);
+        if (ents.v8.models > 1 && !lk) S.h.toast(`File có ${ents.v8.models} model — đang mở model đầu tiên (Default)`);
       } else if (ext === "dgn" || k === "v7") { ents = parseDgn(buf); loai = "DGN V7"; }
       else if (ext === "dxf") { ents = parseDxf(dxfDecode(buf)); loai = "DXF"; }
       else throw new Error("Chỉ mở được file .kml, .kmz, .dxf, .dgn, .dwg");
       if (!ents.length) throw new Error("Không có đối tượng vẽ được (đường, vùng, điểm, chữ)");
       td(0.7, `chờ chọn hệ toạ độ (${ents.length.toLocaleString("vi-VN")} đối tượng)…`);
-      const opt = san && san.he ? san.he : await hoiHeToaDo(file.name, ents);
+      const opt = lk ? { crs: phanLoaiHe(ents).doan, lon0: san.lon0 } : san && san.he ? san.he : await hoiHeToaDo(file.name, ents);
       if (!opt) { td(1, "đã huỷ"); return; }             // người dùng huỷ
+      if (!opt.crs) throw Object.assign(new Error("Bản vẽ không ở toạ độ VN-2000 nên không đặt được lên bản đồ"), { code: "he" });
       const lpv = locPhamVi(ents, opt.crs);
       ents = lpv.ents;
       td(0.75, "đang chuyển toạ độ…"); await nhuong();
@@ -1351,7 +1354,7 @@
     }
     if (!features.length) throw new Error("Không có đối tượng vẽ được");
     td(0.9, "đang vẽ lên bản đồ…"); await nhuong();
-    themLop(file.name, loai, features, cad);
+    return themLop(file.name, loai + (lk ? san.duoi || "" : ""), features, cad, lk ? san : null);
   }
 
   async function moAnh(file, kem, lo, td = () => {}) {
@@ -1568,6 +1571,18 @@
   const nenToi = () => S.nen === "sat" || S.nen === "gsat";
   const mau7 = () => (nenToi() ? "#ffffff" : "#000000");
   const boDau = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
+  // khung của phần chính bản vẽ: cụm nhiều đối tượng nhất (ô ~0,005° ≈ 500 m, nối ô kề nhau) — bản vẽ hay có vài đối tượng lạc rất xa
+  function khungChinh(features) {
+    const o = new Map(), L = 0.005; let nhat = null;
+    for (const f of features) { let c = f.geometry.coordinates; while (typeof c[0] !== "number") c = c[0]; const k = Math.floor(c[0] / L) + "," + Math.floor(c[1] / L); if (!o.has(k)) o.set(k, []); o.get(k).push(f); }
+    const da = new Set();
+    for (const k0 of o.keys()) {
+      if (da.has(k0)) continue; da.add(k0); const ds = [], cho = [k0];
+      while (cho.length) { const k = cho.pop(), [x, y] = k.split(",").map(Number); for (const f of o.get(k)) ds.push(f); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const q = x + i + "," + (y + j); if (o.has(q) && !da.has(q)) { da.add(q); cho.push(q); } } }
+      if (!nhat || ds.length > nhat.length) nhat = ds;
+    }
+    return bbox(nhat || features);
+  }
   function hslHex(h, s, l) {
     const f = (n) => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
     return "#" + [f(0), f(8), f(4)].map((v) => v.toString(16).padStart(2, "0")).join("");
@@ -1638,7 +1653,7 @@
     for (const n of f.netLop) S.map.setPaintProperty(n.id, "line-width", ["interpolate", ["linear"], ["zoom"], 10, ["*", 1, W], 18, ["*", 2.2, W]]);
   }
 
-  function themLop(name, loai, features, cad) {
+  function themLop(name, loai, features, cad, lk) {
     const id = "lf" + (++S.seq), mau = MAU[(S.seq - 1) % MAU.length];
     const map = S.map, src = { type: "FeatureCollection", features };
     if (cad) features.forEach((ft, k) => { ft.id = k; });   // số hiệu đối tượng: để đánh dấu hatch đang vẽ nét (feature-state)
@@ -1678,8 +1693,21 @@
       map.setPaintProperty(id + "-pt", "circle-radius", ["interpolate", ["linear"], ["zoom"], 14, 1.5, 20, 3]);
       map.setPaintProperty(id + "-pt", "circle-stroke-width", 0);
     }
-    S.files.push(lop);
+    // bản vẽ đang nối với MicroStation: lần cập nhật sau giữ nguyên những gì người dùng đã chỉnh ở lớp cũ
+    const cu = lk && S.files.includes(lk.thay) ? lk.thay : null;
+    if (cu) {
+      for (const k of ["visible", "mode", "op", "mau", "cd", "hm", "lwOn", "doi", "moLop", "tim", "hienTrong"]) if (cu[k] !== undefined) lop[k] = cu[k];
+      if (lop.lop && cu.an && [...cu.an].sort().join("\n") !== cu.anGoc) lop.an = new Set([...cu.an].filter((t) => lop.lopMap.has(t)));
+      S.files[S.files.indexOf(cu)] = lop;
+    } else S.files.push(lop);
     apDungTo(lop); apMau(lop); apLoc(lop); apNet(lop);
+    if (lk) {
+      if (!lop.visible) for (const i of lopCuaFile(lop)) map.setLayoutProperty(i, "visibility", "none");
+      if (cu) goLopVe(cu);
+      const c = (lop.khung = khungChinh(features)); if (lk.phong) map.fitBounds([[c[0], c[1]], [c[2], c[3]]], { padding: 40, maxZoom: 19, duration: 600 });
+      danhSach(); veChu(); if (coHatch) map.once("idle", () => veHatch(lop));
+      return lop;
+    }
     map.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: 40, maxZoom: 18, duration: 600 });
     const anSan = lop.lop ? lop.lop.filter((l) => l.n && lop.an.has(l.ten)).length : 0;
     if (ngoai) S.h.toast("Toạ độ nằm ngoài Việt Nam — kiểm tra lại hệ toạ độ / kinh tuyến trục", 5000);
@@ -1688,6 +1716,12 @@
     else S.h.toast(`Đã thêm ${name}`);
     danhSach(); veChu();
     if (coHatch) map.once("idle", () => veHatch(lop));
+    return lop;
+  }
+  function goLopVe(f) {                                      // gỡ mọi lớp + nguồn của một bản vẽ khỏi bản đồ
+    for (const i of lopCuaFile(f)) S.map.removeLayer(i);
+    S.map.removeSource(f.id);
+    if (S.map.getSource(f.id + "-hn")) S.map.removeSource(f.id + "-hn");
   }
 
   // Danh sách lớp (DXF/DWG: bảng LAYER; DGN: level) + trạng thái đã nhớ
@@ -1712,6 +1746,7 @@
       const nAn = f.lop.filter((l) => f.an.has(l.ten)).reduce((s, l) => s + l.n, 0);
       if (nAn > features.length / 2) { f.anBoQua = [...f.an].filter((t) => f.lopMap.get(t).n); f.an = new Set(); }
     }
+    f.anGoc = [...f.an].sort().join("\n");
     f.doi = (nho && nho.doi) || {};
     f.cd = (nho && nho.cd) || (f.coMau ? "cad" : "mot");
     if (f.cd === "cad" && !f.coMau) f.cd = "mot";
@@ -1914,11 +1949,7 @@
       }
       else if (act === "xoa") {
         if (f.kind === "anh") f.anh.go();
-        else {
-          for (const i of lopCuaFile(f)) S.map.removeLayer(i);
-          S.map.removeSource(f.id);
-          if (S.map.getSource(f.id + "-hn")) S.map.removeSource(f.id + "-hn");
-        }
+        else goLopVe(f);
         S.files = S.files.filter((x) => x !== f); danhSach(); veChu();
       } else if (act === "lop") { f.moLop = !f.moLop; danhSach(); }
       else if (act === "lbat" || act === "ltat") {
@@ -2090,5 +2121,10 @@
     catch (err) { TD.loi++; S.h.toast(`${file.name}: ${err && err.message ? err.message : err}`, 4000); hienLoi(file.name, err); return false; }
     finally { TD.dangMo = false; clearTimeout(TD.hen); TD.hen = setTimeout(anTienDo, TD.loi ? 4000 : 1500); }
   };
+  // bản vẽ đang mở trong MicroStation (microstation.js): file, {lon0, thay: lớp cũ, phong, duoi} → lớp mới; lỗi thì ném, lớp cũ còn nguyên
+  root.VN.lopFileKhung = khungChinh;
+  root.VN.lopFileLienKet = (file, o) => moFile(file, () => {}, o);
+  root.VN.lopFileMoLop = (f) => { f.moLop = true; danhSach(); const li = document.querySelector(`#lf-ds li[data-id="${f.id}"]`); if (li) setTimeout(() => li.scrollIntoView({ block: "nearest" }), 100); };
+  root.VN.lopFileGo = (f) => { if (!S.files.includes(f)) return; goLopVe(f); S.files = S.files.filter((x) => x !== f); danhSach(); veChu(); };
   root.VN.lopFileDs = () => S.files;                    // cho nút Xuất DGN (docs/js/xuatdgn.js)
 })(typeof window !== "undefined" ? window : globalThis);

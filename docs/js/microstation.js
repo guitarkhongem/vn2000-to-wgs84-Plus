@@ -1,42 +1,53 @@
 /*
- * Liên kết MicroStation V8i — bấm chuột vào bản vẽ → ứng dụng hiện toạ độ điểm và thửa đất chứa điểm đó.
+ * Liên kết MicroStation V8i — bản vẽ đang mở hiện nguyên lên bản đồ; bấm chuột vào bản vẽ → toạ độ điểm và thửa đất chứa điểm đó.
  *
  *  · Chương trình trung gian docs/tai/LienKetMicroStation.cmd chạy trên máy có MicroStation: đọc qua COM điểm bấm sau cùng
- *    (tcb->lstpnt, đã bắt dính nếu có) và trả ở http://127.0.0.1:8792/diem?sau=N (chờ tới 20 giây khi chưa có điểm mới).
- *    Chỉ trả lời trang guitarkhongem.github.io; gửi toạ độ Đông / Bắc, tên file, giờ bấm. Không ghi gì vào bản vẽ.
+ *    (tcb->lstpnt, đã bắt dính nếu có) và trả ở http://127.0.0.1:8792/diem?sau=N&ban=M (chờ tới 20 giây khi chưa có gì mới);
+ *    /banve?i=K → nội dung file bản vẽ đang mở (0) và các file tham chiếu đặt trùng toạ độ (1, 2…), đọc từ ổ đĩa.
+ *    Chỉ trả lời trang guitarkhongem.github.io trên chính máy đó. Không ghi gì vào bản vẽ.
  *  · Trang đổi VN-2000 → WGS84 bằng VN.vn2000ToWgs84 theo kinh tuyến trục của bản vẽ (chọn ở khung này), dời bản đồ tới điểm,
  *    tìm thửa trong hình thửa đã nạp trên máy (hinhthua.js) → mở thông tin thửa như khi bấm trên bản đồ.
- *  · Nối đường: các điểm bấm liên tiếp nối thành đường (hoặc vùng khép kín) trên bản đồ, chiều dài cạnh / diện tích tính thẳng
- *    trên toạ độ VN-2000 của bản vẽ; bấm lại điểm đầu là khép vùng; lưu sang mục Vẽ hình để xuất KML, DXF, DGN.
+ *  · Bản vẽ: đọc và vẽ bằng lopfile.js (VN.lopFileLienKet) — mọi level, màu, kiểu nét, vùng tô, chữ như mở file ở mục Lớp file;
+ *    file trên ổ đĩa đổi thì vẽ lại, giữ các level / màu người dùng đã chỉnh. Bấm trúng đường, chữ nào thì ghi level, chiều dài, nội dung.
  *  · Cửa sổ nổi (Document Picture-in-Picture, Chrome / Edge): luôn nằm trên MicroStation, hiện toạ độ + thông tin thửa.
- *  · Không lưu, không gửi toạ độ đi đâu; chỉ nhớ: đang bật (msBat), kinh tuyến trục (msLon0), nối đường (msNoi).
+ *  · Không lưu, không gửi toạ độ đi đâu; chỉ nhớ: đang bật (msBat), kinh tuyến trục (msLon0), hiện bản vẽ (msBve).
  * app.js gọi VN.msLinkInit(map, {store, toast, escapeHtml, fmt, getLon0}).
  */
 (function (root) {
   "use strict";
   const VN = (root.VN = root.VN || {}), $ = (i) => document.getElementById(i);
   const DIA_CHI = "http://127.0.0.1:8792/diem?sau=";
-  const S = { map: null, h: null, bat: false, sau: -1, tep: null, noi: "", loi: "", diem: null, kq: null, ac: null, pip: null, moc: null, luot: 0, duong: [], kin: false, noiDuong: true, nhan: [] };
+  const S = { map: null, h: null, bat: false, sau: -1, tep: null, noi: "", loi: "", diem: null, kq: null, ac: null, pip: null, moc: null, luot: 0, pb: 0, soBan: -1, ban: [], lop: new Map(), dangDoc: false, hienBan: true };
 
   // ---------------------------------------------------------------- hàm thuần (có test)
-  // trả lời của chương trình trung gian → {n, tep, loi, diem: {dong, bac, luc} | null}; sai dạng → null
+  // trả lời của chương trình trung gian → {n, tep, loi, diem: {dong, bac, luc} | null, pb, so, ban: [{i, ten, so, lon, ly}]}; sai dạng → null
   function doc(j) {
     if (!j || j.loai !== "lk_microstation" || !Number.isInteger(j.n)) return null;
     const d = j.diem, co = d && Number.isFinite(d.dong) && Number.isFinite(d.bac);
     return { n: j.n, tep: typeof j.tep === "string" ? j.tep : null, loi: String(j.loi || ""), diem: co ? { dong: d.dong, bac: d.bac, luc: String(d.luc || "") } : null,
-      ds: Array.isArray(j.ds) ? j.ds.filter((x) => x && Number.isFinite(x.dong) && Number.isFinite(x.bac)).map((x) => ({ dong: x.dong, bac: x.bac, luc: String(x.luc || "") })) : null };   // bản 1 của chương trình không có ds
+      pb: Number(j.pb) || 1, so: Number.isInteger(j.so) ? j.so : -1,                     // bản 1, 2 của chương trình không gửi bản vẽ
+      ban: Array.isArray(j.ban) ? j.ban.filter((b) => b && Number.isInteger(b.i) && typeof b.ten === "string").map((b) => ({ i: b.i, ten: b.ten, so: Number(b.so) || 0, lon: Number(b.lon) || 0, ly: String(b.ly || "") })) : [] };
   }
-  // thêm một điểm bấm vào đường đang nối: trùng điểm vừa rồi → bỏ; trùng điểm đầu (≤ 5 cm, đã có ≥ 3 điểm) → khép vùng; đã khép → bắt đầu đường mới
-  function themDinh(t, d) {
-    const p = t.kin ? [] : t.duong, c = p[p.length - 1], xa = (a) => Math.hypot(a.dong - d.dong, a.bac - d.bac);
-    if (c && xa(c) < 0.005) return { duong: p, kin: false };
-    if (p.length >= 3 && xa(p[0]) <= 0.05) return { duong: p, kin: true };
-    return { duong: p.concat([{ dong: d.dong, bac: d.bac }]), kin: false };
-  }
-  // chiều dài từng cạnh, tổng, diện tích trên mặt phẳng toạ độ của bản vẽ
-  function doDuong(p, kin) {
-    const n = p.length, canh = []; for (let i = 1; i < n + (kin && n > 2 ? 1 : 0); i++) { const a = p[i - 1], b = p[i % n]; canh.push({ a, b, d: Math.hypot(a.dong - b.dong, a.bac - b.bac) }); }
-    return { canh, dai: canh.reduce((s, c) => s + c.d, 0), s: n > 2 ? VN.shoelaceArea(p.map((q) => [q.bac, q.dong])) : 0 };
+  // đối tượng của bản vẽ nằm ngay chỗ bấm (ents: toạ độ gốc của bản vẽ) → tối đa 4, gần nhất trước: {t, layer, d, text | dai, s}
+  function doiTuong(ents, d, sai = 0.1) {
+    const x = d.dong, y = d.bac, ra = [];
+    for (const e of ents || []) {
+      const p = e.pts; let kc = Infinity;
+      if (e.t === "text") {                                  // trong khung chữ (bề rộng ≈ 0,6 · cao · số ký tự)
+        const g = (-(e.rot || 0) * Math.PI) / 180, dx = x - p[0][0], dy = y - p[0][1], u = dx * Math.cos(g) - dy * Math.sin(g), v = dx * Math.sin(g) + dy * Math.cos(g);
+        const h = e.h || 1, w = 0.6 * h * String(e.text).length, a = e.anchor || "bottom-left", u0 = /left/.test(a) ? 0 : /right/.test(a) ? -w : -w / 2, v0 = /bottom/.test(a) ? 0 : /top/.test(a) ? -h : -h / 2;
+        kc = Math.hypot(Math.max(u0 - u, 0, u - u0 - w), Math.max(v0 - v, 0, v - v0 - h));
+      } else if (p.length > 1) for (let i = 1; i < p.length + (e.closed ? 1 : 0); i++) {
+        const a = p[i - 1], b = p[i % p.length], ex = b[0] - a[0], ey = b[1] - a[1], l = ex * ex + ey * ey, k = l ? Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / l)) : 0;
+        kc = Math.min(kc, Math.hypot(a[0] + k * ex - x, a[1] + k * ey - y));
+      } else if (p.length) kc = Math.hypot(p[0][0] - x, p[0][1] - y);
+      if (!(kc <= sai)) continue;
+      const o = { t: e.t === "text" ? "text" : e.closed ? "vung" : p.length > 1 ? "duong" : "diem", layer: e.layer, d: kc };
+      if (o.t === "text") o.text = e.text;
+      else if (p.length > 1) { o.dai = 0; for (let i = 1; i < p.length + (e.closed ? 1 : 0); i++) { const a = p[i - 1], b = p[i % p.length]; o.dai += Math.hypot(a[0] - b[0], a[1] - b[1]); } if (e.closed) o.s = VN.shoelaceArea(p.map((q) => [q[1], q[0]])); }
+      ra.push(o);
+    }
+    return ra.sort((a, b) => a.d - b.d).slice(0, 4);
   }
   // điểm trong bản vẽ (Đông, Bắc) → { x: Bắc, y: Đông, lat, lon } | { loi }
   function toaDo(d, lon0) {
@@ -59,14 +70,65 @@
     const luot = ++S.luot; S.sau = -1;
     while (S.bat && luot === S.luot) {
       const ac = (S.ac = new AbortController()), hen = setTimeout(() => ac.abort(), 30000); let j = null, chan = false;
-      try { const r = await fetch(DIA_CHI + S.sau, { cache: "no-store", signal: ac.signal }); if (r.ok) j = doc(await r.json()); } catch (_) { chan = await biChan(); } finally { clearTimeout(hen); }
+      try { const r = await fetch(DIA_CHI + S.sau + (S.pb >= 3 && S.sau >= 0 ? "&ban=" + S.soBan : ""), { cache: "no-store", signal: ac.signal }); if (r.ok) j = doc(await r.json()); } catch (_) { chan = await biChan(); } finally { clearTimeout(hen); }
       if (!S.bat || luot !== S.luot) return;
-      if (!j) { S.noi = chan ? "chan" : "chua"; S.sau = -1; veTt(); await nghi(3000); continue; }
-      const moi = j.diem && j.n !== S.sau && j.n > 0, dau = S.sau < 0; S.noi = "co"; if (S.tep !== j.tep && j.tep) { S.duong = []; S.kin = false; } S.tep = j.tep; S.loi = j.loi; S.sau = j.n; veTt();
-      if (moi && !dau && S.noiDuong) for (const d of j.ds && j.ds.length ? j.ds : [j.diem]) ({ duong: S.duong, kin: S.kin } = themDinh(S, d));
-      if (moi) { nhan(j.diem); veDuong(); }
+      if (!j) { S.noi = chan ? "chan" : "chua"; S.sau = -1; S.soBan = -1; S.pb = 0; for (const v of S.lop.values()) v.so = -1; veTt(); await nghi(3000); continue; }
+      const moi = j.diem && j.n !== S.sau && j.n > 0 && S.sau >= 0;   // điểm bấm từ trước lúc nối thì không lấy
+      if (S.tep !== j.tep) { S.diem = S.kq = null; if (S.moc) { S.moc.remove(); S.moc = null; } veKq(); }
+      S.noi = "co"; S.tep = j.tep; S.loi = j.loi; S.sau = j.n; S.pb = j.pb; S.soBan = j.so; S.ban = j.ban; veTt(); docBan();
+      if (moi) nhan(j.diem);
     }
   }
+
+  // ---------------------------------------------------------------- bản vẽ đang mở → lớp trên bản đồ
+  const conLop = (f) => !!f && VN.lopFileDs().includes(f);
+  const goBan = (k) => { const v = S.lop.get(k); if (v && conLop(v.f)) VN.lopFileGo(v.f); S.lop.delete(k); };
+  async function docBan() {
+    if (S.dangDoc) return; S.dangDoc = true;                 // đang đọc dở: vòng lặp dưới tự lấy danh sách mới nhất
+    try {
+      for (let lam = true; lam;) {
+        lam = false; const can = S.bat && S.hienBan ? S.ban : [], khoa = (b) => b.i + "|" + b.ten;
+        for (const k of [...S.lop.keys()]) if (!can.some((b) => khoa(b) === k && !b.ly)) goBan(k);
+        for (const b of can) {
+          const k = khoa(b), l = lon0(), v = S.lop.get(k) || { so: -2, f: null }; if (b.ly || (v.so === b.so && v.lon0 === l)) continue;
+          if (v.f && !conLop(v.f)) { v.so = b.so; v.lon0 = l; v.loi = "đã gỡ ở mục Lớp file"; continue; }   // người dùng tự gỡ → thôi, tới khi bật lại
+          if (S.noi !== "co") return;                        // đang mất liên kết: nối lại thì docBan chạy tiếp
+          const dau = !S.lop.has(k); S.lop.set(k, v); v.so = b.so; v.lon0 = l; v.dang = true; veBan();
+          try {
+            if (b.lon > 200 * 1048576) throw new Error("file lớn hơn 200 MB");
+            const r = await fetch(DIA_CHI.replace(/diem.*/, "banve?i=") + b.i + "&so=" + b.so, { cache: "no-store" }); if (!r.ok) throw new Error(r.status === 503 ? "chưa đọc được file, đang thử lại" : "chương trình liên kết không gửi được file");
+            const buf = await r.arrayBuffer(); if (!S.bat || !S.hienBan) { v.dang = false; lam = true; break; }
+            v.f = await VN.lopFileLienKet(new File([buf], b.ten), { lon0: l, thay: v.f, phong: dau && b.i === 0 && !S.diem, duoi: b.i ? " · tham chiếu trong MicroStation" : " · đang mở trong MicroStation" }); v.loi = "";
+          } catch (x) {
+            v.loi = x.message || String(x);
+            if (/Không có đối tượng/.test(v.loi)) { v.loi = "bản vẽ chưa có đối tượng nào"; if (conLop(v.f)) VN.lopFileGo(v.f); v.f = null; }
+            else if (x.code === "he" && conLop(v.f)) { VN.lopFileGo(v.f); v.f = null; }
+            else if (/503|thử lại|fetch/i.test(v.loi)) { v.so = -1; await nghi(1500); }
+          }
+          v.dang = false; lam = true; break;                 // danh sách có thể đã đổi trong lúc đọc → xét lại từ đầu
+        }
+      }
+    } finally { S.dangDoc = false; veBan(); if (S.kq) { veKq(); vePip(); } }
+  }
+  function veBan() {
+    const o = $("ms-ban"); if (!o) return; if (!S.hienBan || S.noi !== "co" || !S.tep) { o.innerHTML = ""; return; }
+    if (S.pb < 3) { o.innerHTML = `<p class="ms-khong">Chương trình liên kết đang chạy là bản cũ nên chưa gửi được bản vẽ: đóng cửa sổ Liên kết MicroStation, <a href="tai/LienKetMicroStation.cmd" download>tải bản mới</a> rồi chạy lại.</p>`; return; }
+    o.innerHTML = S.ban.map((b) => {
+      const v = S.lop.get(b.i + "|" + b.ten) || {}, f = conLop(v.f) ? v.f : null, lop = f && f.lop ? f.lop.filter((l) => l.n) : [];
+      const chu = b.ly ? "chưa hiện: " + b.ly : v.loi ? v.loi : v.f && !f ? "đã gỡ ở mục Lớp file" : f ? `${so(f.n, 0)} đường, vùng, điểm · ${so(f.chu.length, 0)} chữ · ${lop.length} level${f.an && lop.some((l) => f.an.has(l.ten)) ? ` (${lop.filter((l) => f.an.has(l.ten)).length} đang ẩn)` : ""}` : "đang đọc…";
+      const bq = f && /bỏ qua (\d+)/.exec(f.loai);
+      return `<div class="ms-bv"><b>${e(b.ten)}</b>${b.i ? " <small>tham chiếu</small>" : ""}<br><small>${e(chu)}${v.dang && f ? " · đang cập nhật…" : ""}${bq ? ` · ${bq[1]} đối tượng chưa vẽ được (kích thước, ký hiệu riêng)` : ""}</small>
+        ${f ? `<div class="ms-nut"><button type="button" class="btn small" data-ms="phong" data-i="${e(f.id)}">Phóng tới</button><button type="button" class="btn small" data-ms="lop" data-i="${e(f.id)}">Bật / tắt level</button></div>` : ""}</div>`;
+    }).join("");
+  }
+  function bamBan(ev) {
+    const b = ev.target.closest("[data-ms]"), f = b && VN.lopFileDs().find((x) => x.id === b.dataset.i); if (!f) return;
+    if (b.dataset.ms === "phong") S.map.fitBounds([[f.khung[0], f.khung[1]], [f.khung[2], f.khung[3]]], { padding: 40, maxZoom: 20 });
+    else { VN.lopFileMoLop(f); if (VN.moMuc) VN.moMuc("file"); }
+  }
+  // đối tượng ngay chỗ bấm, từ mọi bản vẽ đang nối
+  const trung = () => { const r = []; for (const v of S.lop.values()) if (conLop(v.f) && v.f.cad) r.push(...doiTuong(v.f.an && v.f.an.size ? v.f.cad.ents.filter((o) => !v.f.an.has(o.layer)) : v.f.cad.ents, S.diem)); return r.sort((a, b) => a.d - b.d).slice(0, 4); };
+  const chuDt = (o) => `${o.t === "text" ? `Chữ “${e(o.text)}”` : o.t === "vung" ? `Vùng ${so(o.s, 1)} m², chu vi ${so(o.dai, 2)} m` : o.t === "duong" ? `Đường dài ${so(o.dai, 2)} m` : "Điểm"} <small>(${e(o.layer)})</small>`;
 
   // ---------------------------------------------------------------- có điểm mới
   function nhan(d) {
@@ -88,45 +150,6 @@
     if (!ds.length && VN.hinhThuaDong) VN.hinhThuaDong();       // không để thông tin thửa của lần bấm trước
   }
 
-  // ---------------------------------------------------------------- nối đường
-  const GJ = (f) => ({ type: "FeatureCollection", features: f }), ll = (p) => { const w = VN.vn2000ToWgs84(p.bac, p.dong, 0, lon0()); return [w[1], w[0]]; };
-  function veDuong() {
-    const m = S.map, p = S.duong.filter((q) => !toaDo(q, lon0()).loi), c = p.map(ll), f = [];
-    if (c.length > 1) f.push({ type: "Feature", properties: {}, geometry: S.kin ? { type: "Polygon", coordinates: [[...c, c[0]]] } : { type: "LineString", coordinates: c } });
-    for (const q of c) f.push({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: q } });
-    if (!m.getSource("ms")) {
-      if (!f.length) { veNoi(); return; }
-      m.addSource("ms", { type: "geojson", data: GJ([]), attribution: "Điểm bấm trong MicroStation của người dùng" });
-      m.addLayer({ id: "ms-nen", type: "fill", source: "ms", filter: ["==", "$type", "Polygon"], paint: { "fill-color": "#ffe600", "fill-opacity": 0.18 } });
-      m.addLayer({ id: "ms-vien", type: "line", source: "ms", filter: ["!=", "$type", "Point"], layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#000", "line-width": 5.5, "line-opacity": 0.65 } });
-      m.addLayer({ id: "ms-line", type: "line", source: "ms", filter: ["!=", "$type", "Point"], layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#ffe600", "line-width": 3 } });
-      m.addLayer({ id: "ms-dinh", type: "circle", source: "ms", filter: ["==", "$type", "Point"], paint: { "circle-radius": 4.5, "circle-color": "#ff2d2d", "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
-    }
-    m.getSource("ms").setData(GJ(f)); S.nhan.forEach((x) => x.remove()); S.nhan = [];
-    for (const k of doDuong(p, S.kin).canh.slice(-60)) {
-      const el = document.createElement("div"); el.className = "ms-canh"; el.textContent = so(k.d, 2);
-      S.nhan.push(new root.maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(ll({ dong: (k.a.dong + k.b.dong) / 2, bac: (k.a.bac + k.b.bac) / 2 })).addTo(m));
-    }
-    veNoi();
-  }
-  function noiHtml() {
-    if (!S.noiDuong) return ""; const n = S.duong.length, r = doDuong(S.duong, S.kin), nut = (a, t, tat) => `<button type="button" class="btn small" data-ms="${a}" ${tat ? "disabled" : ""}>${t}</button>`;
-    return (n ? `<table>${dong("Số điểm", n)}${dong(S.kin ? "Chu vi" : "Tổng dài", n > 1 ? `<b>${so(r.dai, 2)} m</b>` : "")}${dong(S.kin ? "Diện tích" : "Diện tích nếu khép", n > 2 ? `<b>${so(r.s, 1)} m²</b>` : "")}</table>`
-      : `<p class="ms-goi">Bấm lần lượt các điểm trong bản vẽ — ứng dụng nối thành đường. Bấm lại điểm đầu để khép vùng.</p>`) +
-      `<div class="ms-nut">${nut("khep", S.kin ? "Mở vùng" : "Khép vùng", n < 3)}${nut("lui", "↶ Bỏ điểm cuối", !n)}${nut("xoa", "Đường mới", !n)}${nut("luu", "Lưu vào Vẽ hình", n < 2)}</div>`;
-  }
-  function veNoi() { $("ms-noi-kq").innerHTML = noiHtml(); vePip(); }
-  function bamNut(ev) {                                     // nút ở khung và ở cửa sổ nổi
-    const b = ev.target.closest("[data-ms]"), a = b && b.dataset.ms; if (!a || a === "chep") return;
-    if (a === "khep") S.kin = !S.kin; else if (a === "lui") { if (S.kin) S.kin = false; else S.duong = S.duong.slice(0, -1); } else if (a === "xoa") { S.duong = []; S.kin = false; }
-    else if (a === "luu") {
-      if (S.duong.some((q) => toaDo(q, lon0()).loi)) { S.h.toast("Đường có điểm ngoài miền VN-2000 nên không lưu được"); return; }
-      const loai = S.kin ? "vung" : "duong", dau = S.kin ? "Vùng MicroStation " : "Đường MicroStation ", co = new Set(VN.hinhVeDs().map((h) => h.ten)); let i = 1; while (co.has(dau + i)) i++;
-      VN.hinhVeThem({ loai, ten: dau + i, pts: S.duong.map(ll) }); S.duong = []; S.kin = false; S.h.toast(`Đã lưu “${dau + i}” vào mục Vẽ hình`);
-    }
-    veDuong();
-  }
-
   // ---------------------------------------------------------------- hiển thị
   const dong = (ten, v) => (v === "" || v == null ? "" : `<tr><th>${ten}</th><td>${v}</td></tr>`);
   function bangHtml() {
@@ -137,6 +160,7 @@
     if (x) h += dong("Chủ sử dụng", e(x.chu)) + dong("Loại đất", e(x.mucDich)) + dong("Diện tích", x.dt ? so(x.dt, 1) + " m²" : "") + dong("Địa chỉ", e(x.diaChi)) + dong("Số GCN", e(x.gcn)) + dong("Nhóm", e(x.nhom)) + dong("Thiếu", e(x.thieu)) +
       dong("Hồ sơ", x.tl ? e([x.tl.thuTuc, x.tl.tienDo].filter(Boolean).join(" · ")) : "") + dong("Chồng lấn", ds.length > 1 ? `⚠ ${ds.length} thửa: ${x.khac.slice(0, 4).map((k) => e(k.ten)).join("; ")}` : "");
     h += dong("X (Bắc)", `<b>${so(t.x, 3)}</b>`) + dong("Y (Đông)", `<b>${so(t.y, 3)}</b>`) + (t.loi ? "" : dong("Kinh tuyến trục", ktt(lon0())) + dong("WGS84", `${t.lat.toFixed(7)}, ${t.lon.toFixed(7)}`));
+    const dt = trung(); if (dt.length) h += dong("Trong bản vẽ", [...new Set(dt.map(chuDt))].join("<br>"));
     return h + "</table>";
   }
   function veKq() { const o = $("ms-kq"); o.hidden = !S.kq; if (S.kq) o.innerHTML = bangHtml() + `<button type="button" class="btn small" data-ms="chep">Sao chép toạ độ</button>`; }
@@ -146,13 +170,13 @@
   function veTt() {
     $("ms-bat").setAttribute("aria-pressed", String(S.bat)); $("ms-than").hidden = !S.bat; const the = $("ms-card"), lop = $("map-ctl"); if (S.bat !== (the.nextElementSibling === lop)) lop[S.bat ? "before" : "after"](the);   // đang bật: đưa lên đầu mục Bản đồ
     const o = $("ms-tt"), ok = S.noi === "co" && !!S.tep;
-    o.textContent = (ok ? "● " : "○ ") + chuTt(); o.classList.toggle("ms-ok", ok); $("ms-tai").hidden = S.noi === "co"; vePip();
+    o.textContent = (ok ? "● " : "○ ") + chuTt(); o.classList.toggle("ms-ok", ok); $("ms-tai").hidden = S.noi === "co"; veBan(); vePip();
   }
   const CSS_PIP = `body{margin:0;padding:10px 12px;font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:#0f1713;color:#e9f3ee}p{margin:0 0 6px}table{width:100%;border-collapse:collapse}th{text-align:left;font-weight:400;color:#93aaa0;width:104px;vertical-align:top;padding:2px 6px 2px 0}td{padding:2px 0;overflow-wrap:anywhere}
-    .ms-thua{font-size:18px;color:#35e39a}.ms-thua small{color:#93aaa0;font-size:13px}.ms-khong{color:#ffd166}.ms-nut{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}button{font:inherit;font-size:13px;background:#1c2b24;color:#e9f3ee;border:1px solid #35594a;border-radius:6px;padding:4px 9px;cursor:pointer}button:disabled{opacity:.45}.noi{border-top:1px solid #2a3b34;margin-top:8px;padding-top:6px}.ms-goi{color:#93aaa0;font-size:12.5px}.tt{font-size:12px;color:#93aaa0;margin-top:8px}`;
+    .ms-thua{font-size:18px;color:#35e39a}.ms-thua small{color:#93aaa0;font-size:13px}.ms-khong{color:#ffd166}small{color:#93aaa0}.tt{font-size:12px;color:#93aaa0;margin-top:8px}`;
   function vePip() {
     const p = S.pip; if (!p || p.closed) return;
-    p.document.body.innerHTML = (S.kq ? bangHtml() : `<p>Bấm chuột vào bản vẽ MicroStation để xem toạ độ và thửa đất.</p>`) + (S.noiDuong ? `<div class="noi">${noiHtml()}</div>` : "") + `<div class="tt">${e(chuTt())}${S.diem && S.diem.luc ? " · bấm lúc " + e(S.diem.luc) : ""}</div>`;
+    p.document.body.innerHTML = (S.kq ? bangHtml() : `<p>Bấm chuột vào bản vẽ MicroStation để xem toạ độ và thửa đất.</p>`) + `<div class="tt">${e(chuTt())}${S.diem && S.diem.luc ? " · bấm lúc " + e(S.diem.luc) : ""}</div>`;
   }
   async function moPip() {
     if (S.pip && !S.pip.closed) { S.pip.close(); return; }
@@ -160,11 +184,11 @@
     try { S.pip = d ? await d.requestWindow({ width: 390, height: 520 }) : root.open("", "vn_ms", "popup,width=380,height=420"); } catch (x) { S.h.toast("Không mở được cửa sổ nổi: " + x.message); return; }
     if (!S.pip) { S.h.toast("Trình duyệt chặn cửa sổ bật lên"); return; }
     if (!d) S.h.toast("Trình duyệt này không giữ được cửa sổ luôn ở trên — dùng Chrome hoặc Edge");
-    const st = S.pip.document.createElement("style"); st.textContent = CSS_PIP; S.pip.document.head.append(st); S.pip.document.title = "Thửa đất — MicroStation"; S.pip.document.body.addEventListener("click", bamNut); vePip();
+    const st = S.pip.document.createElement("style"); st.textContent = CSS_PIP; S.pip.document.head.append(st); S.pip.document.title = "Thửa đất — MicroStation"; vePip();
   }
   function bat(v) {
     S.bat = v; S.h.store.set("msBat", v ? "1" : "0"); if (S.ac) S.ac.abort(); S.noi = "";
-    if (!v) { S.luot++; S.duong = []; S.kin = false; veDuong(); if (S.moc) { S.moc.remove(); S.moc = null; } if (S.pip && !S.pip.closed) S.pip.close(); }
+    if (!v) { S.luot++; S.pb = 0; S.soBan = -1; docBan(); if (S.moc) { S.moc.remove(); S.moc = null; } if (S.pip && !S.pip.closed) S.pip.close(); }
     veTt(); if (v) chay();
   }
   function init(map, h) {
@@ -172,9 +196,9 @@
     if (root.matchMedia("(max-width: 820px)").matches && root.matchMedia("(pointer: coarse)").matches) return;   // điện thoại không có MicroStation
     o.hidden = false; const c = $("ms-lon0"), nho = h.store.get("msLon0", "");
     for (const l of [...new Set(Object.values(VN.LON0_BY_PROVINCE))].sort((a, b) => a - b)) c.add(new Option(ktt(l), String(l))); c.value = nho; if (c.selectedIndex < 0) c.value = "";
-    c.addEventListener("change", () => { h.store.set("msLon0", c.value); if (S.diem) nhan(S.diem); veDuong(); });
-    const nd = $("ms-noiduong"); nd.checked = S.noiDuong = h.store.get("msNoi", "1") !== "0";
-    nd.addEventListener("change", () => { S.noiDuong = nd.checked; h.store.set("msNoi", nd.checked ? "1" : "0"); S.duong = []; S.kin = false; veDuong(); }); $("ms-noi-kq").addEventListener("click", bamNut); veNoi();
+    c.addEventListener("change", () => { h.store.set("msLon0", c.value); docBan(); if (S.diem) nhan(S.diem); });
+    const nd = $("ms-bve"); nd.checked = S.hienBan = h.store.get("msBve", "1") !== "0";
+    nd.addEventListener("change", () => { S.hienBan = nd.checked; h.store.set("msBve", nd.checked ? "1" : "0"); docBan(); }); $("ms-ban").addEventListener("click", bamBan);
     $("ms-bat").addEventListener("click", () => bat(!S.bat)); $("ms-noi").addEventListener("click", moPip);
     $("ms-kq").addEventListener("click", (ev) => {
       if (!ev.target.closest("[data-ms=chep]")) return; const t = S.kq.t;
@@ -183,7 +207,7 @@
     const goi = new URLSearchParams(location.search).has("microstation"); if (goi && VN.moMuc) VN.moMuc("bando");
     if (goi || h.store.get("msBat", "0") === "1") bat(true); else veTt();
   }
-  Object.assign(VN, { msLinkInit: init, msDoc: doc, msToaDo: toaDo, msThemDinh: themDinh, msDoDuong: doDuong,
+  Object.assign(VN, { msLinkInit: init, msDoc: doc, msToaDo: toaDo, msDoiTuong: doiTuong,
     // toạ độ chỗ bấm khi thửa đang mở là do MicroStation (bangdieuhanh.js) → null nếu mở bằng cách khác
     msDiemBam: (p) => { const t = S.bat && S.kq && S.kq.t; return t && !t.loi && p && p[0] === t.lon && p[1] === t.lat ? { x: t.x, y: t.y, lat: t.lat, lon: t.lon, ktt: "KTT " + ktt(lon0()) } : null; }, _ms: { S, nhan } });
 })(typeof window !== "undefined" ? window : globalThis);
