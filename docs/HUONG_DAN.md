@@ -231,7 +231,8 @@ Bảng **Kết quả** có đủ hai hệ cho mỗi điểm: Tên, X, Y, Vĩ đ�
   tham khảo, không thay đo đạc địa chính**.
 - **📷 Chụp ảnh có toạ độ** (nút máy ảnh dưới nút định vị, hoặc nút *Chụp ảnh* trong ô *Vị trí của tôi*): trên
   điện thoại mở camera; trên máy tính chọn ảnh có sẵn. Ảnh được in thêm **toạ độ WGS84 (±m), toạ độ VN-2000** theo
-  kinh tuyến trục đang chọn, **tỉnh / thành phố**, **ngày giờ** và **ghi chú** (gõ trong hộp thoại, vd "Thửa 125, tờ 45").
+  kinh tuyến trục đang chọn, **tỉnh / thành phố**, **ngày giờ** và **ghi chú** (gõ trong hộp thoại, vd "Thửa 125, tờ 45"; ô một dòng,
+  gõ nhiều thì tự cao thêm). Nút **Lưu ảnh** luôn hiện ở đáy hộp.
   Vị trí lấy từ **GPS ghi trong ảnh** nếu có, nếu không thì **vị trí thiết bị lúc chụp**; ảnh cũ không có GPS thì không
   gán vị trí hiện tại. **Lưu ảnh** (JPEG kèm toạ độ GPS trong EXIF — Google Photos, Google Earth, QGIS đọc được) hoặc
   **Chia sẻ…** (điện thoại: gửi thẳng qua Zalo…). Ảnh đã lưu hiện biểu tượng 📷 trên bản đồ, bấm để xem. Ảnh chỉ xử lý
