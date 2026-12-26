@@ -46,7 +46,7 @@
 <script src="js/bocuc.js?v=2026.12.26h"></script>
 <script src="js/noidiem.js?v=2026.12.24h"></script>
 <script src="js/gopdiem.js?v=2026.12.21a"></script>
-<script src="js/maydiem.js?v=2026.12.26j"></script>
+<script src="js/maydiem.js?v=2026.12.26k"></script>
 </head>
 <body>
 <div id="summary">Đang chạy…</div>
@@ -1665,6 +1665,9 @@ test("Đám mây điểm 3D: bảng khúc LAZ (so với lazrs), hệ toạ độ
   eq([[g.I[0], g.I[4], g.I[8]].sort((x, y) => x - y), g.bb], [[0, 1000, 2000], [0, -10, 7, 2000, 0, 7]], "toạ độ giữ nguyên số nguyên");
   const B = new Uint8Array(g.I.buffer); eq([B[12], B[15]], [200, 2], "màu, lớp");
   const d = VN.mdTinhDo([[0, 0, 0], [30, 40, 12], [30, 0, 12]]); near(d.ng, 90, 1e-9, "ngang"); near(d.dh, 12, 1e-9, "chênh cao"); near(d.S, 600, 1e-9, "diện tích");
+  // góc nhìn đám mây điểm ⇄ bản đồ: đổi đi đổi về không lệch
+  const b0 = VN.mdGocBanDo({ lat: 16.6, cao: 900, kc: 250, pitch: 0.7, yaw: 2.1 }), m0 = VN.mdGocMay({ lat: 16.6, cao: 900, ...b0 });
+  near(m0.kc, 250, 1e-6, "khoảng cách nhìn"); near(m0.pitch, 0.7, 1e-9, "độ nghiêng"); near(m0.yaw, 2.1, 1e-9, "hướng"); near(b0.pitch, 49.893, 1e-3, "nghiêng bản đồ");
 });
 
 test("Gộp điểm đo: đọc mọi kiểu file .dat / .txt, bỏ điểm trùng toạ độ", () => {

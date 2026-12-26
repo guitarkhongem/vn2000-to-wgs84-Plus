@@ -397,6 +397,13 @@ Mục **Lớp từ file** trong bảng điều khiển: bấm **Thêm file KML, 
 - **Chuột:** trái xoay, phải (hoặc Shift + trái) dời, con lăn phóng vào chỗ con trỏ, bấm đúp để tới chỗ đó. **Điện thoại:** 1 ngón xoay, 2 ngón dời / phóng.
 - **Toạ độ điểm:** bấm một điểm để đọc X, Y, H **đúng số trong file** và WGS84; sao chép, lưu thành mốc, xem trên bản đồ. **Đo:** bấm lần lượt các điểm →
   khoảng cách ngang, nghiêng, chênh cao, độ dốc; từ 3 điểm có diện tích mặt bằng.
+- **Lớp Vẽ hình:** các vùng, đường ở mục *Vẽ hình* hiện ngay trên mặt đám mây điểm, đúng màu, độ dày và tên; đoạn bị che khuất vẽ mờ. Ẩn / hiện ở
+  *Hiển thị → Lớp Vẽ hình*. Chỉ hiện đường viền, không tô nền. Độ cao của hình lấy theo mặt trên của đám mây điểm (ngọn cây, mái nhà), chỉ để tham chiếu.
+- **Vẽ vùng / Vẽ đường** ngay trong khung 3D: bấm từng đỉnh lên đám mây điểm, đặt tên, **Lưu vào Vẽ hình** — hình có ngay trên bản đồ và xuất KML, DXF, DGN như
+  hình vẽ khác (lưu mặt bằng, không lưu độ cao đỉnh).
+- **Bản đồ vệ tinh 3D** (nút trên cùng): chuyển sang bản đồ vệ tinh 3D đúng chỗ, đúng hướng và độ nghiêng đang nhìn. Trên bản đồ bấm **☁** ở cột nút bên phải để
+  về lại đám mây điểm, cũng giữ góc nhìn. Bản đồ nghiêng tối đa 85°, không nhìn từ dưới lên được. Địa hình 3D trên bản đồ là dữ liệu thế giới, thô hơn đám mây điểm
+  nhiều; muốn thấy đúng mỏ / công trình thì mở thêm DEM và ảnh trực giao.
 - **Hiển thị:** màu thật / theo độ cao / theo lớp phân loại, cỡ điểm, **số điểm vẽ** (máy yếu thì giảm, máy có card màn hình rời có thể tăng), làm nổi khối, nền vệ
   tinh, khung hộp. **Lưu ảnh:** chụp khung nhìn ra PNG.
 - Nền vệ tinh là mặt phẳng đặt ở cao độ thấp nhất của đám mây điểm, chỉ để định hướng. File chỉ đọc trên máy, không tải lên mạng.

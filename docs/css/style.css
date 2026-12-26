@@ -1703,3 +1703,8 @@ html.md3-mo .toast { z-index: 1600; }
 }
 @media (max-width: 480px) { .md3-tren { flex-wrap: wrap; justify-content: flex-end; } .md3-ten { flex: 1 0 calc(100% - 60px); order: -2; box-sizing: border-box; } .md3 .md3-dong { order: -1; } .md3-caidat { top: 112px; } .md3-kq { top: 122px; } }
 #lf-add { white-space: normal; height: auto; }
+.md3 button.md3-chinh { background: var(--m-nhan); border-color: var(--m-nhan); color: #06281a; font-weight: 600; }
+.md3 button:disabled { opacity: .5; cursor: default; }
+.md3-tenve { display: flex; gap: 8px; align-items: center; margin-top: 8px; color: var(--m-mo); }
+.md3-tenve input { flex: 1; min-width: 0; box-sizing: border-box; background: #20282b; color: var(--m-chu); border: 1px solid var(--m-vien); border-radius: 6px; padding: 6px 8px; font: inherit; }
+.md3-ctl .md3-ctl-nut { font: 800 17px/1 system-ui, sans-serif; color: #333; }

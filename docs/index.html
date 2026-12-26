@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.26j">
+<link rel="stylesheet" href="css/style.css?v=2026.12.26k">
 <script src="js/giaodien.js?v=2026.12.26e"></script>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
@@ -33,7 +33,7 @@
 <script src="js/bangdieuhanh.js?v=2026.12.26h"></script>
 <script src="js/bocuc.js?v=2026.12.26h"></script>
 <script src="js/anhbay.js?v=2026.12.16q"></script>
-<script src="js/maydiem.js?v=2026.12.26j"></script>
+<script src="js/maydiem.js?v=2026.12.26k"></script>
 <script src="js/goianh.js?v=2026.12.12b"></script>
 <script src="js/thuadat-config.js?v=2026.12.12b"></script>
 <script src="js/thuadat.js?v=2026.12.26h"></script>
@@ -1140,6 +1140,7 @@
       <canvas id="md3-cv" class="md3-cv"></canvas><canvas id="md3-2d" class="md3-2d"></canvas>
       <div class="md3-tren">
         <div class="md3-ten"><b id="md3-ten"></b><small id="md3-he"></small></div>
+        <button type="button" data-md3="bando3d" title="Chuyển sang bản đồ vệ tinh 3D, giữ chỗ và hướng đang nhìn">Bản đồ vệ tinh 3D</button>
         <button type="button" data-md3="cd" aria-pressed="false" title="Màu, cỡ điểm, số điểm vẽ, nền">Hiển thị</button>
         <button type="button" data-md3="anh" title="Lưu khung nhìn thành ảnh PNG">Lưu ảnh</button>
         <button type="button" data-md3="dong" class="md3-dong" title="Đóng (Esc)" aria-label="Đóng">✕</button>
@@ -1150,13 +1151,14 @@
         <label>Số điểm vẽ <b id="md3-ns-so"></b><input id="md3-ns" type="range" min="0.5" max="20" step="0.5"></label>
         <label>Làm nổi khối<input id="md3-edl" type="range" min="0" max="2" step="0.1"></label>
         <label class="md3-o"><input id="md3-nen" type="checkbox"> Nền vệ tinh (Esri World Imagery)</label>
+        <label class="md3-o"><input id="md3-hv" type="checkbox"> Lớp Vẽ hình</label>
         <label class="md3-o"><input id="md3-khung" type="checkbox"> Khung hộp phạm vi</label>
       </div>
       <div id="md3-kq" class="md3-kq" hidden></div>
       <div id="md3-cg" class="md3-cg" hidden></div>
       <div id="md3-bac" class="md3-bac" aria-hidden="true"><i></i>B</div>
       <div class="md3-duoi">
-        <div class="md3-nut" role="group" aria-label="Công cụ"><button type="button" data-che="xem" aria-pressed="true">Xoay, dời</button><button type="button" data-che="toado" aria-pressed="false">Toạ độ điểm</button><button type="button" data-che="do" aria-pressed="false">Đo</button></div>
+        <div class="md3-nut" role="group" aria-label="Công cụ"><button type="button" data-che="xem" aria-pressed="true">Xoay, dời</button><button type="button" data-che="toado" aria-pressed="false">Toạ độ điểm</button><button type="button" data-che="do" aria-pressed="false">Đo</button><button type="button" data-che="vung" aria-pressed="false">Vẽ vùng</button><button type="button" data-che="duong" aria-pressed="false">Vẽ đường</button></div>
         <div class="md3-nut" role="group" aria-label="Hướng nhìn"><button type="button" data-nhin="tron">Toàn cảnh</button><button type="button" data-nhin="tren">Từ trên</button><button type="button" data-nhin="nghieng">Nghiêng</button><button type="button" data-nhin="nam">Từ Nam</button><button type="button" data-nhin="dong">Từ Đông</button><button type="button" data-nhin="bac">Từ Bắc</button><button type="button" data-nhin="tay">Từ Tây</button></div>
         <div class="md3-tt"><span id="md3-goi"></span><span id="md3-tt" role="status"></span></div>
       </div>
