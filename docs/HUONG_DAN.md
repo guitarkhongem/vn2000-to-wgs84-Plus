@@ -278,6 +278,8 @@ Bấm chuột vào bản vẽ trong MicroStation → ứng dụng hiện ngay **
 2. Mở bản vẽ, rồi bật **Liên kết MicroStation** trong ứng dụng. Chrome hỏi quyền truy cập thiết bị / ứng dụng trên mạng cục bộ thì chọn **Cho phép**. Dòng chữ xanh *Đã nối: tên bản vẽ* là được.
 3. Bấm chuột trái vào bản vẽ. Bắt dính (snap) điểm nào thì lấy đúng toạ độ điểm đó. Lệnh nào không nhận điểm (xem, thu phóng…) thì toạ độ giữ nguyên.
 
+- **Nối các điểm bấm thành đường:** bấm (hoặc vẽ bằng lệnh của MicroStation) qua các điểm nào thì ứng dụng nối các điểm đó theo thứ tự, ghi chiều dài từng cạnh, tổng dài. Bấm lại điểm đầu hoặc nút **Khép vùng** để thành vùng, có diện tích. **↶ Bỏ điểm cuối**, **Đường mới**, **Lưu vào Vẽ hình** (xuất KML, DXF, DGN). Chiều dài, diện tích tính trên toạ độ VN-2000 của bản vẽ. Chỉ muốn tra thửa thì bỏ tích ô này.
+- Dải thông tin thửa ghi **Điểm vừa bấm** (đúng chỗ bấm) và khoảng cách tới tâm thửa; bấm thửa trên bản đồ thì vẫn ghi tâm thửa.
 - **⧉ Cửa sổ nổi** (Chrome, Edge): cửa sổ nhỏ luôn nằm trên MicroStation, khỏi chuyển qua lại.
 - **Kinh tuyến trục bản vẽ:** mặc định theo ứng dụng; bản vẽ dùng kinh tuyến khác thì chọn ở đây. Chọn sai là lệch thửa.
 - Thửa lấy từ **hình thửa đã nạp trên máy** (Bản đồ → Thửa đất → 📂); chưa nạp thì chỉ có toạ độ. Bản vẽ toạ độ giả định: chỉ hiện toạ độ, không tra được thửa.

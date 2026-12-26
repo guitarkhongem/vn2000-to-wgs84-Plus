@@ -32,7 +32,7 @@
 <script src="js/bangtinh.js?v=2026.12.24b"></script>
 <script src="js/hinhthua.js?v=2026.12.27a"></script>
 <script src="js/trolyhoso.js?v=2026.12.12b"></script>
-<script src="js/microstation.js?v=2026.12.27a"></script>
+<script src="js/microstation.js?v=2026.12.27b"></script>
 <script src="js/mocdo.js?v=2026.12.12b"></script>
 <script src="js/lotrinh.js?v=2026.12.12b"></script>
 <script src="js/mymaps.js?v=2026.12.24a"></script>
@@ -43,7 +43,7 @@
 <script src="js/tracdia.js?v=2026.12.17f"></script>
 <script src="js/kinhlup.js?v=2026.12.24i"></script>
 <script src="js/vong.js?v=2026.12.26e"></script>
-<script src="js/bangdieuhanh.js?v=2026.12.26h"></script>
+<script src="js/bangdieuhanh.js?v=2026.12.27b"></script>
 <script src="js/bocuc.js?v=2026.12.26h"></script>
 <script src="js/noidiem.js?v=2026.12.24h"></script>
 <script src="js/gopdiem.js?v=2026.12.21a"></script>
@@ -1709,12 +1709,18 @@ test("Gộp điểm đo: đọc mọi kiểu file .dat / .txt, bỏ điểm trù
 
 test("Liên kết MicroStation: đọc trả lời của chương trình trung gian, đổi toạ độ", () => {
   const j = { loai: "lk_microstation", pb: 1, n: 2, tep: "a.dgn", loi: "", diem: { dong: 550650, bac: 1838150, luc: "23:16:06" } };
-  eq(VN.msDoc(j), { n: 2, tep: "a.dgn", loi: "", diem: { dong: 550650, bac: 1838150, luc: "23:16:06" } }, "đủ");
-  eq(VN.msDoc({ ...j, n: 0, tep: null, diem: null }), { n: 0, tep: null, loi: "", diem: null }, "chưa bấm");
+  eq(VN.msDoc(j), { n: 2, tep: "a.dgn", loi: "", diem: { dong: 550650, bac: 1838150, luc: "23:16:06" }, ds: null }, "bản 1");
+  eq(VN.msDoc({ ...j, ds: [{ n: 1, dong: 1, bac: 2, luc: "a" }, { n: 2 }] }).ds, [{ dong: 1, bac: 2, luc: "a" }], "bản 2: danh sách điểm");
+  eq(VN.msDoc({ ...j, n: 0, tep: null, diem: null }), { n: 0, tep: null, loi: "", diem: null, ds: null }, "chưa bấm");
   eq([VN.msDoc({ n: 1 }), VN.msDoc(null)], [null, null], "sai dạng");
   const t = VN.msToaDo(j.diem, 106.25), w = VN.vn2000ToWgs84(1838150, 550650, 0, 106.25);
   eq([t.x, t.y, t.lat, t.lon], [1838150, 550650, w[0], w[1]], "X = Bắc, Y = Đông, thuật toán của ứng dụng");
   eq(!!VN.msToaDo({ dong: 100, bac: 200 }, 106.25).loi, true, "toạ độ giả định");
+  let s = { duong: [], kin: false }; const B = (e, n) => { s = VN.msThemDinh(s, { dong: 550000 + e, bac: 1838000 + n }); };
+  B(0, 0); B(0, 0); B(30, 0); B(30, 40); eq([s.duong.length, s.kin], [3, false], "bấm trùng điểm vừa rồi thì bỏ");
+  near(VN.msDoDuong(s.duong, false).dai, 70, 1e-9, "tổng dài"); B(0.02, 0.01); eq([s.duong.length, s.kin], [3, true], "bấm lại điểm đầu → khép vùng");
+  const r = VN.msDoDuong(s.duong, true); near(r.dai, 120, 1e-9, "chu vi"); near(r.s, 600, 1e-6, "diện tích"); eq(r.canh.length, 3, "số cạnh");
+  B(5, 5); eq([s.duong.length, s.kin], [1, false], "sau khi khép → đường mới");
 });
 
 Promise.all(choTest).then(() => {

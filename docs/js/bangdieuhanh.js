@@ -51,13 +51,14 @@
   }
   const td = (d) => [["X", f(d.x[0], 2)], ["Y", f(d.x[1], 2)], ["Vĩ độ", d.lat.toFixed(6)], ["Kinh độ", d.lon.toFixed(6)]];
   // thửa trong hình thửa (dữ liệu: hinhthua.js tomTat)
-  function noiThua(d) {
+  function noiThua(d, bam) {                                 // bam: thửa mở từ MicroStation → ghi đúng toạ độ chỗ bấm, không phải tâm thửa
     const gcn = dong([["Số phát hành", d.gcn], ["Số vào sổ", d.vaoSo], ["Ngày vào sổ", d.ngayVaoSo], ["Đăng ký", d.dangKy], ["Tờ / thửa", d.toGcn || d.thuaGcn ? `${d.toGcn || "?"} / ${d.thuaGcn || "?"}` : ""], ["Diện tích", d.dtGcn && isFinite(d.dtGcn) ? f(Number(d.dtGcn), 1) + " m²" : d.dtGcn], ["Mục đích", d.mucDichGcn], ["Nguồn gốc", d.nguonGoc]]);
     return the("Thửa đất", "VBDLIS", (d.dt ? lon(d.dt, 1) : "") + dong([["Nhóm", d.nhom ? d.nhom.gt : "", "bdh-hep"], ["Xã", d.xa.replace(/^xã /, ""), "bdh-hep"], ["Loại đất", d.mucDich], ["Chu vi", f(d.chuVi, 1) + " m"], ["Quy hoạch", d.qh.replace(/ — QHSDĐ.*$/, "")]]), "bdh-the-dt") +
       the("Chủ sử dụng", d.loaiChu, (d.chu ? `<p class="bdh-chu">${e(d.chu)}</p>` : trong("Chưa có tên chủ trong dữ liệu đã nạp.")) +
         dong([["Địa chỉ", d.diaChi], ["Hồ sơ", d.tl ? [`${d.tl.n} hồ sơ`, d.tl.sbn, d.tl.tienDo].filter(Boolean).join(" · ") : ""], ["Còn thiếu", d.thieu, "bdh-thieu"]])) +
       the("Giấy chứng nhận", "", gcn || trong(d.coN1 ? "Thửa này không có trong Excel nhóm 1." : "Chưa nhập Excel nhóm 1."), "bdh-the-gcn") +
-      theGia(d.lat, d.lon) + the("Tâm thửa", d.kt ? `KTT ${String(d.kt).replace(".", ",")}°` : "", dong(td(d)), "bdh-the-td");
+      theGia(d.lat, d.lon) + (bam ? the("Điểm vừa bấm", bam.ktt, dong(td({ x: [bam.x, bam.y], lat: bam.lat, lon: bam.lon })) + `<p class="muted">Tâm thửa cách chỗ bấm ${f(VN.geodesicDistance(d.lat, d.lon, bam.lat, bam.lon), 0)} m</p>`, "bdh-the-td") : "") +
+      (bam ? "" : the("Tâm thửa", d.kt ? `KTT ${String(d.kt).replace(".", ",")}°` : "", dong(td(d)), "bdh-the-td"));
   }
   // thửa vừa chuyển đổi (vùng xanh nối các điểm của bảng Kết quả)
   function noiKq() {
@@ -76,7 +77,7 @@
       : `<b>Thửa vừa chuyển đổi</b><span class="bdh-xa">${k.rows.length} điểm, nối theo khung Kết quả</span>`;
     $("bdh-lam").innerHTML = (d ? `<button type="button" data-bdh="du" title="Mở mọi thông tin của thửa ở bảng bên cạnh">Đầy đủ</button><a href="${e(d.link)}" target="_blank" rel="noopener" title="Mở Google Maps chỉ đường tới tâm thửa">Chỉ đường</a><button type="button" data-bdh="chia" title="Gửi vị trí thửa (Zalo, tin nhắn…)">Chia sẻ</button>`
       : `<button type="button" data-bdh="kq">Bảng kết quả</button>`) + `<button type="button" data-bdh="dong" class="bdh-x" title="Đóng thông tin thửa" aria-label="Đóng thông tin thửa">✕</button>`;
-    $("bdh-ds").innerHTML = d ? noiThua(d) : noiKq();
+    $("bdh-ds").innerHTML = d ? noiThua(d, VN.msDiemBam && VN.msDiemBam(t.ll)) : noiKq();
   }
   // mở / đóng dải làm phần bản đồ cao thấp đi → giữ chỗ đang bấm đứng yên trên màn hình, chỉ dời khi bị dải che
   function xep(ll) {

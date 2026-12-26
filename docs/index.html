@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.27a">
+<link rel="stylesheet" href="css/style.css?v=2026.12.27b">
 <script src="js/giaodien.js?v=2026.12.26e"></script>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
@@ -30,7 +30,7 @@
 <script src="js/strava.js?v=2026.12.12b"></script>
 <script src="js/khungtrai.js?v=2026.12.26h"></script>
 <script src="js/vong.js?v=2026.12.26e"></script>
-<script src="js/bangdieuhanh.js?v=2026.12.26h"></script>
+<script src="js/bangdieuhanh.js?v=2026.12.27b"></script>
 <script src="js/bocuc.js?v=2026.12.26h"></script>
 <script src="js/anhbay.js?v=2026.12.16q"></script>
 <script src="js/maydiem.js?v=2026.12.26l"></script>
@@ -40,7 +40,7 @@
 <script src="js/bangtinh.js?v=2026.12.24b"></script>
 <script src="js/hinhthua.js?v=2026.12.27a"></script>
 <script src="js/trolyhoso.js?v=2026.12.12b"></script>
-<script src="js/microstation.js?v=2026.12.27a"></script>
+<script src="js/microstation.js?v=2026.12.27b"></script>
 <script src="js/chupanh.js?v=2026.12.12b"></script>
 <script src="js/ocrtoado.js?v=2026.12.16a"></script>
 <script src="js/thongke-config.js?v=2026.12.12b"></script>
@@ -235,6 +235,8 @@
         <p id="ms-tai" class="small"><a href="tai/LienKetMicroStation.cmd" download>⬇ Tải chương trình liên kết</a> (Windows) — để ở máy có MicroStation, bấm đúp để chạy, để cửa sổ nhỏ của nó mở khi làm việc.</p>
         <div class="ms-hang"><label class="small">Kinh tuyến trục bản vẽ <select id="ms-lon0"><option value="">Theo ứng dụng</option></select></label>
           <button type="button" id="ms-noi" class="btn small" title="Cửa sổ nhỏ luôn nằm trên MicroStation, hiện toạ độ và thông tin thửa">⧉ Cửa sổ nổi</button></div>
+        <label class="small ms-noid"><input type="checkbox" id="ms-noiduong" checked> Nối các điểm bấm thành đường trên bản đồ</label>
+        <div id="ms-noi-kq" class="ms-kq"></div>
         <div id="ms-kq" class="ms-kq" aria-live="polite" hidden></div>
       </div>
     </section>

@@ -42,7 +42,7 @@ namespace LK {
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
     const int CONG = 8792; const string TRANG = "https://guitarkhongem.github.io", UNG_DUNG = TRANG + "/vn2000-to-wgs84-Plus/?microstation";
-    static readonly object khoa = new object(); static int n = 0; static string tep = null, loi = "", goc = ""; static double dong, bac; static string luc = ""; static DateTime webLuc = DateTime.MinValue; static bool het = false;
+    static readonly object khoa = new object(); static int n = 0; static string tep = null, loi = "", goc = ""; static double dong, bac; static string luc = ""; static DateTime webLuc = DateTime.MinValue; static bool het = false; static List<string> hang = new List<string>();   // các điểm đã bấm (tối đa 500) để ứng dụng nối đường không sót điểm nào
     static string So(double v) { return v.ToString("0.0###", CultureInfo.InvariantCulture); }
     static string Js(string s) { if (s == null) return "null"; StringBuilder b = new StringBuilder("\""); foreach (char c in s) { if (c == '"' || c == '\\') b.Append('\\').Append(c); else if (c < 32) b.Append(' '); else b.Append(c); } return b.Append('"').ToString(); }
 
@@ -63,7 +63,7 @@ namespace LK {
             object m = Com.Lay(ms, "ActiveModelReference"); upm = Convert.ToDouble(Com.Lay(m, "UORsPerMasterUnit"), CultureInfo.InvariantCulture);
             try { go = Com.Diem3(m, "GlobalOrigin"); goc = ""; } catch (Exception e) { go = new double[3]; goc = "Không đọc được gốc toạ độ của bản vẽ (" + e.Message + ")"; }
             double dx = (double.Parse(x, CultureInfo.InvariantCulture) - go[0]) / upm, dy = (double.Parse(y, CultureInfo.InvariantCulture) - go[1]) / upm;
-            cu = xy; lock (khoa) { tep = f; loi = goc; dong = dx; bac = dy; luc = DateTime.Now.ToString("HH:mm:ss"); n++; Monitor.PulseAll(khoa); }
+            cu = xy; lock (khoa) { tep = f; loi = goc; dong = dx; bac = dy; luc = DateTime.Now.ToString("HH:mm:ss"); n++; hang.Add("{\"n\":" + n + ",\"dong\":" + So(dx) + ",\"bac\":" + So(dy) + ",\"luc\":" + Js(luc) + "}"); if (hang.Count > 500) hang.RemoveAt(0); Monitor.PulseAll(khoa); }
           }
           hong = 0;
         } catch (Exception e) {                               // MicroStation đang bận (hộp thoại, lệnh dài) → thử lại; đóng hẳn → chờ mở lại
@@ -96,7 +96,8 @@ namespace LK {
             webLuc = DateTime.Now; string t0 = tep; DateTime hen = DateTime.Now.AddSeconds(20);
             while (!het && sau == n && tep == t0) { TimeSpan con = hen - DateTime.Now; if (con <= TimeSpan.Zero || !Monitor.Wait(khoa, con)) break; }
             webLuc = DateTime.Now;
-            than = "{\"loai\":\"lk_microstation\",\"pb\":1,\"n\":" + n + ",\"tep\":" + Js(tep) + ",\"loi\":" + Js(loi) + ",\"diem\":" + (n == 0 ? "null" : "{\"dong\":" + So(dong) + ",\"bac\":" + So(bac) + ",\"luc\":" + Js(luc) + "}") + "}";
+            int moi = Math.Min(hang.Count, sau < 0 || sau > n ? 0 : n - sau);
+            than = "{\"loai\":\"lk_microstation\",\"pb\":2,\"n\":" + n + ",\"tep\":" + Js(tep) + ",\"loi\":" + Js(loi) + ",\"ds\":[" + string.Join(",", hang.GetRange(hang.Count - moi, moi).ToArray()) + "],\"diem\":" + (n == 0 ? "null" : "{\"dong\":" + So(dong) + ",\"bac\":" + So(bac) + ",\"luc\":" + Js(luc) + "}") + "}";
           }
         } else ma = "404 Not Found";
         byte[] t = Encoding.UTF8.GetBytes(than);
