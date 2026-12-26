@@ -322,7 +322,7 @@
     center: [106.68, 16.63],    // Khe Sanh, Hướng Hóa
     zoom: 11,
     minZoom: 3,
-    attributionControl: { compact: true },
+    attributionControl: false,   // không vẽ khung chữ nguồn trên bản đồ; nguồn ghi ở mục Nguồn dữ liệu bản đồ cuối bảng
     locale: {
       "GeolocateControl.FindMyLocation": "Định vị vị trí của tôi",
       "GeolocateControl.LocationNotAvailable": "Không lấy được vị trí",

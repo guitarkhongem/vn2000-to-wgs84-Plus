@@ -264,18 +264,6 @@
     el.hidden = false;
     el.textContent = `⛰ H = ${soVn(r.h, r.tho ? 0 : 2)} m${lngLat ? "" : " (tâm bản đồ)"} · ${r.nguon}`;
     el.title = `Độ cao ${lngLat ? "dưới con trỏ" : "ở tâm bản đồ"} theo ${r.nguon}${r.tho ? " (đã dịch cho khớp DEM)" : " — giá trị trong file DEM (hệ độ cao của file)"}`;
-    tranhChuNguon();
-  }
-  // dòng nguồn dữ liệu (góc dưới phải) dài tràn sang trái đè lên chữ độ cao → đẩy chữ lên (chữ ngày chụp ảnh Esri đã tự đẩy thì thôi)
-  function tranhChuNguon() {
-    const n = S.doc; if (!n || n.hidden) return;
-    n.style.marginBottom = "";
-    const wb = S.map.getContainer().querySelector(".wb-nhan");
-    if (wb && !wb.hidden) return;
-    const a = S.map.getContainer().querySelector(".maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib");
-    if (!a) return;
-    const ra = a.getBoundingClientRect(), rn = n.getBoundingClientRect(), goc = parseFloat(root.getComputedStyle(n).marginBottom) || 0;
-    if (ra.width && ra.left < rn.right && ra.top < rn.bottom) n.style.marginBottom = `${Math.ceil(goc + rn.bottom - ra.top + 4)}px`;
   }
 
   // ---------------------------------------------------------------- đăng ký DEM (anhbay.js gọi)
@@ -299,8 +287,6 @@
     S.nen = !st || st.get("dh3dNen", "1") !== "0";
     map.addControl(new Nut3d(), "top-right");
     map.addControl(new ChuDoCao(), "bottom-left");
-    const at = map.getContainer().querySelector(".maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib");
-    if (at && root.ResizeObserver) new root.ResizeObserver(() => tranhChuNguon()).observe(at);
     if ($("dh-bat")) $("dh-bat").addEventListener("click", () => bat3d(!S.bat, true));
     if ($("dh-phong")) { $("dh-phong").value = String(S.phong); $("dh-phong").addEventListener("input", (e) => datPhong(e.target.value)); }
     datPhong(S.phong);

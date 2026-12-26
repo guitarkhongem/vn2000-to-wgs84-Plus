@@ -226,17 +226,6 @@
     if (S.nhan.hidden) return;
     S.nhan.querySelector(".wb-nhan-chu").textContent = `📅 Ảnh Esri chụp ${m.chup}${m.hang ? " · " + m.hang : ""}${S.ban ? ` · bản ${ngayVn(d.ngay)}` : ""}`;
     S.nhan.title = `${metaChu(m)}\nNguồn: Esri World Imagery${S.ban ? " Wayback, bản " + ngayVn(d.ngay) + " (" + d.ma + ")" : ""} — ${CREDIT}. Bấm để chọn phiên bản ảnh khác.`;
-    tranhChuNguon();
-  }
-  // dòng nguồn dữ liệu (góc dưới phải) dài thì tràn sang trái, đè lên chữ ngày chụp → đẩy chữ lên trên dòng đó
-  function tranhChuNguon() {
-    const n = S.nhan; if (!n || n.hidden) return;
-    n.style.marginBottom = "";
-    const a = S.map.getContainer().querySelector(".maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib");
-    if (!a) return;
-    const ra = a.getBoundingClientRect(), rn = n.getBoundingClientRect();
-    const goc = parseFloat(root.getComputedStyle(n).marginBottom) || 0;          // lề sẵn của ô điều khiển MapLibre
-    if (ra.width && ra.left < rn.right && ra.top < rn.bottom) n.style.marginBottom = `${Math.ceil(goc + rn.bottom - ra.top + 4)}px`;
   }
   class NhanWb {
     onAdd() {
@@ -321,9 +310,6 @@
     if ($("wb-sau")) $("wb-sau").addEventListener("click", () => buoc(1));
     if ($("wb-quet")) $("wb-quet").addEventListener("click", () => quet(true));
     map.on("moveend", henCapNhat);
-    map.on("resize", tranhChuNguon);
-    const a = map.getContainer().querySelector(".maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib");
-    if (a && root.ResizeObserver) new root.ResizeObserver(() => tranhChuNguon()).observe(a);
   }
 
   Object.assign(VN, { waybackInit: init, waybackBat: bat,

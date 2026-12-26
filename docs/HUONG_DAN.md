@@ -930,7 +930,7 @@ của ngành và đơn vị.
 | Giá đất | **Nghị quyết 41/2026/NQ-HĐND** ngày 09/12/2026 của HĐND tỉnh Quảng Trị, hiệu lực 01/01/2027 (Phụ lục I đất ở; II TMDV, SXKD phi nông nghiệp; III khu kinh tế, cửa khẩu, cảng hàng không, cao tốc; IV KCN, CCN; V minh hoạ), sửa đổi **Nghị quyết 12/2025/NQ-HĐND** ngày 11/12/2025; giá đất nông nghiệp, khoáng sản và giá so sánh theo NQ 12/2025. Số liệu dạng bảng do chủ ứng dụng cung cấp, đã đối chiếu bản quét các phụ lục của cả hai nghị quyết | Hình đoạn đường dò theo mạng đường © **OpenStreetMap contributors** (ODbL), dữ liệu tải qua **Overpass API** (maps.mail.ru); một phần bằng **OSRM** (routing.openstreetmap.de, FOSSGIS). Vùng Hướng Hóa chia đoạn theo hình thửa **VBDLIS** (chỉ dùng để tìm đầu đoạn, không đưa hình thửa hay tên chủ lên ứng dụng). Mục 9 |
 | Tham số chuyển đổi VN-2000 ⇄ WGS84 (7 tham số) | **Quyết định số 05/2007/QĐ-BTNMT** ngày 27/02/2007 của Bộ Tài nguyên và Môi trường *về sử dụng hệ thống tham số tính chuyển giữa Hệ tọa độ quốc tế WGS-84 và Hệ tọa độ quốc gia VN-2000* | Dịch gốc −191,90441429 m; −39,30318279 m; −111,45032835 m · góc xoay −0,00928836″; 0,01975479″; −0,00427372″ · tỉ lệ k = 1,000000252906278 (cũng là bộ EPSG:6960, Coordinate Frame) |
 | Nhận dạng chữ (OCR) | **Tesseract.js 7.0.0** (Apache-2.0) và dữ liệu tiếng Anh *eng* của Tesseract, tải từ jsDelivr khi dùng | Mục 4 |
-| Ảnh bay / ảnh trực giao, DEM | **File của chính người dùng** (mục *Lớp từ file*) — chỉ đọc trên máy, không tải lên mạng; bộ đọc TIFF / GeoTIFF do ứng dụng tự viết (không thư viện ngoài) | Tên file ghi ở góc bản đồ khi bật. Mục 10 |
+| Ảnh bay / ảnh trực giao, DEM | **File của chính người dùng** (mục *Lớp từ file*) — chỉ đọc trên máy, không tải lên mạng; bộ đọc TIFF / GeoTIFF do ứng dụng tự viết (không thư viện ngoài) | Tên file ghi trong danh sách lớp. Mục 10 |
 | Định dạng gói ảnh .pmtiles | **Đặc tả PMTiles phiên bản 3** của Protomaps — github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md (mã ô theo đường Hilbert, thư mục ô, giá trị thử); bộ ghi / đọc do ứng dụng tự viết theo đặc tả | Ảnh trong gói là ảnh của người dùng, vẽ bằng thuật toán của ứng dụng. Mục 10 |
 | Bảng màu mặc định MicroStation (DGN không có bảng màu), ký hiệu DGN V7, liên kết tô vùng 0x0041 | Thư viện **GDAL / OGR dgnlib** (`dgnhelp.cpp`, `dgnread.cpp`; giấy phép MIT, © 2000 Avenza Systems). DGN V8: ứng dụng tự giải mã (đối chiếu file MicroStation V8i). Tên 8 kiểu nét chuẩn theo tài liệu Bentley MicroStation | Mục 10 |
 | Bảng màu AutoCAD (màu chỉ số ACI 1–255) và luật màu ByLayer / ByBlock | Màu 1–249: bảng màu của thư viện **ezdxf** (Manfred Moitzi, giấy phép MIT), khớp hộp chọn màu AutoCAD; dãy xám 250–255 theo hộp chọn màu AutoCAD (51 / 91 / 132 / 173 / 214 / 255). Luật màu, kiểu nét, lực nét, HATCH theo **Autodesk DXF Reference** | Mục 10 |
@@ -947,7 +947,7 @@ của ngành và đơn vị.
 | Thuật toán khối lượng đám mây điểm (thẻ ☁ Mây điểm) | **ApLAS 2025** — TS. Trần Trung Anh, nhóm Địa tin học, Trường ĐH Mỏ - Địa chất: mã nguồn hàm tính khối lượng do chủ ứng dụng cung cấp, làm lại bằng JavaScript (`docs/js/aplas.js`) | Mục 14 |
 | Công thức chuyển đổi | Trần Trung Anh, Quách Mạnh Tuấn — *Công tác tính chuyển toạ độ trong công nghệ máy bay không người lái có định vị tâm chụp chính xác*, Hội nghị KH Quốc gia về Công nghệ Địa không gian | |
 
-Tên nguồn cũng hiện ở **góc dưới phải bản đồ** (nút ⓘ) và cuối bảng điều khiển (*Nguồn dữ liệu bản đồ*).
+Tên nguồn cũng ghi ở cuối bảng điều khiển (*Nguồn dữ liệu bản đồ*, có ở mọi mục). Trên bản đồ không còn khung chữ nguồn (nút ⓘ).
 
 ## 16. Ứng dụng tự nhớ
 
