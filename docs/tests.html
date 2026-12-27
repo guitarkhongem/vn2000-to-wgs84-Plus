@@ -13,7 +13,7 @@
 <script src="https://cdn.jsdelivr.net/npm/delaunator@5.1.0/delaunator.min.js"></script>
 <script src="js/giaodien.js?v=2026.12.26e"></script>
 <script src="js/converter.js?v=2026.12.12b"></script>
-<script src="js/parse.js?v=2026.12.12b"></script>
+<script src="js/parse.js?v=2026.12.27d"></script>
 <script src="js/geo.js?v=2026.12.23c"></script>
 <script src="js/export.js?v=2026.12.12b"></script>
 <script src="js/giadat-tinh.js?v=2026.12.22c"></script>
@@ -32,7 +32,7 @@
 <script src="js/bangtinh.js?v=2026.12.24b"></script>
 <script src="js/hinhthua.js?v=2026.12.27a"></script>
 <script src="js/trolyhoso.js?v=2026.12.12b"></script>
-<script src="js/microstation.js?v=2026.12.27c"></script>
+<script src="js/microstation.js?v=2026.12.27d"></script>
 <script src="js/mocdo.js?v=2026.12.12b"></script>
 <script src="js/lotrinh.js?v=2026.12.12b"></script>
 <script src="js/mymaps.js?v=2026.12.24a"></script>
@@ -43,7 +43,7 @@
 <script src="js/tracdia.js?v=2026.12.17f"></script>
 <script src="js/kinhlup.js?v=2026.12.24i"></script>
 <script src="js/vong.js?v=2026.12.26e"></script>
-<script src="js/bangdieuhanh.js?v=2026.12.27c"></script>
+<script src="js/bangdieuhanh.js?v=2026.12.27d"></script>
 <script src="js/bocuc.js?v=2026.12.26h"></script>
 <script src="js/noidiem.js?v=2026.12.24h"></script>
 <script src="js/gopdiem.js?v=2026.12.21a"></script>
@@ -196,6 +196,11 @@ test("Xuất DGN từ bảng Kết quả: dấu + như DXF, tên điểm, ranh t
   eq([c1.text, c1.h, c1.anchor], [Math.hypot(8.81, -42.53).toFixed(2), 1.6, "bottom-center"], "cạnh 1–2: khoảng cách phẳng, chữ 0,8 cỡ");
   eq(b[2].ents.every((e) => e.rot > -90 && e.rot <= 90), true, "chữ chiều dài cạnh không lộn ngược");
   eq(VN.dgnKetQua([rows[0], rows[1]], { noi: true, canh: true }).map((L) => L.ten + ":" + L.ents.length + (L.ents[0].closed ? "*" : "")), ["Điểm:4", "Tên điểm:2", "Ranh thửa:1", "Chiều dài cạnh:1"], "2 điểm: 1 đoạn hở, 1 cạnh");
+});
+test("parseCoordinates: Tên X Y với tên có chữ (6A, 7A)", () => {
+  const r = VN.parseCoordinates("5   1904973.10   570106.88\n6A  1904907.32   570103.33\n7A\t1905017.24\t569850.18\n6.1 1904907.32 570103.33\n1850000 520000 10\n8B 1905017.24 abc");
+  eq(r.points, [["5", 1904973.10, 570106.88, 0], ["6A", 1904907.32, 570103.33, 0], ["7A", 1905017.24, 569850.18, 0], ["6.1", 1904907.32, 570103.33, 0], ["Điểm 1", 1850000, 520000, 10]], "điểm");
+  eq(r.errors.length, 1, "số sai vẫn báo lỗi"); eq(["7A", "5", "10", "6A"].sort(VN.comparePointNames), ["5", "6A", "7A", "10"], "thứ tự nối ranh");
 });
 test("parseCoordinates: 3 dòng đơn", () => {
   eq(VN.parseCoordinates("1850000\n520000\n10").points, [["Điểm 1", 1850000, 520000, 10]], "points");

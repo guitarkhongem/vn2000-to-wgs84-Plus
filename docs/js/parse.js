@@ -23,6 +23,15 @@
   // điểm VN-2000 hợp lệ: X (Bắc) 500 000 – 2 650 000 m, Y (Đông) 330 000 – 670 000 m
   const hopXY = (x, y) => x >= 500000 && x <= 2650000 && y >= 330000 && y <= 670000;
 
+  // dòng 3 giá trị: ô đầu là tên điểm (6A, 6, 6.1) hay là X của "X Y H" — xét cặp nào là X Y hợp lệ
+  function laTen(t) {
+    if (!LA_SO.test(t[1]) || !LA_SO.test(t[2])) return false;
+    if (!LA_SO.test(t[0])) return true;
+    const [a, b, c] = t.map(Number);
+    if (hopXY(a, b) || hopXY(b, a)) return false;
+    return /^\d+$/.test(t[0]) || hopXY(b, c) || hopXY(c, b);
+  }
+
   function parseCoordinates(text) {
     const coords = [];
     const errors = [];
@@ -119,7 +128,7 @@
           const [stt, x, y, h] = tokens;
           coords.push([stt, toFloat(x), toFloat(y), toFloat(h)]);
         } else if (tokens.length === 3) {
-          const isStt = /^\d+$/.test(tokens[0]);
+          const isStt = laTen(tokens);   // tên điểm có thể là chữ + số (6A, M1, 6.1)
           const isFloat2 = /^-?\d+(\.\d+)?$/.test(tokens[1]) && /^-?\d+(\.\d+)?$/.test(tokens[2]);
           if (isStt && isFloat2) {
             coords.push([tokens[0], toFloat(tokens[1]), toFloat(tokens[2]), 0.0]);

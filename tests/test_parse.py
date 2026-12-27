@@ -3,6 +3,16 @@ from functions.parse import parse_coordinates, parse_wgs84
 
 # ---------- parse_coordinates (VN-2000) ----------
 
+def test_ten_diem_co_chu():
+    pts, errors = parse_coordinates(
+        "5   1904973.10   570106.88\n6A  1904907.32   570103.33\n7A\t1905017.24\t569850.18\n"
+        "6.1 1904907.32 570103.33\n1850000 520000 10\n8B 1905017.24 abc")
+    assert pts == [["5", 1904973.10, 570106.88, 0.0], ["6A", 1904907.32, 570103.33, 0.0],
+                   ["7A", 1905017.24, 569850.18, 0.0], ["6.1", 1904907.32, 570103.33, 0.0],
+                   ["Điểm 1", 1850000.0, 520000.0, 10.0]]
+    assert len(errors) == 1
+
+
 def test_stt_x_y_h():
     pts, errors = parse_coordinates("1 1850000 520000 10")
     assert pts == [["1", 1850000.0, 520000.0, 10.0]]

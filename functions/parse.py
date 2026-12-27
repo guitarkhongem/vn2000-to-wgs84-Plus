@@ -108,8 +108,8 @@ def parse_coordinates(text):
                 stt, x, y, h = tokens
                 coords.append([stt, float(x), float(y), float(h)])
             elif len(tokens) == 3:
-                # Phân biệt STT X Y vs X Y H
-                is_stt = re.fullmatch(r"\d+", tokens[0]) is not None
+                # Phân biệt STT X Y vs X Y H; tên điểm có thể là chữ + số (6A, M1, 6.1)
+                is_stt = _la_ten(tokens)
                 is_float2 = re.fullmatch(r"-?\d+(\.\d+)?", tokens[1]) and re.fullmatch(r"-?\d+(\.\d+)?", tokens[2])
                 if is_stt and is_float2:
                     stt, x, y = tokens
@@ -150,6 +150,18 @@ def parse_coordinates(text):
 
 def _la_so(s):
     return re.fullmatch(r"[+-]?\d+(\.\d+)?", s) is not None
+
+
+def _la_ten(t):
+    """Dòng 3 giá trị: ô đầu là tên điểm (6A, 6, 6.1) hay là X của "X Y H" — xét cặp nào là X Y hợp lệ."""
+    if not (_la_so(t[1]) and _la_so(t[2])):
+        return False
+    if not _la_so(t[0]):
+        return True
+    a, b, c = map(float, t)
+    if _hop_xy(a, b) or _hop_xy(b, a):
+        return False
+    return re.fullmatch(r"\d+", t[0]) is not None or _hop_xy(b, c) or _hop_xy(c, b)
 
 
 def _hop_xy(x, y):
