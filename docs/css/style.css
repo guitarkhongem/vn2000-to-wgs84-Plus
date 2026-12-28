@@ -1169,6 +1169,8 @@ tbody tr:hover { background: var(--accent-soft); }
 .tdg-tin-nut { position: absolute; right: 4px; top: 3px; display: flex; gap: 2px; }
 /* Trắc địa — chuỗi DEM, mặt cắt theo tuyến, kiểm tra DEM */
 .tdg-tab button { white-space: nowrap; }
+.tdg-db-ok { border-color: var(--ok, #1b8a4b) !important; background: transparent !important; color: inherit !important; }
+.tdg-db-bang td + td, .tdg-db-bang th + th { text-align: right; }
 .tdg-chuoi-ds { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: .88em; }
 .tdg-chuoi-ds li { display: flex; align-items: center; justify-content: space-between; gap: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px 2px 6px; }
 .tdg-chuoi-ds label { display: flex; flex-direction: row; gap: 5px; align-items: center; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: 1em; color: inherit; }

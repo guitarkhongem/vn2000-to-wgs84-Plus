@@ -729,7 +729,7 @@ Trang không chứa dữ liệu: hồ sơ nằm trong kho GitHub **riêng tư** 
 
 ## 14. Công cụ trắc địa (khối lượng, bài toán, công thức)
 
-Bấm biểu tượng **📐 Trắc địa**. Có bảy thẻ (⛏ Khối lượng, ⇄ So DEM, ✂ Mặt cắt, 🎯 Kiểm tra DEM, ☁ Mây điểm, 🗺 Bình đồ, 📐 Bài toán); kết quả nào cũng kèm **công thức và số thay vào** (hiển thị bằng KaTeX —
+Bấm biểu tượng **📐 Trắc địa**. Có tám thẻ (⛏ Khối lượng, ⇄ So DEM, 🗺 So bình đồ, ✂ Mặt cắt, 🎯 Kiểm tra DEM, ☁ Mây điểm, 🗺 Bình đồ, 📐 Bài toán); kết quả nào cũng kèm **công thức và số thay vào** (hiển thị bằng KaTeX —
 cần mạng lần đầu để tải; không tải được thì công thức hiện dạng chữ).
 
 **⛏ Khối lượng** — khối lượng đào / đắp trong một vùng so với một mặt chuẩn, từ **DEM** đã mở ở mục *Lớp file*:
@@ -792,6 +792,16 @@ max(10 × trung vị, 2 × phân vị 99 %) độ dài cạnh (kiểu χ-shape, 
 không bị khoét. Chọn *Không giới hạn* để phủ cả bao lồi như *griddata*. Bề mặt dựng xong có trong các danh sách DEM, kèm
 vùng tính **ranh dữ liệu điểm đo** (hoặc bao lồi); dùng như DEM: khối lượng so với mặt chuẩn, hoặc so 2 bề mặt (hai lần đo, hiện trạng – tham chiếu).
 Điểm chỉ đọc trên máy. Thư viện lưới tam giác **Delaunator 5.1.0** (ISC, Mapbox) tải từ jsDelivr khi dùng lần đầu.
+
+**🗺 So bình đồ** — so DEM (ảnh bay, LiDAR) với bình đồ AutoCAD:
+1. Mở DEM ở 📂 Lớp file; ở thẻ này bấm **📂 Mở bình đồ (.dwg, .dxf)**, chọn đúng **kinh tuyến trục của bình đồ**. Lớp đồng mức, điểm độ cao tự nhận; nhận sai thì sửa ở thẻ 🗺 Bình đồ.
+2. Bấm **So DEM với bình đồ** (cả khu, hoặc vùng chọn / vẽ).
+
+- **Chênh độ cao** v = Z DEM − Z bình đồ tại từng điểm ghi chú và dọc đường đồng mức: lệch trung bình, sai số trung phương, độ tản mát, số điểm trong / vượt sai số cho phép (theo khoảng cao đều của bình đồ, Bảng 3 Điều 9 Thông tư 07/2021/TT-BTNMT). Điểm trên bản đồ: xanh lá trong sai số cho phép, cam tới 2 lần, đỏ vượt; bấm điểm để xem số. ⬇ CSV từng điểm.
+- **Khối lượng chênh** giữa hai bề mặt, tô màu chỗ cao hơn / thấp hơn như thẻ ⇄. Chọn bình đồ là địa hình *trước* (bản đồ cũ → hiện trạng) hay *sau* (hiện trạng → thiết kế).
+- **Trừ phần lệch đều của DEM:** DEM bay chụp hay lệch cả khu một hằng số (độ cao trắc địa – độ cao thuỷ chuẩn, khác mốc gốc). Đánh dấu ô này thì ứng dụng trừ trung vị chênh cao tại các điểm ghi chú rồi mới tính khối lượng; file DEM không đổi.
+- **✂ Mặt cắt DEM – bình đồ:** chuyển sang thẻ ✂, chọn sẵn hai bề mặt; vẽ tuyến là có mặt cắt vẽ cả hai đường (DEM gốc, chưa trừ phần lệch đều).
+- Bình đồ cũng có sai số riêng và có thể đo khác thời điểm, nên kết quả để tham khảo, không thay đo kiểm tra thực địa (thẻ 🎯 Kiểm tra DEM).
 
 **⇄ So DEM — chuỗi nhiều lần đo** (khung *📅 Chuỗi nhiều lần đo* trong thẻ ⇄): tích chọn ≥ 3 DEM / bề mặt, xếp theo thứ tự
 thời gian (⬆ ⬇), bấm *Tính chuỗi*:
