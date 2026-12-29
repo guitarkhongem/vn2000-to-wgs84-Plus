@@ -1111,6 +1111,23 @@ button.hd-b b { flex: 1; min-width: 0; font-weight: 600; text-align: right; over
 .hd-the:disabled { opacity: .5; cursor: default; }
 .hd-the:not(:disabled):hover { border-color: var(--accent); }
 .hd-tinh { align-self: flex-start; padding: 9px 26px; }
+/* kiểm tra độ hợp lý (tracdia-hoply.js) */
+.tt-noi .tdg-pop th { color: #555; }          /* ô thông tin luôn nền trắng */
+.hl { margin: 10px 0; border: 1px solid var(--line); border-left: 4px solid #43a047; border-radius: 8px; padding: 10px; }
+.hl.hl-nang { border-left-color: #e53935; } .hl.hl-nhe { border-left-color: #ffb300; }
+.hl h4 { margin: 0 0 2px; font-size: 1rem; } .hl-tom { margin: 0 0 8px; font-weight: 600; }
+.hl-nd { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hl-nd li { padding-left: 16px; position: relative; font-size: .92em; }
+.hl-nd li::before { content: ""; position: absolute; left: 0; top: .45em; width: 9px; height: 9px; border-radius: 50%; background: #43a047; }
+.hl-nd li.hl-nang::before { background: #e53935; } .hl-nd li.hl-nhe::before { background: #ffb300; }
+.hl-nd b { display: block; } .hl-nd span { color: var(--muted); }
+.hl-chu { display: flex; align-items: center; gap: 6px; font-size: .8em; color: var(--muted); margin-bottom: 8px; }
+.hl-chu i { flex: 1; min-width: 40px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, rgb(33,102,172), rgb(247,247,247), rgb(142,36,170)); }
+.hl-ds { display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow-y: auto; }
+.hl-cho { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 5px 8px; font: inherit; font-size: .9em; text-align: left; color: var(--text); background: var(--input); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.hl-cho:hover { border-color: var(--accent); } .hl-cho span { flex: 1; } .hl-cho small { color: var(--muted); text-align: right; }
+.hl-cho i, .hl-dau { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; color: #fff; font: 700 11px/1 system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; text-shadow: 0 0 2px #000; }
+.hl-dau { padding: 0; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.5); } .hl-dau.coc { width: 18px; height: 18px; font-size: 9px; }
 /* đối chiếu thuật toán (tracdia-doichieu.js) */
 .dc-bang th:first-child, .dc-bang td:first-child { width: 40%; text-align: left; }
 .dc-bang small { display: block; color: var(--muted); }

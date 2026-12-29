@@ -103,6 +103,7 @@
     const goc = anh[0];
     const muc = anh.filter((l) => l === goc || (l.spp === goc.spp && l.w < goc.w)).sort((a, b) => b.w - a.w);
     const mask = lv.filter((l) => l.loaiCon & 4);
+    for (const m of muc) if (m.nodata === null) m.nodata = goc.nodata;       // ảnh thu nhỏ không ghi NODATA riêng → theo ảnh gốc (không thì −32767 thành độ cao)
     for (const m of muc) { m.mask = mask.find((k) => k.w === m.w && k.h === m.h) || null; m.blob = blob; if (m.mask) m.mask.blob = blob; }
     return { le, big, muc, tags: goc.tags, blob };
   }

@@ -1065,7 +1065,8 @@
       <div class="tdg-nut"><button type="button" class="btn small" data-tdg-act="an">👁 Ẩn / hiện trên bản đồ</button>
         <button type="button" class="btn small" data-tdg-act="zoom">⤢ Phóng tới vùng</button>
         <button type="button" class="btn small" data-tdg-act="chep">📋 Sao chép kết quả</button>
-        <button type="button" class="btn small" data-tdg-act="csv">⬇ CSV</button></div>
+        <button type="button" class="btn small" data-tdg-act="csv">⬇ CSV</button>${hai && !dich && VN.tdgHlTinh ? `
+        <button type="button" class="btn small" data-tdg-act="hople">🔎 Kiểm tra độ hợp lý</button>` : ""}</div><div id="tdg-hl-hop"></div>
       <div id="tdg-ss-hop"></div>
       <details class="tdg-ct-hop"><summary>Công thức (phương pháp lưới ô vuông)</summary>${ct.map((t) => `<div class="ct" data-tex="${e(t)}"></div>`).join("")}
       <p class="muted small">Mỗi ô DEM có tâm nằm trong vùng là một lăng trụ đáy a, cao Δz (V<sub>i</sub> = (Z<sub>ht</sub> − Z<sub>tc</sub>)·a, V = ΣV<sub>i</sub>).
@@ -1097,7 +1098,11 @@
       }
       const b = ev.target.closest("[data-tdg-act]"); if (!b) return;
       const act = b.dataset.tdgAct;
-      if (act === "an") anHien(!!S.an);
+      if (act === "hople") {
+        b.disabled = true; const o = $("tdg-hl-hop"), td = tienDo($("tdg-tien")); td(0.3, "đang so chênh cao ngoài vùng tính…");
+        VN.tdgHlTinh({ d: r.dem, d2: r.dem2, vn: r.vn, S: r.co * r.a, dao: r.Vdao, dap: r.Vdap, li: r.li, bd: S.bd && S.bd.mat && (S.bd.mat.d === r.dem || S.bd.mat.d === r.dem2) ? S.bd : null })
+          .then((k) => { if (S.kq !== r) return; const x = document.createElement("div"); x.innerHTML = VN.tdgHlHtml(k); o.replaceChildren(x); VN.tdgHlGan(x, k); }).catch((err) => { S.h.toast("⚠ " + (err.message || err)); }).finally(() => { b.disabled = false; $("tdg-tien").hidden = true; });
+      } else if (act === "an") anHien(!!S.an);
       else if (act === "luoicsv") {
         const lu = S.luoi; if (!lu) { S.h.toast("Chưa có lưới cos"); return; }
         const q = (x) => `"${String(x).replace(/"/g, '""')}"`, f = (v, k = 3) => (isFinite(v) ? v.toFixed(k) : "");
@@ -1284,6 +1289,7 @@
   }
   // dọn lớp bản đồ của các công cụ khác (khối lượng / mặt cắt / kiểm tra dùng chung khung kết quả)
   function donBanDo(giu) {
+    if (VN.tdgHlXoa) VN.tdgHlXoa();
     if (S.pvGoc) { S.pv = S.pvGoc; S.pvGoc = null; }           // 🗺 So bình đồ dùng cách hiện riêng
     if (giu !== "kl") { boHienThi(); boLop(["tdg-vung"]); S.kq = null; S.luoi = null; S.chuoiKq = null; }
     if (giu !== "mc") boMatCatBanDo();
@@ -3749,6 +3755,7 @@
     new MutationObserver(() => { if (!$("tdg-card").classList.contains("nhom-an")) lamMoiDs(); }).observe($("tdg-card"), { attributes: true, attributeFilter: ["class"] });
     const ds = $("lf-ds"); if (ds) new MutationObserver(lamMoiDs).observe(ds, { childList: true });
     // ❓ hỏi từng bước (tracdia-hoi.js) — cách dùng mặc định
+    if (VN.tdgHlInit) VN.tdgHlInit({ S, e, soChu, khungMat, coO0, luoiMat, quetHang, docQuyDoi, tinhKhoiLuong, heDem, docDiem, wgsVn, trongDaGiac, anhPhu, boLop });
     if (VN.tdgDcInit) VN.tdgDcInit({ $, S, e, soChu, so2, cm, chuLop, RGB_DAO, RGB_DAP, tienDo, nhuong, heDem, wgsVn, tinhKhoiLuong, docQuyDoi, donBanDo, veVung, phanCap, buocTuDong, caoDoTai, docDiem, zMat, quetHang, dienTichMatCat, khoiLuongMatCat, theTichDongMuc, tinhLuoi, luoi4Goc, luoiTuDong, trongDaGiac, thongKeKiemTra, saiSoKhoi, hienKhoiLuong, capNhatHienThi, anHien, taiXuong });
     if (VN.tdgHoiInit) VN.tdgHoiInit({ vungVn, mucChon,
       baoMat: (d) => { const he = heDem(d), m0 = d.muc[0]; return d.bao ? d.bao.map((p) => p.slice()) : [[0, 0], [m0.w, 0], [m0.w, m0.h], [0, m0.h]].map(([x, y]) => he.pxVn(x, y)); },
@@ -3767,5 +3774,5 @@
     tdgPhanCap: phanCap, tdgBuocTuDong: buocTuDong, tdgTheTichDongMuc: theTichDongMuc, tdgDongMuc: dongMuc, tdgTrongDaGiac: trongDaGiac,
     tdgDocDiemChu: docDiemChu, tdgDocLasDau: docLasDau, tdgDocLasDiem: docLasDiem, tdgToTin: toTin, tdgLuoi4Goc: luoi4Goc, tdgLangTru: langTru,
     tdgDungBeMat: (p, o, canh, lon0) => dungBeMat(p, o, canh, lon0),
-    tdgLyTrinh: lyTrinhChu, tdgDienTichMatCat: dienTichMatCat, tdgTramTuyen: tramTuyen, tdgThongKeKiemTra: thongKeKiemTra, tdgTongChuoi: tongChuoi, tdgDocPly: docPly, tdgMatCat: khoiLuongMatCat, tdgSaiSoKhoi: saiSoKhoi, tdgKhoiTao: khoiTao, tdgTx: tx, tdgTinhKhoiLuong: tinhKhoiLuong, tdgHeDem: heDem, tdgCatMep: catMep, tdgTuNhanVung: tuNhanVung, tdgKcO2: kcO2 });
+    tdgLyTrinh: lyTrinhChu, tdgDienTichMatCat: dienTichMatCat, tdgTramTuyen: tramTuyen, tdgThongKeKiemTra: thongKeKiemTra, tdgTongChuoi: tongChuoi, tdgDocPly: docPly, tdgMatCat: khoiLuongMatCat, tdgSaiSoKhoi: saiSoKhoi, tdgKhoiTao: khoiTao, tdgTx: tx, tdgTinhKhoiLuong: tinhKhoiLuong, tdgHeDem: heDem, tdgCatMep: catMep, tdgTuNhanVung: tuNhanVung, tdgKcO2: kcO2, tdgLuoi: { ganNhan, lapLo, noO, coO, dongMuc, rutGonVong } });
 })(typeof window !== "undefined" ? window : globalThis);

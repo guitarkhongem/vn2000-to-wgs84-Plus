@@ -159,11 +159,13 @@
           bd = { ten: b.ten, kia: kia.ten, kc: kcd, diem: tk(1), dm: tk(2) };
         }
       }
+      // độ hợp lý giữa hai bề mặt
+      let hl = null; if (d2 && VN.tdgHlTinh) { td(0.95, "kiểm tra độ hợp lý ngoài vùng tính…"); await c.nhuong(); try { hl = await VN.tdgHlTinh({ d, d2, vn, S: r.co * r.a, dao: r.Vdao, dap: r.Vdap, li: o.li, bd: o.bd ? S.bd : null }); } catch (err) { canh.push("Chưa kiểm tra được độ hợp lý: " + (err.message || err) + "."); } }
       if (r.n && r.trong / r.n > 0.001) canh.push(`${c.soChu((r.trong / r.n) * 100, 1)} % diện tích vùng thiếu số liệu ở một trong hai phần, không được tính.`);
       r.giay = (performance.now() - t0) / 1000;
-      const q = { r, d, d2, chuan: o.chuan, vn, vung: o.vung, lon0: L0, D, kc, ap, mc, cv, vD, vP, dm, hh, bd, canh, dc: doiChieu(ds), luc: new Date() };
+      const q = { r, d, d2, chuan: o.chuan, vn, vung: o.vung, lon0: L0, D, kc, ap, mc, cv, vD, vP, dm, hh, bd, hl, canh, dc: doiChieu(ds), luc: new Date() };
       S.dc = q; q.anh = { bd: vePhang(q), mc: chonMc(q).map((m) => ({ m, cv: veMc(q, m) })) };
-      hien(q); await c.capNhatHienThi({ anh: true, dm: true, luoi: true }); if (S.an) c.anHien(true);
+      hien(q); await c.capNhatHienThi({ anh: true, dm: true, luoi: true }); if (S.an) c.anHien(true); if (hl) VN.tdgHlGan(c.$("dc-hl"), hl);
       return q;
     } catch (err) { kqEl.innerHTML = `<p class="tdg-loi">⚠ ${c.e(err.message || err)}</p>`; return null; }
     finally { $("tdg-tien").hidden = true; }
@@ -199,6 +201,18 @@
     const muc = (ten, ds, mau, phia) => { if (!ds.length) return; g.font = "bold 29px 'Times New Roman', serif"; g.fillStyle = "#111"; ly += 24; g.fillText(ten, lx, ly); ly += 12; g.font = "28px 'Times New Roman', serif"; ds.forEach((k, i) => { const m = mau[Math.min(5, i)]; g.fillStyle = `rgb(${m.join(",")})`; g.fillRect(lx, ly, 34, 30); g.strokeStyle = "#555"; g.lineWidth = 1; g.strokeRect(lx, ly, 34, 30); g.fillStyle = "#111"; g.fillText(c.chuLop(k, phia).replace(" (dưới)", ""), lx + 44, ly + 24); ly += 40; }); ly += 14; };
     muc(`${t1} (m)`, r.pc.dao, c.RGB_DAO, "dao"); muc(`${t2} (m)`, r.pc.dap, c.RGB_DAP, "dap");
     const tm = c.buocTuDong((e1 - e0) / 4, 1); g.lineWidth = 3; g.strokeStyle = "#111"; g.beginPath(); g.moveTo(ox, oy + H + 80); g.lineTo(ox + tm * tl, oy + H + 80); g.stroke(); g.font = "28px 'Times New Roman', serif"; g.textAlign = "left"; g.fillText(`${c.so2(tm)} m`, ox + tm * tl + 10, oy + H + 88);
+    return cv;
+  }
+  // sơ đồ chỗ bất hợp lý
+  function veHl(q) {
+    const h = q.hl, ds = [...q.vn.map(([X, Y]) => [Y, X]), ...h.cum.flatMap((x) => [[x.E, x.N], ...x.vien.flat()])], Es = ds.map((p) => p[0]), Ns = ds.map((p) => p[1]);
+    let e0 = Math.min(...Es), e1 = Math.max(...Es), n0 = Math.min(...Ns), n1 = Math.max(...Ns); const le = 0.05 * Math.max(e1 - e0, n1 - n0); e0 -= le; e1 += le; n0 -= le; n1 += le;
+    const tl = Math.min(1150 / (e1 - e0), 1250 / (n1 - n0)), W = (e1 - e0) * tl, H = (n1 - n0) * tl, loai = [...new Set(h.cum.map((x) => VN.tdgHlTen[x.loai]))], [cv, g] = nen(Math.max(900, W + 40), H + 40 + 40 * loai.length), x = (E) => 20 + (E - e0) * tl, y = (N) => 10 + (n1 - N) * tl;
+    g.strokeStyle = "#999"; g.lineWidth = 1; g.strokeRect(20, 10, W, H);
+    for (const m of h.cum) { g.strokeStyle = g.fillStyle = VN.tdgHlMau[m.loai]; g.lineWidth = 2.5; for (const v of m.vien) { g.beginPath(); v.forEach(([E, N], i) => (i ? g.lineTo(x(E), y(N)) : g.moveTo(x(E), y(N)))); g.closePath(); g.globalAlpha = 0.25; g.fill(); g.globalAlpha = 1; g.stroke(); } }
+    g.strokeStyle = "#111"; g.lineWidth = 4; g.beginPath(); q.vn.forEach(([X, Y], i) => (i ? g.lineTo(x(Y), y(X)) : g.moveTo(x(Y), y(X)))); g.closePath(); g.stroke();
+    g.font = "bold 24px 'Times New Roman', serif"; g.textAlign = "center"; for (const m of h.cum) { g.fillStyle = "#fff"; g.beginPath(); g.arc(x(m.E), y(m.N), 19, 0, 7); g.fill(); g.strokeStyle = VN.tdgHlMau[m.loai]; g.lineWidth = 4; g.stroke(); g.fillStyle = "#111"; g.fillText(String(m.so), x(m.E), y(m.N) + 8); }
+    g.font = "28px 'Times New Roman', serif"; g.textAlign = "left"; loai.forEach((t, i) => { const m = h.cum.find((a) => VN.tdgHlTen[a.loai] === t); g.fillStyle = VN.tdgHlMau[m.loai]; g.fillRect(20, H + 26 + i * 40, 34, 26); g.fillStyle = "#111"; g.fillText(`${t}: ${h.cum.filter((a) => a.loai === m.loai).length} chỗ`, 66, H + 49 + i * 40); });
     return cv;
   }
   // tối đa 3 mặt cắt điển hình: lớn nhất của phần chính, của phần kia nếu đáng kể (≥ 10 %), rồi ở 1/4, 3/4, giữa vùng — cách nhau ≥ 1/8 vùng
@@ -246,6 +260,7 @@
       ${bangDc(q).map((h, i) => `<tr${q.dc.hang[i].chinh ? "" : ' class="phu"'}><td>${e(h[0])}</td>${[1, 3].map((j) => `<td><b>${e(h[j])}</b><small>${e(h[j + 1])}</small></td>`).join("")}<td>${e(h[5])}</td></tr>`).join("")}</tbody></table>
       ${nhanXet(q).map((x) => `<p class="small">${e(x)}</p>`).join("")}${q.canh.map((x) => `<p class="tdg-canh small">${e(x)}</p>`).join("")}
       ${q.bd ? `<p class="small">Chênh cao tại điểm bình đồ: ${[["điểm ghi chú", q.bd.diem], ["trên đồng mức", q.bd.dm]].filter((x) => x[1].n).map(([t, s]) => `${s.n.toLocaleString("vi-VN")} ${t}, trung vị ${s.tv >= 0 ? "+" : ""}${c.soChu(s.tv, 2)} m`).join("; ") || "không có điểm nào trong vùng"}.</p>` : ""}
+      ${q.hl ? `<div id="dc-hl">${VN.tdgHlHtml(q.hl)}</div>` : ""}
       <details class="dc-bc"><summary>Thông tin ghi trên báo cáo</summary>${O_BC.map(([k, t]) => `<label class="field"><span>${t}</span><input data-bc="${k}" value="${e(bc[k] || "")}"></label>`).join("")}</details>
       <div class="tdg-nut"><button type="button" class="btn primary" data-dc="docx">📄 Báo cáo Word</button><button type="button" class="btn" data-dc="in">🖨 Xem, in PDF</button><button type="button" class="btn" data-dc="xlsx">⬇ Excel</button></div>
       <details class="dc-hinh" open><summary>Bản vẽ chênh cao, mặt cắt điển hình</summary><img src="${q.anh.bd.toDataURL("image/png")}" alt="Bản vẽ chênh cao trong vùng tính">
@@ -300,12 +315,18 @@
       const a = [q.bd.diem, q.bd.dm], f = (t, fn) => [t, ...a.map((s) => (s.n ? fn(s) : "—"))];
       k.push({ t: "p", x: `Độ cao của ${q.bd.kia} trừ độ cao ghi trên bình đồ ${q.bd.ten}, chỉ các điểm trong vùng tính.` }, { t: "tb", dau: ["", "Điểm ghi chú", "Trên đường đồng mức"], rong: [40, 30, 30], can: ["l", "r", "r"], hang: [f("Số điểm", (s) => s.n.toLocaleString("vi-VN")), f("Trung vị (m)", (s) => so(s.tv, 2)), f("Trung bình (m)", (s) => so(s.tb, 2)), f("Nhỏ nhất đến lớn nhất (m)", (s) => `${so(s.lo, 2)} đến ${so(s.hi, 2)}`)] }, { t: "ghi", x: "Ở chỗ địa hình đã thay đổi, chênh cao này là phần thay đổi thật, không phải sai số đo." });
     }
+    if (q.hl) {
+      const h = q.hl, MU = { nang: "Cần kiểm tra", nhe: "Nên xem lại", dat: "Đạt" }; H("Kiểm tra độ hợp lý của số liệu");
+      k.push({ t: "p", x: `${VN.tdgHlTom(h)}. Cách kiểm tra: đất ngoài vùng tính coi như không đổi, nên chênh cao giữa hai phần ở đó phải quanh 0.` }, { t: "tb", dau: ["Mức", "Nhận định", "Giải thích"], rong: [15, 32, 53], hang: h.nd.map((x) => [MU[x.muc], x.ten, x.chu]) });
+      if (h.coLech) k.push({ t: "tb", dau: ["", `${t1} (m³)`, `${t2} (m³)`], rong: [50, 25, 25], can: ["l", "r", "r"], hang: [["Theo số liệu gốc", v0(h.x.dao), v0(h.x.dap)], [`Nếu trừ lệch chung ${so(h.lech, 2)} m khỏi phần sau`, v0(h.x.daoT), v0(h.x.dapT)]] }, { t: "ghi", x: "Dòng thứ hai chỉ cho biết mức ảnh hưởng, không phải số để nghiệm thu. Muốn xác định bề mặt nào lệch cần điểm đo kiểm tra trên nền cứng không đổi." });
+      if (h.cum.length) k.push(await anhKhoi(veHl(q), `Hình ${++hinh}. Vị trí các chỗ bất hợp lý (đường đậm: ranh vùng tính)`, 150), { t: "tb", dau: ["Số", "Dấu hiệu", "X Bắc (m)", "Y Đông (m)", "Diện tích (m²)", "Trước (m)", "Sau (m)"], rong: [7, 35, 15, 13, 12, 9, 9], can: ["r", "l", "r", "r", "r", "r", "r"], hang: h.cum.map((x) => [String(x.so), VN.tdgHlTen[x.loai], so(x.N, 1), so(x.E, 1), so(x.S, 0), so(x.z1, 1), so(x.z2, 1)]) });
+    }
     H("Cách tính");
     for (const x of [`Lưới ô vuông: mỗi ô ${c.cm(r.o)} có tâm nằm trong vùng là một lăng trụ, V = Σ(Z trước − Z sau)·a, a = ${so(r.a, 4)} m² (${r.co.toLocaleString("vi-VN")} ô).`,
       ...(q.ap ? [`ApLAS 2025: ô cạnh ${c.so2(q.D)} m cắt theo ranh vùng, độ cao tại trọng tâm phần ô; bề mặt từ điểm nội suy lân cận tự nhiên (Sibson), DEM nội suy song tuyến. Tính ${q.ap.vGrid.toLocaleString("vi-VN")} trên ${q.ap.nGrid.toLocaleString("vi-VN")} ô${q.ap.bo ? `, bỏ ${q.ap.bo.toLocaleString("vi-VN")} ô nằm ngoài phần có số liệu` : ""}.`] : []),
       `Mặt cắt: ${q.mc.length} mặt cắt song song cách ${c.so2(q.kc)} m, phủ trọn vùng. Giữa hai mặt cắt: V = h/2·(S1 + S2); khi diện tích nhỏ không quá 2/3 diện tích lớn: V = h/3·(S1 + S2 + √(S1·S2)).`,
       `Đường đồng mức: lớp cách đều h = ${c.so2(q.hh)} m, V = h·((S0 + Sn)/2 + S1 + … + Sn−1), phần đỉnh coi là hình chóp.`]) k.push({ t: "p", x });
-    k.push({ t: "ghi", x: "Nguồn: Thông tư 34/2018/TT-BCT, Điều 12 (mặt cắt); Trần Trung Anh (2024), Chuyên đề 1 và 2, Đại học Mỏ - Địa chất (lưới ô vuông, đường đồng mức); phần mềm ApLAS 2025. Diện tích, thể tích tính trên mặt phẳng VN-2000." });
+    k.push({ t: "ghi", x: `Nguồn: Thông tư 34/2018/TT-BCT, Điều 12 (mặt cắt); Trần Trung Anh (2024), Chuyên đề 1 và 2, Đại học Mỏ - Địa chất (lưới ô vuông, đường đồng mức); phần mềm ApLAS 2025${q.hl ? "; Nuth và Kääb (2011), The Cryosphere 5, 271–290; Höhle và Höhle (2009), ISPRS Journal 64, 398–406 (kiểm tra độ hợp lý)" : ""}. Diện tích, thể tích tính trên mặt phẳng VN-2000.` });
     if (q.vn.length <= 200) { H("Toạ độ ranh vùng tính"); k.push({ t: "tb", dau: ["Đỉnh", "X Bắc (m)", "Y Đông (m)"], rong: [16, 42, 42], can: ["l", "r", "r"], hang: q.vn.map(([X, Y], i) => [String(i + 1), so(X, 3), so(Y, 3)]) }); }
     k.push({ t: "ky", cot: [["Người lập", bc.lap], ["Người kiểm tra", bc.kt]] });
     return k;
@@ -316,6 +337,7 @@
       { ten: "Theo chenh cao", hang: [["Loại", "Từ (m)", "Đến (m)", "Diện tích (m²)", "Khối lượng (m³)"], ...q.r.pc.dao.map((x) => [t1, x.tu, x.den === Infinity ? "" : x.den, n(x.S), n(x.V)]), ...q.r.pc.dap.map((x) => [t2, x.tu, x.den === Infinity ? "" : x.den, n(x.S), n(x.V)])] },
       { ten: "Mat cat", hang: [["Mặt cắt", "Khoảng cách từ đầu vùng (m)", `S ${t1.toLowerCase()} (m²)`, `S ${t2.toLowerCase()} (m²)`, "Bề rộng (m)", `V ${t1.toLowerCase()} tới mặt cắt sau (m³)`, `V ${t2.toLowerCase()} tới mặt cắt sau (m³)`], ...q.mc.map((m, i) => [m.ten, n(m.l), n(m.dao), n(m.dap), n(m.rong), q.vD.doan[i] ? n(q.vD.doan[i].V) : "", q.vP.doan[i] ? n(q.vP.doan[i].V) : ""])] }];
     if (q.ap) ds.push({ ten: "ApLAS", hang: [["Y Đông", "X Bắc", "Z trước", "Z sau", "Chênh cao", "S (m²)", "V (m³)"], ...q.ap.hang.map((h) => h.slice(0, 7).map((v) => n(v, 4)))] });
+    if (q.hl) ds.push({ ten: "Do hop ly", hang: [["Mức", "Nhận định", "Giải thích"], ...q.hl.nd.map((x) => [{ nang: "Cần kiểm tra", nhe: "Nên xem lại", dat: "Đạt" }[x.muc], x.ten, x.chu]), [], ["Số", "Dấu hiệu", "X Bắc", "Y Đông", "Diện tích (m²)", "Z trước", "Z sau", "Chênh đã trừ lệch chung (m)", "Khối lượng (m³)"], ...q.hl.cum.map((x) => [x.so, VN.tdgHlTen[x.loai], n(x.N, 2), n(x.E, 2), n(x.S, 1), n(x.z1, 2), n(x.z2, 2), n(x.max, 2), n(x.V, 1)])] });
     ds.push({ ten: "Ranh vung", hang: [["Đỉnh", "X Bắc", "Y Đông"], ...q.vn.map(([X, Y], i) => [i + 1, n(X), n(Y)])] });
     return ds;
   }

@@ -27,7 +27,7 @@
 <script src="js/google.js?v=2026.12.12b"></script>
 <script src="js/wayback.js?v=2026.12.26d"></script>
 <script src="js/diahinh3d.js?v=2026.12.26d"></script>
-<script src="js/anhbay.js?v=2026.12.16q"></script>
+<script src="js/anhbay.js?v=2026.12.30b"></script>
 <script src="js/goianh.js?v=2026.12.12b"></script>
 <script src="js/bangtinh.js?v=2026.12.24b"></script>
 <script src="js/hinhthua.js?v=2026.12.27a"></script>
@@ -40,9 +40,10 @@
 <script src="js/sosanhbase.js?v=2026.12.16e"></script>
 <script src="js/aplas.js?v=2026.12.17b"></script>
 <script src="js/binhdo.js?v=2026.12.17e"></script>
-<script src="js/tracdia-doichieu.js?v=2026.12.30a"></script>
+<script src="js/tracdia-hoply.js?v=2026.12.30b"></script>
+<script src="js/tracdia-doichieu.js?v=2026.12.30b"></script>
 <script src="js/tracdia-hoi.js?v=2026.12.30a"></script>
-<script src="js/tracdia.js?v=2026.12.30a"></script>
+<script src="js/tracdia.js?v=2026.12.30b"></script>
 <script src="js/kinhlup.js?v=2026.12.24i"></script>
 <script src="js/vong.js?v=2026.12.26e"></script>
 <script src="js/bangdieuhanh.js?v=2026.12.27d"></script>
@@ -1732,6 +1733,22 @@ test("Trắc địa đối chiếu: mặt cắt phủ trọn vùng, bảng lệc
   for (let i = 0; i < 7; i++) V += ((S[i] + S[i + 1]) / 2) * (cv.tram[i + 1].l - cv.tram[i].l); near(V, 14000, 0.01, "thể tích");
   const d = VN.tdgDcDoiChieu([{ dao: 100, dap: 0, chinh: true }, { dao: 102, dap: 0, chinh: true }, { dao: 80, dap: 1 }]); near(d.hang[1].lDao, 2, 1e-9, "lệch"); near(d.dao.pt, 2, 1e-9, "bỏ dòng tham khảo"); eq([d.n, isNaN(d.hang[2].lDap)], [2, true], "chuẩn bằng 0");
   const u = VN.tdgDocxGhi([{ t: "tua", x: "A & <B>" }, { t: "tb", dau: ["x"], rong: [1], hang: [["1"]] }]), t = new TextDecoder().decode(u); eq([t.includes("A &amp; &lt;B&gt;"), t.includes("word/document.xml"), u[0]], [true, true, 80], "docx");
+});
+test("Trắc địa độ hợp lý: lệch chung, nghiêng, lệch mặt bằng, chỗ bất hợp lý, đất trống không báo nhầm", () => {
+  const W = 160, H = 160, g = 5, E0 = 550000, N0 = 1838800, n = W * H; let sd = 7; const rd = () => { let t = 0; for (let i = 0; i < 6; i++) { sd = (sd * 16807) % 2147483647; t += sd / 2147483647; } return (t - 3) * 1.41; };
+  const T = (x, y) => 60 + 25 * Math.sin(x / 90) * Math.cos(y / 110) + 0.03 * x, trong = new Uint8Array(n), chay = (f, them) => {
+    const z1 = new Float32Array(n), z2 = new Float32Array(n); sd = 7;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i, x = (i + 0.5) * g, y = -(j + 0.5) * g, t = i >= 50 && i < 110 && j >= 50 && j < 110; trong[k] = t ? 1 : 0; z1[k] = T(x, y); z2[k] = f(x, y) + 0.2 * rd() - (t && i > 60 && i < 100 && j > 60 && j < 100 ? 20 : 0); }
+    if (them) them(z1, z2); return VN.tdgHlPhanTich({ W, H, g, E0, N0, z1, z2, trong, tol: 0.5 }); };
+  let k = chay((x, y) => T(x, y)); eq([k.coLech, k.dau, k.cum.length], [false, null, 0], "khớp nhau: không báo");
+  k = chay((x, y) => T(x, y) + 4.5); near(k.lech, 4.5, 0.03, "lệch chung"); eq([k.lechLon, k.dau, k.cum.length], [true, null, 0], "chỉ lệch đều");
+  near(k.s, 0.2, 0.03, "tản mát"); eq(VN.tdgHlNhanDinh(k, { S: 1000 }, (v, q) => v.toFixed(q))[0].chu.includes("tính thiếu khoảng 4"), true, "ảnh hưởng 4,5 m × 1000 m²");
+  k = chay((x, y) => T(x, y) + 0.006 * x); eq(k.dau.ma, "nghieng", "nghiêng"); near(k.dau.dE, 6, 0.1, "6 m/km");
+  k = chay((x, y) => T(x - 8, y + 5)); eq(k.dau.ma, "ngang", "lệch mặt bằng"); near(k.dau.tE, 8, 0.8, "Đông"); near(k.dau.tN, -5, 0.8, "Bắc");
+  k = chay((x, y) => T(x, y) + 2, (z1, z2) => { const dat = (i0, i1, j0, j1, v) => { for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) z2[j * W + i] += v; }; dat(52, 58, 52, 58, 6); dat(100, 118, 70, 80, -15); dat(20, 28, 20, 28, 9); z1[140 * W + 140] += 30; for (let q = 0; q < 8; q++) z2[(105 + (q >> 2)) * W + 60 + (q & 3)] = NaN; });
+  near(k.lech, 2, 0.05, "lệch chung không bị chỗ bất thường kéo"); const c = (l) => k.cum.filter((x) => x.loai === l); eq(["boi", "tran", "cao", "gai1", "thieu"].map((l) => c(l).length), [1, 1, 1, 1, 1], "đủ loại");
+  near(c("cao")[0].S, 1600, 110, "diện tích"); near(c("cao")[0].E, E0 + 120, 25, "vị trí E"); near(c("cao")[0].N, N0 - 120, 25, "vị trí N"); near(c("cao")[0].max, 9, 0.8, "chênh đã trừ lệch chung");
+  const z = new Float32Array(n).fill(1); eq(VN.tdgHlPhanTich({ W, H, g, E0, N0, z1: z, z2: z, trong: new Uint8Array(n).fill(1), tol: 0.5 }).coNen, false, "không có đất ngoài vùng");
 });
 testAsync("So DEM với bình đồ: điểm lấy từ bình đồ, trung vị, trừ lệch đều", async () => {
   const kq = { diem: [{ x: 550000, y: 1838000, z: 10 }, { x: 1, y: 2, z: 3, bo: true }, { x: 1, y: 2, z: NaN }], X: [550000, 550010, 550020, 550030], Y: [1838000, 1, 2, 3], Z: [10, 11, 11, 12], NG: [1, 2, 2, 3] };

@@ -743,6 +743,15 @@ Bấm vào câu đã trả lời để đổi, các câu khác giữ nguyên n�
 
 Dưới bảng có **📄 Báo cáo Word**, **🖨 Xem, in PDF** và **⬇ Excel**: kết quả, số liệu tính, bảng đối chiếu, bản vẽ chênh cao, mặt cắt điển hình, bảng mặt cắt, cách tính và toạ độ ranh vùng. Mở *Thông tin ghi trên báo cáo* để điền tên công trình, đơn vị, người lập, người kiểm tra (lưu trên máy đang dùng).
 
+**🔎 Kiểm tra độ hợp lý** chạy kèm khi so hai bề mặt (cách tính riêng lưới ô vuông thì bấm nút cùng tên dưới bảng kết quả). Đất ngoài vùng tính coi như không đổi, nên chênh cao ở đó phải quanh 0. Ứng dụng xét:
+
+- Lệch chung giữa hai phần, độ tin của số lệch, và ảnh hưởng tới khối lượng (có dòng tính lại nếu trừ lệch chung).
+- Lệch có quy luật: phần sau bị nghiêng, lệch mặt bằng, hoặc chênh theo độ cao địa hình.
+- Tản mát lớn, dấu hiệu còn cây cối, nhà cửa.
+- Từng chỗ bất hợp lý: cao lên trong vùng khai thác, hạ thấp vượt ra ngoài ranh, thay đổi lớn ngoài vùng, gai nhọn, hố lõm, thiếu số liệu, điểm ghi chú của bình đồ lệch khác thường.
+
+Mỗi chỗ có số trên bản đồ và trong danh sách, bấm vào để xem cao độ trước, sau và cách hiểu. Phần đất ngoài vùng được tô màu: tím là phần sau cao hơn, xanh là thấp hơn. Báo cáo có mục riêng kèm sơ đồ và bảng toạ độ. Ứng dụng chỉ nêu dấu hiệu; muốn biết bề mặt nào sai cần điểm đo kiểm tra trên nền cứng không đổi.
+
 File LAS trên 30 triệu điểm được đọc hết và lấy thưa đều (tên bề mặt ghi rõ 1/mấy điểm); LAZ giới hạn 30 triệu điểm.
 
 Bấm **🧰 Từng công cụ** để dùng các thẻ riêng như trước. Có tám thẻ (⛏ Khối lượng, ⇄ So DEM, 🗺 So bình đồ, ✂ Mặt cắt, 🎯 Kiểm tra DEM, ☁ Mây điểm, 🗺 Bình đồ, 📐 Bài toán); kết quả nào cũng kèm **công thức và số thay vào** (hiển thị bằng KaTeX —
