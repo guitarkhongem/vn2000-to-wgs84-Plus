@@ -1897,7 +1897,7 @@
         <button type="button" class="btn small ghost" data-act="xoa" title="Gỡ ảnh khỏi bản đồ">×</button></div>
         ${f.anh.may ? `<div class="lf-may">${f.bb ? `<button type="button" class="btn small primary" data-act="maybd" title="Bay tới đám mây điểm trên bản đồ vệ tinh 3D, cùng ảnh trực giao, bản vẽ CAD, ranh thửa, Vẽ hình">🗺 Trên bản đồ 3D</button>` : ""}
           <button type="button" class="btn small${f.bb ? "" : " primary"}" data-act="may3d" title="Mở khung riêng: đọc toạ độ từng điểm, đo, vẽ hình, lưu ảnh">☁ Khung riêng</button>
-          <button type="button" class="btn small" data-act="maykl" title="Dựng bề mặt trong mục Trắc địa để tính khối lượng (file ≤ 30 triệu điểm)">📐 Tính khối lượng</button></div>
+          <button type="button" class="btn small" data-act="maykl" title="Dựng bề mặt trong mục Trắc địa để tính khối lượng (LAS trên 30 triệu điểm tự lấy thưa đều; LAZ ≤ 30 triệu điểm)">📐 Tính khối lượng</button></div>
         ${f.bb ? `<div class="lf-to"><label>Màu <select data-act="maymau" title="Màu điểm trên bản đồ">${f.anh.cacMau.map(([v, t]) => `<option value="${v}" ${f.anh.mau() === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
           <label class="lf-op" title="Độ rõ của đám mây điểm trên bản đồ (giảm để thấy lớp bên dưới)">Độ rõ <input type="range" min="10" max="100" step="5" value="${f.op}" data-act="op"> <b>${f.op}%</b></label></div>
         <small class="muted lf-may-tt" id="md-tt-${f.id}">${e(f.anh.tt())}</small>` : ""}</li>` : `${f.anh.dem ? htmlDem(f) : ""}

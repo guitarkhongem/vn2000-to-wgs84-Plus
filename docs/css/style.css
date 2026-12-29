@@ -1085,6 +1085,32 @@ tbody tr:hover { background: var(--accent-soft); }
 /* ===== Công cụ trắc địa (tracdia.js) ===== */
 .tdg-tab { grid-template-columns: repeat(3, 1fr); margin-bottom: 8px; }
 .tdg-phan[hidden], .tdg-qd[hidden], .tdg-tien[hidden], #tdg-sh-tu[hidden], #tdg-z0-o[hidden], .tdg-chua[hidden] { display: none; }
+.tdg-che { margin-bottom: 10px; }
+.tdg-che button[aria-pressed="true"] { background: var(--card); color: var(--accent); box-shadow: var(--shadow); }
+.tdg-tab[hidden], .hd[hidden], .hd [hidden] { display: none; }
+/* hỏi từng bước (tracdia-hoi.js) */
+.hd { display: flex; flex-direction: column; gap: 6px; }
+.hd-b { border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--text); font: inherit; text-align: left; }
+button.hd-b { display: flex; align-items: center; gap: 8px; padding: 8px 10px; cursor: pointer; width: 100%; }
+button.hd-b:disabled { opacity: .45; cursor: default; }
+button.hd-b:not(:disabled):hover { border-color: var(--accent); }
+button.hd-b span { color: var(--muted); flex: 0 0 auto; }
+button.hd-b b { flex: 1; min-width: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.hd-b i { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font: 600 12px/1 system-ui, sans-serif; }
+.hd-b.xong i, .hd-b.mo i { border-color: var(--accent); color: var(--accent); }
+.hd-b.mo { border-color: var(--accent); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.hd-b.mo h3 { margin: 0; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; }
+.hd-luoi { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+.hd-ds { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
+.hd-the { font: inherit; color: var(--text); text-align: left; background: var(--input); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-height: 44px; justify-content: center; }
+.hd-the b { font-weight: 600; overflow-wrap: anywhere; }
+.hd-the small { color: var(--muted); font-size: .84em; line-height: 1.35; }
+.hd-the i, .hd-the em { font-style: normal; color: var(--accent); }
+.hd-the em { font-size: .8em; font-weight: 500; border: 1px solid var(--accent); border-radius: 4px; padding: 0 5px; margin-left: 4px; }
+.hd-the.chon { border-color: var(--accent); background: var(--accent-soft); }
+.hd-the:disabled { opacity: .5; cursor: default; }
+.hd-the:not(:disabled):hover { border-color: var(--accent); }
+.hd-tinh { align-self: flex-start; padding: 9px 26px; }
 .tdg-phan { display: flex; flex-direction: column; gap: 6px; }
 .tdg-phan .btn.primary, #tdg-tinh, #tdg-tinh2, #tdg-giai { align-self: flex-start; margin-top: 4px; }
 .tdg-vung-dong { align-items: flex-end; gap: 6px; }

@@ -729,7 +729,19 @@ Trang không chứa dữ liệu: hồ sơ nằm trong kho GitHub **riêng tư** 
 
 ## 14. Công cụ trắc địa (khối lượng, bài toán, công thức)
 
-Bấm biểu tượng **📐 Trắc địa**. Có tám thẻ (⛏ Khối lượng, ⇄ So DEM, 🗺 So bình đồ, ✂ Mặt cắt, 🎯 Kiểm tra DEM, ☁ Mây điểm, 🗺 Bình đồ, 📐 Bài toán); kết quả nào cũng kèm **công thức và số thay vào** (hiển thị bằng KaTeX —
+Bấm biểu tượng **📐 Trắc địa**. Mặc định là **❓ Hỏi từng bước**, trả lời lần lượt năm câu rồi bấm **Tính**:
+
+1. **Phần trước** lấy từ đâu: DEM, bình đồ AutoCAD, hay point cloud / file điểm đo. Mở file ngay tại câu hỏi hoặc chọn bề mặt đang mở. Bình đồ, point cloud: chọn đúng kinh tuyến trục trước khi mở.
+2. **Phần sau**: DEM, bình đồ, point cloud, **cos cố định**, hoặc mặt chuẩn theo mép vùng (đống vật liệu, hố đào).
+3. **Thuật toán**: lưới ô vuông, ApLAS 2025, mặt cắt, so từng điểm bình đồ. Thuật toán không hợp với hai phần đã chọn bị mờ và ghi rõ lý do.
+4. **Vùng tính**: cả phần chung, vẽ trên bản đồ, tự nhận, nhập từ file, hoặc vùng đã có. Mặt cắt thì chọn hoặc vẽ tuyến.
+5. **Cos và thông số**: cos so sánh, cỡ ô, khoảng cách mặt cắt…
+
+Bấm vào câu đã trả lời để đổi, các câu khác giữ nguyên nếu còn hợp lệ: đổi riêng thuật toán hoặc cos rồi tính lại để đối chiếu. **⇅ Đổi chỗ trước – sau** đảo hai bề mặt. Quy ước chung: đào (dương) là phần trước cao hơn phần sau, tức phần bị lấy đi hoặc nằm trên cos; đắp (âm) là ngược lại.
+
+File LAS trên 30 triệu điểm được đọc hết và lấy thưa đều (tên bề mặt ghi rõ 1/mấy điểm); LAZ giới hạn 30 triệu điểm.
+
+Bấm **🧰 Từng công cụ** để dùng các thẻ riêng như trước. Có tám thẻ (⛏ Khối lượng, ⇄ So DEM, 🗺 So bình đồ, ✂ Mặt cắt, 🎯 Kiểm tra DEM, ☁ Mây điểm, 🗺 Bình đồ, 📐 Bài toán); kết quả nào cũng kèm **công thức và số thay vào** (hiển thị bằng KaTeX —
 cần mạng lần đầu để tải; không tải được thì công thức hiện dạng chữ).
 
 **⛏ Khối lượng** — khối lượng đào / đắp trong một vùng so với một mặt chuẩn, từ **DEM** đã mở ở mục *Lớp file*:

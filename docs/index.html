@@ -7,7 +7,7 @@
 <meta name="description" content="Chuyển đổi toạ độ VN-2000 ⇄ WGS84, xem trên bản đồ, tính diện tích, xuất KML/DXF/CSV.">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=2026.12.28a">
+<link rel="stylesheet" href="css/style.css?v=2026.12.29a">
 <script src="js/giaodien.js?v=2026.12.26e"></script>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
@@ -19,7 +19,7 @@
 <script src="js/giadat-tinh.js?v=2026.12.22c"></script>
 <script src="js/giadat.js?v=2026.12.26f"></script>
 <script src="js/giadat-form.js?v=2026.12.23b"></script>
-<script src="js/lopfile.js?v=2026.12.28a"></script>
+<script src="js/lopfile.js?v=2026.12.29a"></script>
 <script src="js/xuatdgn.js?v=2026.12.24a"></script>
 <script src="js/kinhlup.js?v=2026.12.24i"></script>
 <script src="js/noidiem.js?v=2026.12.24h"></script>
@@ -50,7 +50,8 @@
 <script src="js/diahinh3d.js?v=2026.12.26d"></script>
 <script src="js/aplas.js?v=2026.12.17b"></script>
 <script src="js/binhdo.js?v=2026.12.17e"></script>
-<script src="js/tracdia.js?v=2026.12.28a"></script>
+<script src="js/tracdia-hoi.js?v=2026.12.29a"></script>
+<script src="js/tracdia.js?v=2026.12.29a"></script>
 <script src="js/gopdiem.js?v=2026.12.21a"></script>
 </head>
 <body>
@@ -453,7 +454,12 @@
 
     <section class="card" id="tdg-card" data-nhom="tracdia">
       <h2>Công cụ trắc địa</h2>
-      <div class="segmented tdg-tab" role="tablist" aria-label="Chọn công cụ">
+      <div class="segmented tdg-che" role="group" aria-label="Cách dùng">
+        <button type="button" data-tdg-che="hd" aria-pressed="true">❓ Hỏi từng bước</button>
+        <button type="button" data-tdg-che="cc" aria-pressed="false">🧰 Từng công cụ</button>
+      </div>
+      <div id="tdg-hd" class="hd" hidden></div>
+      <div class="segmented tdg-tab" id="tdg-tab" role="tablist" aria-label="Chọn công cụ">
         <button type="button" role="tab" data-tdg="kl" aria-selected="true">⛏ Khối lượng</button>
         <button type="button" role="tab" data-tdg="hai" aria-selected="false">⇄ So DEM</button>
         <button type="button" role="tab" data-tdg="db" aria-selected="false">🗺 So bình đồ</button>
