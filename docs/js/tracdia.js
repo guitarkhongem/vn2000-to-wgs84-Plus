@@ -1016,7 +1016,7 @@
   }
   const m3 = (v) => `<b>${soChu(v, 1)}</b> m³`;
   function hienKhoiLuong(r, hai, dich) {
-    const el = dich || $("tdg-kq"), dt = r.co * r.a, thieu = r.n ? r.trong / r.n : 0;
+    const el = dich || $("tdg-kq"); if (!dich) el.oninput = null; const dt = r.co * r.a, thieu = r.n ? r.trong / r.n : 0;
     const zTB = r.co ? r.sumZ / r.co : NaN;
     let chuanChu = "", ct = [];
     const ten1 = hai ? "trước" : "DEM", vd = hai ? "Hạ thấp (đào, mất đi)" : "Đào (trên mặt chuẩn)", vp = hai ? "Bồi thêm (đắp)" : "Đắp (dưới mặt chuẩn)";
@@ -1036,7 +1036,7 @@
     ct.push(`S_{\\text{vùng}} = \\tfrac12\\Bigl\\lvert\\sum_{i=1}^{${r.vn.length}} X_i\\,(Y_{i+1}-Y_{i-1})\\Bigr\\rvert = ${tx(r.gauss.S, 2)}\\ \\text{m}^2,\\qquad N\\cdot a = ${tx(r.co, 0)}\\times${tx(r.a, 5)} = ${tx(dt, 2)}\\ \\text{m}^2`);
     const dong = [
       ["Vùng tính", e(r.vung.ten)],
-      [hai ? "DEM trước → DEM sau" : "DEM", hai ? `${e(r.dem.ten)} → ${e(r.dem2.ten)}` : e(r.dem.ten)],
+      [hai ? "Trước → sau" : "Bề mặt", hai ? `${e(r.dem.ten)} → ${e(r.dem2.ten)}` : e(r.dem.ten)],
       ["Hệ toạ độ", `VN-2000, KTT ${r.dem.vn.lon0}° (toạ độ phẳng)`],
       ["Cỡ ô tính", `${cm(r.o)} × ${cm(r.o)} = ${soChu(r.a, 5)} m²${hai ? ` · DEM sau đọc ở ô ${cm(r.o2)}` : ""}`],
       ["Số ô trong vùng", `${r.n.toLocaleString("vi-VN")} ô, có số liệu ${r.co.toLocaleString("vi-VN")}${thieu > 0.001 ? ` — <span class="tdg-canh">thiếu ${soChu(thieu * 100, 1)} %</span>` : ""}`],
@@ -1060,7 +1060,7 @@
     if (isFinite(q.K)) { dong.push([`Thể tích ${hai ? "phần hạ thấp" : "đào"} ở trạng thái nở rời (K_nr = ${soChu(q.K, 2)})`, m3(r.Vdao * q.K)]); ct.push(`V_{\\text{nở rời}} = K_{nr}\\,V_{\\text{đào}} = ${tx(q.K, 2)}\\times${tx(r.Vdao, 1)} = ${tx(r.Vdao * q.K, 1)}\\ \\text{m}^3`); }
     if (isFinite(q.D)) { dong.push([`Khối lượng ${hai ? "phần hạ thấp" : "đào"} (thể trọng nguyên khối ${soChu(q.D, 2)} t/m³)`, `<b>${soChu(r.Vdao * q.D, 1)}</b> tấn`]); ct.push(`Q = D_{nk}\\,V_{\\text{đào}} = ${tx(q.D, 2)}\\times${tx(r.Vdao, 1)} = ${tx(r.Vdao * q.D, 1)}\\ \\text{tấn}`); }
     dong.push(["Thời gian tính", `${soChu(r.giay, 1)} giây`]);
-    el.innerHTML = `<h3>${hai ? "⇄ Khối lượng giữa 2 DEM" : "⛏ Khối lượng đào / đắp"}</h3>` + bang(dong) +
+    el.innerHTML = `<h3>${hai ? "⇄ Khối lượng giữa hai bề mặt" : "⛏ Khối lượng đào / đắp"}</h3>` + bang(dong) +
       `<div id="tdg-pv-hop"></div>
       <div class="tdg-nut"><button type="button" class="btn small" data-tdg-act="an">👁 Ẩn / hiện trên bản đồ</button>
         <button type="button" class="btn small" data-tdg-act="zoom">⤢ Phóng tới vùng</button>
@@ -1200,6 +1200,8 @@
     const vnPx = (X, Y) => { const [c, r] = he.vnPx(X, Y); return [(c / mf.fx - xm.x0) / xm.s, (r / mf.fy - xm.y0) / xm.s]; };
     const mPx = Math.sqrt(he.a0 * mf.fx * mf.fy) * xm.s;
     anhPhu("tdg-xem", { rgba: D, w: xm.w, h: xm.h, lon0: he.lon0, vnPx, goc, m: mPx }, { paint: { "raster-opacity": 0.82 } }, ids.includes("nen-ranh-tinh") ? "nen-ranh-tinh" : undefined);
+    // ảnh bề mặt điểm đo / bình đồ không được che phân vùng vừa tính
+    { const id2 = m.getStyle().layers.map((l) => l.id), t = id2.reduce((a, l, i) => (/^tdg-tin.*-anh$/.test(l) ? i : a), -1); if (t > id2.indexOf("tdg-xem")) m.moveLayer("tdg-xem", id2[t + 1]); }
   }
   // ======================================================================= ảnh phủ trên bản đồ dạng ô raster
   // Nguồn "image" của MapLibre bị cắt mất một phần khi bật địa hình 3D (ảnh chỉ vẽ trên một số ô địa hình) →
@@ -3747,7 +3749,10 @@
     new MutationObserver(() => { if (!$("tdg-card").classList.contains("nhom-an")) lamMoiDs(); }).observe($("tdg-card"), { attributes: true, attributeFilter: ["class"] });
     const ds = $("lf-ds"); if (ds) new MutationObserver(lamMoiDs).observe(ds, { childList: true });
     // ❓ hỏi từng bước (tracdia-hoi.js) — cách dùng mặc định
-    if (VN.tdgHoiInit) VN.tdgHoiInit({ $, S, e, soVao, soChu, cm, laGD, tenHe, dsDem, dsVung, dsTuyen, capNhatMuc, chayKhoiLuong, tinhAplas, tinhMatCatTuyen, soBinhDo, tuNhanVungTinh, moTepDiem, chonTab,
+    if (VN.tdgDcInit) VN.tdgDcInit({ $, S, e, soChu, so2, cm, chuLop, RGB_DAO, RGB_DAP, tienDo, nhuong, heDem, wgsVn, tinhKhoiLuong, docQuyDoi, donBanDo, veVung, phanCap, buocTuDong, caoDoTai, docDiem, zMat, quetHang, dienTichMatCat, khoiLuongMatCat, theTichDongMuc, tinhLuoi, luoi4Goc, luoiTuDong, trongDaGiac, thongKeKiemTra, saiSoKhoi, hienKhoiLuong, capNhatHienThi, anHien, taiXuong });
+    if (VN.tdgHoiInit) VN.tdgHoiInit({ vungVn, mucChon,
+      baoMat: (d) => { const he = heDem(d), m0 = d.muc[0]; return d.bao ? d.bao.map((p) => p.slice()) : [[0, 0], [m0.w, 0], [m0.w, m0.h], [0, m0.h]].map(([x, y]) => he.pxVn(x, y)); },
+      $, S, e, soVao, soChu, cm, laGD, tenHe, dsDem, dsVung, dsTuyen, capNhatMuc, chayKhoiLuong, tinhAplas, tinhMatCatTuyen, soBinhDo, tuNhanVungTinh, moTepDiem, chonTab,
       dungBd: async () => { const td = tienDo($("tdg-tien")); try { await xuLyBdLoi(td); if (!S.bd.kq.X || S.bd.kq.X.length < 3) throw new Error("Bình đồ chưa có điểm hay đường đồng mức nào có độ cao — bấm Sửa lớp đồng mức, điểm độ cao"); await matBd(td); } finally { $("tdg-tien").hidden = true; } },
       veVungMoi: (xong) => { if (!VN.hinhVeBatDau) return; S.choVung = { xong, truoc: new Set((VN.hinhVeDs ? VN.hinhVeDs() : []).map((h) => h.id)) }; VN.hinhVeBatDau("vung"); cuonToiBanDo(); S.h.toast("Bấm lên bản đồ để vẽ vùng tính, bấm ✓ Xong khi xong"); },
       veTuyen: (xong) => { if (!VN.hinhVeBatDau) return; S.choTuyen = new Set(dsTuyen().map((h) => h.id)); S.choTuyenXong = xong; VN.hinhVeBatDau("duong"); cuonToiBanDo(); S.h.toast("Bấm lên bản đồ để vẽ tuyến từ đầu tới cuối, bấm ✓ Xong khi xong"); } });

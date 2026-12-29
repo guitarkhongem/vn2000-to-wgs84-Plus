@@ -40,8 +40,9 @@
 <script src="js/sosanhbase.js?v=2026.12.16e"></script>
 <script src="js/aplas.js?v=2026.12.17b"></script>
 <script src="js/binhdo.js?v=2026.12.17e"></script>
-<script src="js/tracdia-hoi.js?v=2026.12.29a"></script>
-<script src="js/tracdia.js?v=2026.12.29a"></script>
+<script src="js/tracdia-doichieu.js?v=2026.12.30a"></script>
+<script src="js/tracdia-hoi.js?v=2026.12.30a"></script>
+<script src="js/tracdia.js?v=2026.12.30a"></script>
 <script src="js/kinhlup.js?v=2026.12.24i"></script>
 <script src="js/vong.js?v=2026.12.26e"></script>
 <script src="js/bangdieuhanh.js?v=2026.12.27d"></script>
@@ -1715,13 +1716,22 @@ test("Gộp điểm đo: đọc mọi kiểu file .dat / .txt, bỏ điểm trù
 
 test("Trắc địa hỏi từng bước: thuật toán dùng được, gợi ý, câu còn thiếu", () => {
   const t = (o) => { const r = VN.tdgHoiThuatToan(o); return Object.keys(r).filter((k) => !r[k]); };
-  eq(t({ truoc: "dem", sau: "dem" }), ["luoi", "aplas", "mc"], "hai DEM"); eq(t({ truoc: "bd", sau: "dem", bdMo: true }), ["luoi", "aplas", "mc", "diem"], "bình đồ – DEM");
+  eq(t({ truoc: "dem", sau: "dem" }), ["tatca", "luoi", "aplas", "mc"], "hai DEM"); eq(t({ truoc: "bd", sau: "dem", bdMo: true }), ["tatca", "luoi", "aplas", "mc", "diem"], "bình đồ – DEM");
   eq(t({ truoc: "bd", sau: "dem", bdMo: false }).includes("diem"), false, "bình đồ đã đóng"); eq(t({ truoc: "bd", sau: "bd", bdMo: true }).includes("diem"), false, "hai bình đồ");
-  eq(t({ truoc: "bd", sau: "co", bdMo: true }), ["luoi", "aplas", "mc"], "bình đồ – cos"); eq(t({ truoc: "may", sau: "mep" }), ["luoi"], "mép vùng"); eq(t({ truoc: "may", sau: "may", gd: true }), ["aplas"], "toạ độ giả định");
-  eq([VN.tdgHoiGoiY({ truoc: "dem", sau: "co" }), VN.tdgHoiGoiY({ truoc: "may", sau: "co" }), VN.tdgHoiGoiY({ truoc: "bd", sau: "may", bdMo: true })], ["luoi", "aplas", "diem"], "gợi ý");
+  eq(t({ truoc: "bd", sau: "co", bdMo: true }), ["tatca", "luoi", "aplas", "mc"], "bình đồ – cos"); eq(t({ truoc: "may", sau: "mep" }), ["tatca", "luoi"], "mép vùng"); eq(t({ truoc: "may", sau: "may", gd: true }), ["aplas"], "toạ độ giả định");
+  eq([VN.tdgHoiGoiY({ truoc: "dem", sau: "co" }), VN.tdgHoiGoiY({ truoc: "may", sau: "co" }), VN.tdgHoiGoiY({ truoc: "bd", sau: "may", bdMo: true })], ["tatca", "tatca", "tatca"], "gợi ý");
   const T = { truoc: { loai: "", id: "" }, sau: { loai: "", id: "" }, tt: "", vung: "", z0: NaN }, k = () => VN.tdgHoiThieu(T, (id) => id !== "mat", (v) => v === "v"), r = [k()];
   T.truoc = { loai: "dem", id: "a" }; r.push(k()); T.sau = { loai: "dem", id: "a" }; r.push(k()); T.sau = { loai: "co", id: "" }; r.push(k()); T.tt = "luoi"; r.push(k()); T.vung = "v"; r.push(k()); T.z0 = 0; r.push(k()); T.truoc.id = "mat"; r.push(k());
   eq(r, ["truoc", "sau", "sau", "tt", "vung", "so", "", "truoc"], "thứ tự câu hỏi (cos 0 hợp lệ)");
+});
+test("Trắc địa đối chiếu: mặt cắt phủ trọn vùng, bảng lệch, ghi .docx", () => {
+  // chữ nhật 100 × 40 xoay 30° ở toạ độ thật, chênh cao z = 2 + 0,03·l → V = 40·(2·100 + 0,015·100²)
+  const a = Math.PI / 6, P = (l, s) => [1838000 + l * Math.cos(a) - s * Math.sin(a), 550000 + l * Math.sin(a) + s * Math.cos(a)], vn = [P(0, 0), P(100, 0), P(100, 40), P(0, 40)];
+  const cv = VN.tdgDcCatVung(vn, 15, VN.tdgQuetHang); near(cv.L, 100, 1e-6, "chiều dài trục"); eq(cv.tram.length, 8, "0, 15 … 90, 100");
+  let V = 0; const S = cv.tram.map((t) => { near(t.khoang[0][1] - t.khoang[0][0], 40, 1e-4, "bề rộng " + t.l); const [X, Y] = cv.diem(t.l, t.khoang[0][0] + 20), l = (X - vn[0][0]) * Math.cos(a) + (Y - vn[0][1]) * Math.sin(a); return 40 * (2 + 0.03 * l); });
+  for (let i = 0; i < 7; i++) V += ((S[i] + S[i + 1]) / 2) * (cv.tram[i + 1].l - cv.tram[i].l); near(V, 14000, 0.01, "thể tích");
+  const d = VN.tdgDcDoiChieu([{ dao: 100, dap: 0, chinh: true }, { dao: 102, dap: 0, chinh: true }, { dao: 80, dap: 1 }]); near(d.hang[1].lDao, 2, 1e-9, "lệch"); near(d.dao.pt, 2, 1e-9, "bỏ dòng tham khảo"); eq([d.n, isNaN(d.hang[2].lDap)], [2, true], "chuẩn bằng 0");
+  const u = VN.tdgDocxGhi([{ t: "tua", x: "A & <B>" }, { t: "tb", dau: ["x"], rong: [1], hang: [["1"]] }]), t = new TextDecoder().decode(u); eq([t.includes("A &amp; &lt;B&gt;"), t.includes("word/document.xml"), u[0]], [true, true, 80], "docx");
 });
 testAsync("So DEM với bình đồ: điểm lấy từ bình đồ, trung vị, trừ lệch đều", async () => {
   const kq = { diem: [{ x: 550000, y: 1838000, z: 10 }, { x: 1, y: 2, z: 3, bo: true }, { x: 1, y: 2, z: NaN }], X: [550000, 550010, 550020, 550030], Y: [1838000, 1, 2, 3], Z: [10, 11, 11, 12], NG: [1, 2, 2, 3] };

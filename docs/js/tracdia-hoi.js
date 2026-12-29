@@ -13,6 +13,7 @@
     mep: { ico: "▱", ten: "Mặt chuẩn theo mép vùng", mo: "đống vật liệu, hố đào không có lần đo trước" },
   };
   const TT = {
+    tatca: { ten: "Tất cả, để đối chiếu", mo: "Chạy lưới ô vuông, ApLAS, mặt cắt, đường đồng mức trên cùng một vùng; một bảng so sánh, kèm báo cáo Word, PDF, Excel" },
     luoi: { ten: "Lưới ô vuông", mo: "Tính trên từng ô DEM như VolMining. Hợp hầu hết trường hợp; có phân cấp độ sâu, đồng mức, lưới cos" },
     aplas: { ten: "ApLAS 2025", mo: "Ô cạnh D, nội suy lân cận tự nhiên từ điểm gốc. Hợp point cloud; tự đối chiếu với lưới ô mịn, xuất Excel, DXF" },
     mc: { ten: "Mặt cắt", mo: "Cắt ngang theo tuyến, khối lượng theo Điều 12 Thông tư 34/2018/TT-BCT" },
@@ -23,14 +24,14 @@
 
   /* thuật toán dùng được: {ma: "" | lý do không dùng được}; o = {truoc, sau: loại, gd: có bề mặt toạ độ giả định, bdMo: đúng một bên là bình đồ đang mở} */
   function thuatToan(o) {
-    const r = { luoi: "", aplas: "", mc: "", diem: "" };
-    if (o.gd) r.luoi = r.mc = r.diem = "bề mặt có toạ độ giả định, chỉ ApLAS tính được";
+    const r = { tatca: "", luoi: "", aplas: "", mc: "", diem: "" };
+    if (o.gd) r.tatca = r.luoi = r.mc = r.diem = "bề mặt có toạ độ giả định, chỉ ApLAS tính được";
     if (o.sau === "mep") r.aplas = r.mc = "cần bề mặt sau hoặc cos cố định";
     if (!((o.truoc === "bd") !== (o.sau === "bd")) || !beMat(o.sau)) r.diem = r.diem || "cần một bên là bình đồ, bên kia là DEM hoặc point cloud";
     else if (!o.bdMo) r.diem = r.diem || "bình đồ này đã đóng, mở lại để so từng điểm";
     return r;
   }
-  const goiY = (o) => { const t = thuatToan(o); return !t.diem ? "diem" : !t.aplas && (o.gd || (o.truoc === "may" && (o.sau === "may" || o.sau === "co"))) ? "aplas" : "luoi"; };
+  const goiY = (o) => { const t = thuatToan(o); return !t.tatca ? "tatca" : "aplas"; };
   /* bước còn thiếu đầu tiên ("" = đủ). T: câu trả lời; co(id): bề mặt còn mở; vungCo(ma): vùng còn */
   function buocThieu(T, co, vungCo) {
     if (!T.truoc.loai || !T.truoc.id || !co(T.truoc.id)) return "truoc";
@@ -57,7 +58,7 @@
       if (T.tt === "mc") return c.dsTuyen().map((h) => ({ ma: "hv:" + h.id, ten: `〰 ${h.ten} (${h.pts.length} đỉnh)` }));
       const ds = c.dsVung().filter((v) => c.laGD(v.lon0) === dk().gd), r = [];
       if (T.tt === "diem") r.push({ ma: "toan", ten: "Cả phần có số liệu của bình đồ" });
-      else if (T.tt === "luoi" && beMat(T.sau.loai)) r.push({ ma: "toan", ten: "Cả phần chung của hai bề mặt" });
+      else if ((T.tt === "luoi" || T.tt === "tatca") && beMat(T.sau.loai)) r.push({ ma: "toan", ten: "Cả phần chung của hai bề mặt" });
       if (T.tt === "aplas") { const n = new Map(); for (const v of S.vungBao) n.set(v.nhom, (n.get(v.nhom) || []).concat(v)); for (const [k, a] of n) if (a.length > 1) r.push({ ma: "vbf:" + k, ten: `📄 ${a[0].tep}: tất cả ${a.length} vùng` }); }
       return r.concat(ds.map((v) => ({ ma: v.ma, ten: v.ten })));
     }
@@ -100,7 +101,8 @@
       if (T.sau.loai === "co") { const d = a && a.dem, lo = a && a.laTin ? a.zMin : d && d.lo, hi = a && a.laTin ? a.zMax : d && d.hi;
         h += `<div class="row">${oSo("z0s", "Cos (m)", T.z0s, "vd 23,00")}</div>${isFinite(lo) ? `<p class="muted small">Phần trước cao khoảng ${soChu(lo, 1)} … ${soChu(hi, 1)} m.</p>` : ""}`; }
       if (T.sau.loai === "mep") h += `<label class="field"><span>Mặt chuẩn</span><select data-hd-chon="mep">${[["phang", "Mặt phẳng qua mép vùng"], ["min", "Cos thấp nhất trên mép vùng"], ["tb", "Cos trung bình mép vùng"]].map(([v, t]) => `<option value="${v}"${T.mep === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>`;
-      if (T.tt === "luoi") { ganLuoi(); h += `<label class="field"><span>Cỡ ô tính</span><select data-hd-chon="muc">${chep($(beMat(T.sau.loai) ? "tdg-muc2" : "tdg-muc"), T.muc)}</select></label>`; }
+      if (T.tt === "luoi" || T.tt === "tatca") { ganLuoi(); h += `<label class="field"><span>Cỡ ô tính</span><select data-hd-chon="muc">${chep($(beMat(T.sau.loai) ? "tdg-muc2" : "tdg-muc"), T.muc)}</select></label>`; }
+      if (T.tt === "tatca") h += `<div class="row wrap">${oSo("D", "Cạnh ô ApLAS (m)", T.D)}<label class="field grow"><span>Khoảng cách mặt cắt</span><select data-hd-chon="kc">${chep($("tdg-mc-kc"), T.kc)}</select></label></div>`;
       if (T.tt === "aplas") h += `<div class="row wrap">${oSo("D", "Cạnh ô D (m)", T.D)}<label class="field grow"><span>Làm tròn</span><select data-hd-chon="fft">${chep($("tdg-md-fft"), T.fft)}</select></label></div>`;
       if (T.tt === "mc") h += `<div class="row wrap"><label class="field grow"><span>Khoảng cách mặt cắt</span><select data-hd-chon="kc">${chep($("tdg-mc-kc"), T.kc)}</select></label>${oSo("W", "Bề rộng mỗi bên (m)", T.W)}</div>`;
       if (T.tt === "diem") h += `<label class="field"><span>Sai số cho phép</span><select data-hd-chon="kcd">${chep($("tdg-db-kcd"), T.kcd)}</select></label><label class="tdg-chk"><input type="checkbox" data-hd-chon="lech"${T.lech ? " checked" : ""}> Trừ phần lệch đều của DEM trước khi tính khối lượng</label>`;
@@ -126,7 +128,7 @@
       const p = mo || thieu();
       if (moi.length && (p === "truoc" || p === "sau")) { const d = moi[moi.length - 1], l = loaiCua(d); if (T[p].loai === l || !T[p].loai) { T[p] = { loai: l, id: d.id }; mo = ""; } }
       const cuoi = thieu(), dang = mo || cuoi || "so", iC = cuoi ? B.indexOf(cuoi) : B.length - 1;
-      $("tdg-qd").hidden = !(dang === "so" && T.tt === "luoi");
+      $("tdg-qd").hidden = !(dang === "so" && (T.tt === "luoi" || T.tt === "tatca"));
       const chu = (x) => (typeof x === "function" ? x() : x);
       const h = B.map((b, i) => {
         const [ten, cau, tra, hoi] = CAU[b], t = chu(tra);
@@ -151,7 +153,14 @@
       const t = buocThieu(T, (id) => !!tim(id), vungCo);
       if (t) { mo = ""; ve(); S.h.toast(t === "so" ? "Nhập cos (m)" : "Còn câu chưa trả lời"); return; }
       luu(); mo = "so";
-      if (T.tt === "luoi") { const hai = ganLuoi(), m = $(hai ? "tdg-muc2" : "tdg-muc"); m.value = [...m.options].some((o) => o.value === T.muc) ? T.muc : "tu"; await c.chayKhoiLuong(hai); }
+      if (T.tt === "tatca") {
+        const D = soVao(T.D); if (!(D > 0)) { S.h.toast("Cạnh ô ApLAS phải > 0"); return; }
+        const hai = ganLuoi(), m = $(hai ? "tdg-muc2" : "tdg-muc"), nut = hop.querySelector("[data-hd=tinh]"); m.value = [...m.options].some((o) => o.value === T.muc) ? T.muc : "tu"; if (nut) nut.disabled = true;
+        const d = tim(T.truoc.id), v = T.vung === "toan" ? null : c.dsVung().find((x) => x.ma === T.vung);
+        try { await VN.tdgDcTinh({ d, d2: hai ? tim(T.sau.id) : null, chuan: { kieu: T.sau.loai === "co" ? "co" : T.mep, z0: T.z0 }, vn: v ? c.vungVn(v, d.vn.lon0) : c.baoMat(d), vung: v || { ten: "Cả phần chung của hai bề mặt" }, li: c.mucChon(m), D, kc: soVao(T.kc), bd: dk().bdMo && hai }); }
+        catch (err) { S.h.toast("⚠ " + (err.message || err)); }
+        finally { const n = hop.querySelector("[data-hd=tinh]"); if (n) n.disabled = false; }
+      } else if (T.tt === "luoi") { const hai = ganLuoi(), m = $(hai ? "tdg-muc2" : "tdg-muc"); m.value = [...m.options].some((o) => o.value === T.muc) ? T.muc : "tu"; await c.chayKhoiLuong(hai); }
       else if (T.tt === "aplas") { ganAplas(); await c.tinhAplas({ hoi: true }); }
       else if (T.tt === "mc") { dat("tdg-mc-dem", T.truoc.id); dat("tdg-mc-tuyen", T.vung); dat("tdg-mc-chuan", T.sau.loai === "co" ? "co" : "dem"); $("tdg-mc-chuan").dispatchEvent(new Event("change")); if (beMat(T.sau.loai)) dat("tdg-mc-dem2", T.sau.id); dat("tdg-mc-z0", T.z0s); dat("tdg-mc-kc", T.kc); dat("tdg-mc-rong", T.W); await c.tinhMatCatTuyen(); }
       else { const bdTruoc = T.truoc.loai === "bd"; dat("tdg-db-dem", bdTruoc ? T.sau.id : T.truoc.id); dat("tdg-db-tt", bdTruoc ? "bd" : "dem"); dat("tdg-db-vung", T.vung); dat("tdg-db-kcd", T.kcd); $("tdg-db-lech").checked = T.lech; await c.soBinhDo(); }

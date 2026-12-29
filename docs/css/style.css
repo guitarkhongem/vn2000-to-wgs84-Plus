@@ -1111,6 +1111,14 @@ button.hd-b b { flex: 1; min-width: 0; font-weight: 600; text-align: right; over
 .hd-the:disabled { opacity: .5; cursor: default; }
 .hd-the:not(:disabled):hover { border-color: var(--accent); }
 .hd-tinh { align-self: flex-start; padding: 9px 26px; }
+/* đối chiếu thuật toán (tracdia-doichieu.js) */
+.dc-bang th:first-child, .dc-bang td:first-child { width: 40%; text-align: left; }
+.dc-bang small { display: block; color: var(--muted); }
+.dc-bang tr.phu td { color: var(--muted); }
+.dc-hinh img { width: 100%; height: auto; border-radius: 6px; margin: 6px 0; background: #fff; }
+.dc-bc, .dc-hinh, .dc-ct { margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.dc-bc summary, .dc-hinh summary, .dc-ct summary { cursor: pointer; font-weight: 600; }
+.dc-bc input { width: 100%; box-sizing: border-box; }
 .tdg-phan { display: flex; flex-direction: column; gap: 6px; }
 .tdg-phan .btn.primary, #tdg-tinh, #tdg-tinh2, #tdg-giai { align-self: flex-start; margin-top: 4px; }
 .tdg-vung-dong { align-items: flex-end; gap: 6px; }
